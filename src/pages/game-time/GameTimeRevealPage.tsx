@@ -255,7 +255,7 @@ export default function GameTimeRevealPage () {
       : resultTones.neutral
 
   const scoreDigitClass = isFullscreen
-    ? 'font-mono font-black leading-none tracking-[0.08em] tabular-nums text-[clamp(2.75rem,30cqmin,20rem)]'
+    ? 'font-mono font-black leading-none tracking-[0.06em] tabular-nums text-[clamp(3rem,68cqh,24rem)]'
     : 'font-mono text-4xl font-black tracking-[0.16em] tabular-nums md:text-6xl'
 
   return (
