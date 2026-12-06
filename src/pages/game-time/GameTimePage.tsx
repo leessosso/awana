@@ -17,15 +17,19 @@ import {
 import { Club } from '../../constants/clubs'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '../../components/ui/Card'
 import { Badge } from '../../components/ui'
 import { Alert, AlertDescription } from '../../components/ui'
 import { useToast } from '../../hooks/use-toast'
+
+const TEAMS = ['green', 'yellow', 'blue', 'red'] as const
+
+const teamButtonClassNames = {
+  green: 'border-green-300 bg-green-50 text-green-700 hover:bg-green-100',
+  yellow:
+    'border-yellow-300 bg-yellow-50 text-yellow-700 hover:bg-yellow-100',
+  blue: 'border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100',
+  red: 'border-red-300 bg-red-50 text-red-700 hover:bg-red-100',
+} as const
 
 export default function GameTimePage() {
   const { user } = useAuthStore()
@@ -227,234 +231,192 @@ export default function GameTimePage() {
   }
   const totals = getCombinedTotals()
   const rankings = calculateRankings()
+  const recentScores = [...gameScores].reverse()
 
   return (
-    <div className="container mx-auto p-4 space-y-6">
-      {/* 상단 고정 섹션 */}
-      <div className="sticky top-4 z-10 space-y-3 bg-background/95 backdrop-blur-sm pb-2 -mx-4 px-4 pt-2">
-        {/* 날짜 선택 및 액션 버튼 */}
-        <Card className="shadow-lg">
-          <CardContent className="py-3 px-4">
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex w-full items-center gap-2 sm:w-auto">
-                  <Calendar className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                  <Input
-                    type="date"
-                    value={selectedDate}
-                    onChange={(e) => handleDateChange(e.target.value)}
-                    className="w-full sm:w-auto"
-                  />
-                </div>
-                <div className="flex w-full items-center justify-center gap-3 rounded-md border bg-muted/50 px-3 py-1.5 sm:w-auto">
-                  <label className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity">
-                    <input
-                      type="radio"
-                      name="program"
-                      value={Club.SPARKS}
-                      checked={selectedProgram === Club.SPARKS}
-                      onChange={(e) =>
-                        handleProgramChange(e.target.value)
-                      }
-                      className="w-4 h-4 cursor-pointer accent-primary"
-                    />
-                    <span className="text-sm font-medium">SPARKS</span>
-                  </label>
-                  <div className="w-px h-4 bg-border" />
-                  <label className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity">
-                    <input
-                      type="radio"
-                      name="program"
-                      value={Club.TNT}
-                      checked={selectedProgram === Club.TNT}
-                      onChange={(e) =>
-                        handleProgramChange(e.target.value)
-                      }
-                      className="w-4 h-4 cursor-pointer accent-primary"
-                    />
-                    <span className="text-sm font-medium">T&T</span>
-                  </label>
-                </div>
-              </div>
-              <div className="flex gap-2 justify-end">
-                {currentSession && isToday() && (
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={handleDelete}
-                    disabled={isLoading}
-                  >
-                    <Trash2 className="h-4 w-4 mr-1" />
-                    삭제
-                  </Button>
-                )}
-                <Button
-                  size="sm"
-                  onClick={handleSave}
-                  disabled={isLoading || !isEditing}
-                >
-                  {currentSession ? (
-                    <>
-                      <Edit className="h-4 w-4 mr-1" />
-                      수정
-                    </>
-                  ) : (
-                    <>
-                      <Save className="h-4 w-4 mr-1" />
-                      저장
-                    </>
-                  )}
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+    <div className="flex flex-col gap-3 py-3 [@media(orientation:landscape)_and_(min-height:560px)]:h-[calc(100dvh-5rem)] [@media(orientation:landscape)_and_(min-height:560px)]:overflow-hidden">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-lg border bg-card px-3 py-2 shadow-sm">
+        <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <Input
+          type="date"
+          value={selectedDate}
+          onChange={(e) => handleDateChange(e.target.value)}
+          className="h-9 w-[10.5rem]"
+        />
+        <div className="flex items-center gap-3 rounded-md border bg-muted/50 px-3 py-1.5">
+          <label className="flex cursor-pointer items-center gap-2 transition-opacity hover:opacity-80">
+            <input
+              type="radio"
+              name="program"
+              value={Club.SPARKS}
+              checked={selectedProgram === Club.SPARKS}
+              onChange={(e) => handleProgramChange(e.target.value)}
+              className="h-4 w-4 cursor-pointer accent-primary"
+            />
+            <span className="text-sm font-medium">SPARKS</span>
+          </label>
+          <div className="h-4 w-px bg-border" />
+          <label className="flex cursor-pointer items-center gap-2 transition-opacity hover:opacity-80">
+            <input
+              type="radio"
+              name="program"
+              value={Club.TNT}
+              checked={selectedProgram === Club.TNT}
+              onChange={(e) => handleProgramChange(e.target.value)}
+              className="h-4 w-4 cursor-pointer accent-primary"
+            />
+            <span className="text-sm font-medium">T&T</span>
+          </label>
+        </div>
+        <div className="ml-auto flex gap-2">
+          {currentSession && isToday() ? (
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={handleDelete}
+              disabled={isLoading}
+            >
+              <Trash2 className="mr-1 h-4 w-4" />
+              삭제
+            </Button>
+          ) : null}
+          <Button size="sm" onClick={handleSave} disabled={isLoading || !isEditing}>
+            {currentSession ? (
+              <>
+                <Edit className="mr-1 h-4 w-4" />
+                수정
+              </>
+            ) : (
+              <>
+                <Save className="mr-1 h-4 w-4" />
+                저장
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
 
-        {/* 게임 점수 추가/차감 */}
-        <Card className="shadow-lg">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">게임 점수</CardTitle>
-          </CardHeader>
-          <CardContent className="pt-2">
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-              {(['green', 'yellow', 'blue', 'red'] as const).map((team) => {
+      {error ? (
+        <Alert variant="destructive" className="shrink-0">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <div className="flex min-h-0 flex-1 flex-col gap-3 [@media(orientation:landscape)_and_(min-height:560px)]:flex-row">
+        <section className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 [@media(orientation:landscape)_and_(min-height:560px)]:min-w-0 [@media(orientation:landscape)_and_(min-height:560px)]:flex-1 [@media(orientation:landscape)_and_(min-height:560px)]:content-start">
+          {TEAMS.map((team) => {
+            const teamInfo = teamColors[team]
+            return (
+              <div
+                key={team}
+                className={`flex flex-col gap-2 rounded-lg border-2 bg-background p-2 ${teamInfo.borderColor}`}
+              >
+                <div className="flex shrink-0 items-center gap-2">
+                  <div className={`h-3 w-3 rounded-full ${teamInfo.bgColor}`} />
+                  <h3 className="text-sm font-semibold">{teamInfo.name}</h3>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {gameScoreOptions.map((score) => (
+                    <Button
+                      key={score}
+                      variant="outline"
+                      onClick={() => handleAddGameScore(team, score)}
+                      className={`h-12 touch-manipulation px-1 text-base font-semibold [@media(orientation:landscape)_and_(min-height:560px)]:h-[clamp(3.25rem,11vh,6.25rem)] ${teamButtonClassNames[team]}`}
+                      disabled={isLoading}
+                    >
+                      +{score}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+        </section>
+
+        <div className="flex min-h-0 flex-1 flex-col gap-3 [@media(orientation:landscape)_and_(min-height:560px)]:w-[clamp(17rem,32%,24rem)] [@media(orientation:landscape)_and_(min-height:560px)]:max-w-[24rem] [@media(orientation:landscape)_and_(min-height:560px)]:shrink-0">
+          <section className="shrink-0 rounded-lg border bg-muted/50 p-2">
+            <h2 className="px-1 pb-2 text-sm font-semibold">최종 합계</h2>
+            <div className="grid grid-cols-2 gap-1.5">
+              {TEAMS.map((team) => {
                 const teamInfo = teamColors[team]
-                const teamButtonClassNames = {
-                  green:
-                    'border-green-300 bg-green-50 text-green-700 hover:bg-green-100',
-                  yellow:
-                    'border-yellow-300 bg-yellow-50 text-yellow-700 hover:bg-yellow-100',
-                  blue:
-                    'border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100',
-                  red: 'border-red-300 bg-red-50 text-red-700 hover:bg-red-100',
-                } as const
+                const rank = rankings[team]
                 return (
                   <div
                     key={team}
-                    className={`border-2 rounded-lg p-3 ${teamInfo.borderColor} bg-background`}
+                    className={`rounded-md border-2 bg-background px-2 py-1.5 ${teamInfo.borderColor}`}
                   >
-                    <div className="space-y-3">
+                    <div className="flex items-center gap-1.5">
+                      <div
+                        className={`h-2.5 w-2.5 rounded-full ${teamInfo.bgColor}`}
+                      />
+                      <span className="text-xs font-semibold">
+                        {teamInfo.name}
+                      </span>
+                      <Badge
+                        variant={rank === 1 ? 'default' : 'secondary'}
+                        className="ml-auto px-1.5 py-0 text-[11px]"
+                      >
+                        {rank}등
+                      </Badge>
+                    </div>
+                    <div className="text-xl font-bold leading-tight">
+                      {totals[team]}점
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">
+                      게임 {gameTotals[team]} + 팀활동 {teamActivityTotals[team]}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+
+          <section className="flex min-h-0 flex-1 flex-col rounded-lg border bg-card">
+            <div className="flex shrink-0 items-center justify-between px-3 py-2">
+              <h2 className="text-sm font-semibold">게임 점수 기록</h2>
+              <span className="text-xs text-muted-foreground">
+                {gameScores.length}건
+              </span>
+            </div>
+            {recentScores.length > 0 ? (
+              <div className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-2">
+                {recentScores.map((event) => {
+                  const teamInfo = teamColors[event.team]
+                  return (
+                    <div
+                      key={event.id}
+                      className="flex items-center justify-between rounded-md bg-muted/50 px-2 py-1.5"
+                    >
                       <div className="flex items-center gap-2">
                         <div
-                          className={`w-3 h-3 rounded-full ${teamInfo.bgColor}`}
+                          className={`h-2.5 w-2.5 rounded-full ${teamInfo.bgColor}`}
                         />
-                        <h3 className="font-semibold text-sm">
-                          {teamInfo.name}
-                        </h3>
+                        <span className="text-sm">
+                          {teamInfo.name} {event.score > 0 ? '+' : ''}
+                          {event.score}점
+                        </span>
                       </div>
-                      <div className="grid grid-cols-3 gap-2">
-                        {gameScoreOptions.map((score) => (
-                          <Button
-                            key={score}
-                            variant="outline"
-                            onClick={() => handleAddGameScore(team, score)}
-                            className={`h-11 text-sm font-semibold touch-manipulation ${teamButtonClassNames[team]}`}
-                            disabled={isLoading}
-                          >
-                            +{score}
-                          </Button>
-                        ))}
-                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDeleteGameScore(event.id)}
+                        disabled={isLoading}
+                        className="h-8 w-8 p-0"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
                     </div>
-                  </div>
-                )
-              })}
-            </div>
-          </CardContent>
-        </Card>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="px-3 pb-3 text-sm text-muted-foreground">
+                아직 추가된 게임 점수가 없습니다.
+              </div>
+            )}
+          </section>
+        </div>
       </div>
-
-      {/* 에러 메시지 */}
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-
-      {/* 게임 점수 섹션 */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">게임 점수 기록</CardTitle>
-        </CardHeader>
-        <CardContent className="pt-2">
-          {/* 게임 점수 목록 */}
-          {gameScores.length > 0 ? (
-            <div className="space-y-1 max-h-56 overflow-y-auto">
-              {gameScores.map((event) => {
-                const teamInfo = teamColors[event.team]
-                return (
-                  <div
-                    key={event.id}
-                    className="flex items-center justify-between p-2 rounded-md bg-muted/50"
-                  >
-                    <div className="flex items-center gap-2">
-                      <div
-                        className={`w-2.5 h-2.5 rounded-full ${teamInfo.bgColor}`}
-                      />
-                      <span className="text-sm">
-                        {teamInfo.name} {event.score > 0 ? '+' : ''}
-                        {event.score}점
-                      </span>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDeleteGameScore(event.id)}
-                      disabled={isLoading}
-                      className="h-7 w-7 p-0"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                )
-              })}
-            </div>
-          ) : (
-            <div className="text-sm text-muted-foreground">
-              아직 추가된 게임 점수가 없습니다.
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* 최종 합계 */}
-      <Card className="bg-muted/50">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">최종 합계</CardTitle>
-        </CardHeader>
-        <CardContent className="pt-2">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {(['green', 'yellow', 'blue', 'red'] as const).map((team) => {
-              const teamInfo = teamColors[team]
-              const total = totals[team]
-              const rank = rankings[team]
-              return (
-                <div
-                  key={team}
-                  className={`border-2 rounded-lg p-2 ${teamInfo.borderColor} bg-background`}
-                >
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <div
-                      className={`w-2.5 h-2.5 rounded-full ${teamInfo.bgColor}`}
-                    />
-                    <h3 className="font-semibold text-xs">{teamInfo.name}</h3>
-                    <Badge
-                      variant={rank === 1 ? 'default' : 'secondary'}
-                      className="text-xs py-0 ml-auto"
-                    >
-                      {rank}등
-                    </Badge>
-                  </div>
-                  <div className="text-xl font-bold">{total}점</div>
-                  <div className="text-[11px] text-muted-foreground mt-1">
-                    게임 {gameTotals[team]} + 팀활동 {teamActivityTotals[team]}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </CardContent>
-      </Card>
     </div>
   )
 }
