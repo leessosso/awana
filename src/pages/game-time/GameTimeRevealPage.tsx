@@ -83,7 +83,7 @@ function ResultTrophy ({
       <Trophy
         aria-hidden
         className={`text-amber-500 transition duration-500 ease-out ${
-          large ? 'size-[clamp(2.5rem,8vmin,6.5rem)]' : 'size-12 md:size-16'
+          large ? 'size-[clamp(3rem,62cqh,16rem)]' : 'size-12 md:size-16'
         } ${visible ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}
       />
     </span>
@@ -317,22 +317,26 @@ export default function GameTimeRevealPage () {
         </Alert>
       )}
 
-      <Card className={`shrink-0 border-2 ${resultTone.card}`}>
+      <Card
+        className={`border-2 ${resultTone.card} ${
+          isFullscreen ? 'flex h-[40%] min-h-0 shrink-0 flex-col' : 'shrink-0'
+        }`}
+      >
         <CardContent
           className={
             isFullscreen
-              ? 'p-[clamp(0.75rem,2vmin,1.5rem)]'
+              ? 'flex h-full min-h-0 items-center px-[clamp(1rem,3vmin,2.5rem)] [container-type:size]'
               : 'px-4 py-5 md:px-6'
           }
         >
-          <div className="flex items-center justify-center gap-[clamp(0.75rem,3vmin,2.5rem)]">
+          <div className="flex h-full w-full items-center justify-center gap-[clamp(0.75rem,4cqh,3rem)]">
             <ResultTrophy visible={isRankVisible} large={isFullscreen} flip />
             <div className="min-w-0 text-center">
               <div
-                className={`font-black leading-tight ${resultTone.title} ${
+                className={`font-black ${resultTone.title} ${
                   isFullscreen
-                    ? 'text-[clamp(2.25rem,7vmin,7rem)]'
-                    : 'text-4xl md:text-5xl'
+                    ? 'text-[clamp(2.25rem,34cqh,14rem)] leading-none'
+                    : 'text-4xl leading-tight md:text-5xl'
                 }`}
               >
                 {isRankVisible
@@ -344,17 +348,23 @@ export default function GameTimeRevealPage () {
                     : '순위 집계 중...'}
               </div>
               <div
-                className={`mt-1 font-mono font-bold tabular-nums text-foreground/80 ${
+                className={`font-mono font-bold tabular-nums text-foreground/80 ${
                   isFullscreen
-                    ? 'text-[clamp(1.25rem,3.2vmin,2.75rem)] tracking-[0.12em]'
-                    : 'text-2xl tracking-[0.14em] md:text-3xl'
+                    ? 'mt-[0.4cqh] text-[clamp(1.5rem,16cqh,6rem)] tracking-[0.12em]'
+                    : 'mt-1 text-2xl tracking-[0.14em] md:text-3xl'
                 }`}
               >
                 {isFinalVisible
                   ? String(Math.max(winnerScore, 0)).padStart(4, '0')
                   : '0000'}
               </div>
-              <div className="mt-1 text-sm text-muted-foreground">
+              <div
+                className={`text-muted-foreground ${
+                  isFullscreen
+                    ? 'mt-[0.6cqh] text-[clamp(0.9rem,8cqh,2.5rem)]'
+                    : 'mt-1 text-sm'
+                }`}
+              >
                 {isFinalVisible
                   ? winningTeams.length > 1
                     ? '공동 우승 점수'
