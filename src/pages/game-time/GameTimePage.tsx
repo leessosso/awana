@@ -302,7 +302,7 @@ export default function GameTimePage() {
         </Alert>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 [@media(orientation:landscape)_and_(min-height:560px)]:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 [@media(orientation:landscape)_and_(min-height:560px)]:flex-row-reverse">
         <section className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 [@media(orientation:landscape)_and_(min-height:560px)]:min-w-0 [@media(orientation:landscape)_and_(min-height:560px)]:flex-1 [@media(orientation:landscape)_and_(min-height:560px)]:content-start">
           {TEAMS.map((team) => {
             const teamInfo = teamColors[team]
