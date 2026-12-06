@@ -46,6 +46,29 @@ function calculateRankings (scores: Record<TeamKey, number>): Record<TeamKey, nu
   return rankings
 }
 
+const resultTones = {
+  green: {
+    card: 'border-green-300 bg-green-50 dark:border-green-400/70 dark:bg-green-950/50',
+    title: 'text-green-700 dark:text-green-300',
+  },
+  yellow: {
+    card: 'border-yellow-300 bg-yellow-50 dark:border-yellow-400/70 dark:bg-yellow-950/40',
+    title: 'text-yellow-700 dark:text-yellow-300',
+  },
+  blue: {
+    card: 'border-blue-300 bg-blue-50 dark:border-blue-400/70 dark:bg-blue-950/50',
+    title: 'text-blue-700 dark:text-blue-300',
+  },
+  red: {
+    card: 'border-red-300 bg-red-50 dark:border-red-400/70 dark:bg-red-950/50',
+    title: 'text-red-700 dark:text-red-300',
+  },
+  neutral: {
+    card: 'border-amber-500/70 bg-amber-50/60 dark:border-amber-400/60 dark:bg-black/35',
+    title: 'text-amber-700 dark:text-amber-300',
+  },
+} as const
+
 function ResultTrophy ({
   visible,
   large,
@@ -226,6 +249,11 @@ export default function GameTimeRevealPage () {
     return () => clearTimeout(timer)
   }, [revealSeed])
 
+  const resultTone =
+    isRankVisible && winningTeams.length === 1
+      ? resultTones[winningTeams[0]]
+      : resultTones.neutral
+
   const scoreDigitClass = isFullscreen
     ? 'font-mono font-black leading-none tracking-[0.08em] tabular-nums text-[clamp(2.75rem,30cqmin,20rem)]'
     : 'font-mono text-4xl font-black tracking-[0.16em] tabular-nums md:text-6xl'
@@ -270,9 +298,10 @@ export default function GameTimeRevealPage () {
             </label>
           </div>
           <Button
-            variant="secondary"
+            size="lg"
             onClick={startReveal}
             disabled={isLoading}
+            className="bg-amber-500 font-bold text-white shadow-md hover:bg-amber-600"
           >
             점수 공개 시작
           </Button>
@@ -288,7 +317,7 @@ export default function GameTimeRevealPage () {
         </Alert>
       )}
 
-      <Card className="shrink-0 border-2 border-amber-500/70 bg-amber-50/60 dark:border-amber-400/60 dark:bg-black/35">
+      <Card className={`shrink-0 border-2 ${resultTone.card}`}>
         <CardContent
           className={
             isFullscreen
@@ -300,7 +329,7 @@ export default function GameTimeRevealPage () {
             <ResultTrophy visible={isRankVisible} large={isFullscreen} flip />
             <div className="min-w-0 text-center">
               <div
-                className={`font-black leading-tight text-amber-700 dark:text-amber-300 ${
+                className={`font-black leading-tight ${resultTone.title} ${
                   isFullscreen
                     ? 'text-[clamp(2.25rem,7vmin,7rem)]'
                     : 'text-4xl md:text-5xl'
