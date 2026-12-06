@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { Trophy } from 'lucide-react'
 import { Button, Input, Badge } from '../../components/ui'
 import { Alert, AlertDescription } from '../../components/ui/Alert'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card'
@@ -43,6 +44,27 @@ function calculateRankings (scores: Record<TeamKey, number>): Record<TeamKey, nu
   })
 
   return rankings
+}
+
+function ResultTrophy ({
+  visible,
+  large,
+  flip = false,
+}: {
+  visible: boolean
+  large: boolean
+  flip?: boolean
+}) {
+  return (
+    <span className={`inline-flex shrink-0 ${flip ? '-scale-x-100' : ''}`}>
+      <Trophy
+        aria-hidden
+        className={`text-amber-500 transition duration-500 ease-out ${
+          large ? 'size-[clamp(2.5rem,8vmin,6.5rem)]' : 'size-12 md:size-16'
+        } ${visible ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}
+      />
+    </span>
+  )
 }
 
 function RollingNumber ({
@@ -267,45 +289,51 @@ export default function GameTimeRevealPage () {
       )}
 
       <Card className="shrink-0 border-2 border-amber-500/70 bg-amber-50/60 dark:border-amber-400/60 dark:bg-black/35">
-        <CardHeader className={isFullscreen ? 'p-[clamp(0.75rem,2vmin,1.5rem)]' : undefined}>
-          <CardTitle
-            className={`text-center text-amber-700 dark:text-amber-300 ${
-              isFullscreen ? 'text-[clamp(1.5rem,4vmin,4.5rem)]' : 'text-2xl'
-            }`}
-          >
-            {isRankVisible
-              ? winningTeams.length > 1
-                ? `공동 우승: ${winnerLabel}`
-                : `1등: ${winnerLabel}`
-              : revealSeed === 0 ? '점수 공개 대기 중' : '순위 집계 중...'}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="text-center">
-          {isFinalVisible ? (
-            <div
-              className={
-                isFullscreen
-                  ? 'font-mono font-black leading-none tracking-[0.08em] tabular-nums text-[clamp(3rem,12vmin,16rem)]'
-                  : 'font-mono text-4xl font-black tracking-[0.16em] tabular-nums md:text-6xl'
-              }
-            >
-              {String(Math.max(winnerScore, 0)).padStart(4, '0')}
+        <CardContent
+          className={
+            isFullscreen
+              ? 'p-[clamp(0.75rem,2vmin,1.5rem)]'
+              : 'px-4 py-5 md:px-6'
+          }
+        >
+          <div className="flex items-center justify-center gap-[clamp(0.75rem,3vmin,2.5rem)]">
+            <ResultTrophy visible={isRankVisible} large={isFullscreen} flip />
+            <div className="min-w-0 text-center">
+              <div
+                className={`font-black leading-tight text-amber-700 dark:text-amber-300 ${
+                  isFullscreen
+                    ? 'text-[clamp(2.25rem,7vmin,7rem)]'
+                    : 'text-4xl md:text-5xl'
+                }`}
+              >
+                {isRankVisible
+                  ? winningTeams.length > 1
+                    ? `공동 우승: ${winnerLabel}`
+                    : `1등: ${winnerLabel}`
+                  : revealSeed === 0
+                    ? '점수 공개 대기 중'
+                    : '순위 집계 중...'}
+              </div>
+              <div
+                className={`mt-1 font-mono font-bold tabular-nums text-foreground/80 ${
+                  isFullscreen
+                    ? 'text-[clamp(1.25rem,3.2vmin,2.75rem)] tracking-[0.12em]'
+                    : 'text-2xl tracking-[0.14em] md:text-3xl'
+                }`}
+              >
+                {isFinalVisible
+                  ? String(Math.max(winnerScore, 0)).padStart(4, '0')
+                  : '0000'}
+              </div>
+              <div className="mt-1 text-sm text-muted-foreground">
+                {isFinalVisible
+                  ? winningTeams.length > 1
+                    ? '공동 우승 점수'
+                    : '우승 점수'
+                  : '최종 점수'}
+              </div>
             </div>
-          ) : (
-            <div
-              className={
-                isFullscreen
-                  ? 'font-mono font-black leading-none tracking-[0.08em] tabular-nums text-[clamp(3rem,12vmin,16rem)]'
-                  : 'font-mono text-4xl font-black tracking-[0.16em] tabular-nums md:text-6xl'
-              }
-            >
-              0000
-            </div>
-          )}
-          <div className="mt-2 text-sm text-muted-foreground">
-            {isFinalVisible
-              ? winningTeams.length > 1 ? '공동 우승 점수' : '우승 점수'
-              : '최종 점수'}
+            <ResultTrophy visible={isRankVisible} large={isFullscreen} />
           </div>
         </CardContent>
       </Card>
