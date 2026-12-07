@@ -273,9 +273,9 @@ export default function GameTimeRevealPage () {
             type="date"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="w-auto"
+            className="h-11 w-auto"
           />
-          <div className="flex items-center gap-3 rounded-md border bg-background/80 px-3 py-1.5 dark:bg-slate-900/70">
+          <div className="flex h-11 items-center gap-3 rounded-md border bg-background/80 px-3 dark:bg-slate-900/70">
             <label className="text-sm flex items-center gap-2">
               <input
                 type="radio"
@@ -298,14 +298,13 @@ export default function GameTimeRevealPage () {
             </label>
           </div>
           <Button
-            size="lg"
             onClick={startReveal}
             disabled={isLoading}
-            className="bg-amber-500 font-bold text-white shadow-md hover:bg-amber-600"
+            className="h-11 bg-amber-500 px-6 font-bold text-white shadow-md hover:bg-amber-600"
           >
             점수 공개 시작
           </Button>
-          <Button variant="outline" onClick={toggleFullscreen}>
+          <Button variant="outline" className="h-11" onClick={toggleFullscreen}>
             {isFullscreen ? '전체화면 종료' : '전체화면 전환'}
           </Button>
         </div>
