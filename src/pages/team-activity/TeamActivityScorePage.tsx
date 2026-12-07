@@ -171,22 +171,19 @@ export default function TeamActivityScorePage() {
     isScopedTeacher && teacherTeam ? [teacherTeam as TeamKey] : teamOrder
 
   useEffect(() => {
-    if (!user?.churchId) return
-    fetchAttendances(user.churchId, selectedDate)
-  }, [user?.churchId, selectedDate, fetchAttendances])
+    if (!user) return
+    fetchAttendances(selectedDate)
+  }, [user, selectedDate, fetchAttendances])
 
   useEffect(() => {
-    if (!user?.churchId) return
+    if (!user) return
 
     const fetchStudentsForAttendance = async () => {
       try {
         const teacherId = canManageChurchData(user)
           ? undefined
           : getScopedTeacherId(user)
-        const studentList = await studentService.getStudentsByChurch(
-          user.churchId as string,
-          teacherId,
-        )
+        const studentList = await studentService.getStudents(teacherId)
         setStudents(
           studentList.filter((student) => student.club === selectedProgram),
         )
@@ -204,7 +201,7 @@ export default function TeamActivityScorePage() {
   }, [isScopedTeacher, teacherProgram])
 
   useEffect(() => {
-    if (!user?.churchId || !canViewTeacherBreakdown) {
+    if (!user || !canViewTeacherBreakdown) {
       setTeachers([])
       return
     }
@@ -212,9 +209,7 @@ export default function TeamActivityScorePage() {
     let isMounted = true
     const loadTeachers = async () => {
       try {
-        const teacherList = await userService.getTeachersByChurch(
-          user.churchId as string,
-        )
+        const teacherList = await userService.getTeachers()
         if (isMounted) {
           setTeachers(teacherList)
         }
@@ -227,7 +222,7 @@ export default function TeamActivityScorePage() {
     return () => {
       isMounted = false
     }
-  }, [user?.churchId, canViewTeacherBreakdown])
+  }, [user, canViewTeacherBreakdown])
 
   useEffect(() => {
     if (isEditing) return
@@ -293,8 +288,7 @@ export default function TeamActivityScorePage() {
   }
 
   const handleSave = async () => {
-    if (!user?.churchId || !hasTeacherAssignment || !canEditCurrentProgram)
-      return
+    if (!user || !hasTeacherAssignment || !canEditCurrentProgram) return
 
     try {
       if (isScopedTeacher && teacherTeam && user.uid) {
@@ -486,7 +480,7 @@ export default function TeamActivityScorePage() {
   }
 
   const handleSaveAttendance = async () => {
-    if (!user?.churchId) return
+    if (!user) return
 
     try {
       const existingAttendances =
@@ -523,7 +517,7 @@ export default function TeamActivityScorePage() {
         })
       }
 
-      await fetchAttendances(user.churchId, selectedDate)
+      await fetchAttendances(selectedDate)
       setAttendanceDialogOpen(false)
     } catch (error) {
       console.error('출결 저장 실패:', error)

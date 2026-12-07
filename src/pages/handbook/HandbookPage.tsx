@@ -64,14 +64,14 @@ export default function HandbookPage() {
 
         // 선택된 클럽 학생들의 진도 요약 가져오기
   useEffect(() => {
-    if (students && user?.churchId && selectedClub === Club.SPARKS) {
+    if (students && user && selectedClub === Club.SPARKS) {
       const clubStudents = students.filter(student => student.club === selectedClub);
       clubStudents.forEach(student => {
-        fetchStudentSummary(student.id, user.churchId!);
-        fetchStudentProgress(student.id, user.churchId!);
+        fetchStudentSummary(student.id);
+        fetchStudentProgress(student.id);
       });
     }
-  }, [students, user?.churchId, selectedClub, fetchStudentSummary, fetchStudentProgress]);
+  }, [students, user, selectedClub, fetchStudentSummary, fetchStudentProgress]);
 
   // 선생님별로 학생들 그룹화
   useEffect(() => {
@@ -149,10 +149,10 @@ export default function HandbookPage() {
   };
 
   const handleQuickCompleteClick = async (student: Student) => {
-    if (!user?.churchId) return;
+    if (!user) return;
 
     try {
-      const nextSection = await fetchNextSectionToComplete(student.id, user.churchId);
+      const nextSection = await fetchNextSectionToComplete(student.id);
 
       if (!nextSection) {
         console.log('완료할 다음 섹션이 없습니다.');
@@ -169,8 +169,8 @@ export default function HandbookPage() {
       });
 
       // 진도 요약 및 상세 진도 새로고침
-      await fetchStudentSummary(student.id, user.churchId);
-      await fetchStudentProgress(student.id, user.churchId);
+      await fetchStudentSummary(student.id);
+      await fetchStudentProgress(student.id);
     } catch (error) {
       console.error('빠른 완료 실패:', error);
     }
@@ -195,7 +195,7 @@ export default function HandbookPage() {
   };
 
   const handleSaveAttendance = async () => {
-    if (!user?.churchId) return;
+    if (!user) return;
 
     try {
       // 기존 출결 데이터 삭제 후 새로 생성
@@ -227,7 +227,7 @@ export default function HandbookPage() {
         }
       }
 
-      await fetchAttendances(user.churchId, selectedDate);
+      await fetchAttendances(selectedDate);
       setAttendanceDialogOpen(false);
     } catch (error) {
       console.error('출결 저장 실패:', error);

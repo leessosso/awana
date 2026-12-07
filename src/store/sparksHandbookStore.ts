@@ -16,11 +16,11 @@ interface SparksHandbookState {
   error: string | null
 
   // 학생 진도 요약 조회
-  fetchStudentSummary: (studentId: string, churchId: string) => Promise<void>
+  fetchStudentSummary: (studentId: string) => Promise<void>
   // 모든 학생 진도 요약 조회
-  fetchAllStudentSummaries: (churchId: string) => Promise<void>
+  fetchAllStudentSummaries: () => Promise<void>
   // 학생 상세 진도 조회
-  fetchStudentProgress: (studentId: string, churchId: string) => Promise<void>
+  fetchStudentProgress: (studentId: string) => Promise<void>
   // 보석 섹션 통과 기록 생성
   createJewelSectionProgress: (
     progressData: JewelSectionProgressFormData,
@@ -30,10 +30,7 @@ interface SparksHandbookState {
   // 보석 섹션 통과 기록 삭제
   deleteJewelSectionProgress: (progressId: string) => Promise<void>
   // 다음 완료할 섹션 조회
-  getNextSectionToComplete: (
-    studentId: string,
-    churchId: string,
-  ) => Promise<{
+  getNextSectionToComplete: (studentId: string) => Promise<{
     handbook: string
     jewelType: string
     section: { major: number; minor: number }
@@ -48,13 +45,11 @@ export const useSparksHandbookStore = create<SparksHandbookState>(
     isLoading: false,
     error: null,
 
-    fetchStudentSummary: async (studentId: string, churchId: string) => {
+    fetchStudentSummary: async (studentId: string) => {
       set({ isLoading: true, error: null })
       try {
-        const summary = await sparksHandbookService.getStudentHandbookSummary(
-          studentId,
-          churchId,
-        )
+        const summary =
+          await sparksHandbookService.getStudentHandbookSummary(studentId)
         const summaries = new Map(get().studentSummaries)
         summaries.set(studentId, summary)
         set({ studentSummaries: summaries, isLoading: false })
@@ -69,13 +64,11 @@ export const useSparksHandbookStore = create<SparksHandbookState>(
       }
     },
 
-    fetchStudentProgress: async (studentId: string, churchId: string) => {
+    fetchStudentProgress: async (studentId: string) => {
       set({ isLoading: true, error: null })
       try {
-        const progresses = await sparksHandbookService.getStudentProgress(
-          studentId,
-          churchId,
-        )
+        const progresses =
+          await sparksHandbookService.getStudentProgress(studentId)
         const studentProgresses = new Map(get().studentProgresses)
         studentProgresses.set(studentId, progresses)
         set({ studentProgresses, isLoading: false })
@@ -90,12 +83,10 @@ export const useSparksHandbookStore = create<SparksHandbookState>(
       }
     },
 
-    fetchAllStudentSummaries: async (churchId: string) => {
+    fetchAllStudentSummaries: async () => {
       set({ isLoading: true, error: null })
       try {
-        // SPARKS 학생들의 진도 요약을 모두 조회
-        const summaries =
-          await sparksHandbookService.getAllStudentSummaries(churchId)
+        const summaries = await sparksHandbookService.getAllStudentSummaries()
         const summariesMap = new Map<string, StudentHandbookSummary>()
         summaries.forEach((summary) => {
           summariesMap.set(summary.studentId, summary)
@@ -116,7 +107,7 @@ export const useSparksHandbookStore = create<SparksHandbookState>(
       progressData: JewelSectionProgressFormData,
     ) => {
       const { user } = useAuthStore.getState()
-      if (!user?.uid || !user?.churchId) {
+      if (!user?.uid) {
         throw new Error('인증 정보가 없습니다.')
       }
 
@@ -125,11 +116,9 @@ export const useSparksHandbookStore = create<SparksHandbookState>(
         await sparksHandbookService.createJewelSectionProgress(
           progressData,
           user.uid,
-          user.churchId,
         )
-        // 진도 요약 새로고침
-        await get().fetchStudentSummary(progressData.studentId, user.churchId)
-        await get().fetchStudentProgress(progressData.studentId, user.churchId)
+        await get().fetchStudentSummary(progressData.studentId)
+        await get().fetchStudentProgress(progressData.studentId)
         set({ isLoading: false })
       } catch (error) {
         set({
@@ -167,14 +156,11 @@ export const useSparksHandbookStore = create<SparksHandbookState>(
       }
     },
 
-    getNextSectionToComplete: async (studentId: string, churchId: string) => {
+    getNextSectionToComplete: async (studentId: string) => {
       set({ isLoading: true, error: null })
       try {
         const nextSection =
-          await sparksHandbookService.getNextSectionToComplete(
-            studentId,
-            churchId,
-          )
+          await sparksHandbookService.getNextSectionToComplete(studentId)
         set({ isLoading: false })
         return nextSection
       } catch (error) {

@@ -1,5 +1,4 @@
 export * from './User'
-export * from './Church'
 export * from './Student'
 export * from './Attendance'
 export * from './HandbookProgress'

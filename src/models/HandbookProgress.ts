@@ -10,7 +10,6 @@ export interface HandbookProgress {
   completedDate: Date
   completedBy: string
   notes?: string
-  churchId: string
 }
 
 export interface HandbookProgressFormData {

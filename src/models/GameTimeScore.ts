@@ -30,7 +30,6 @@ export interface GameTimeSession {
     blue: number
     green: number
   }
-  churchId: string
   createdBy: string
   createdAt: Date
 }

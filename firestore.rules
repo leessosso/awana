@@ -30,11 +30,6 @@ service cloud.firestore {
       allow create, update, delete: if isAuthenticated();
     }
 
-    // 교회 컬렉션
-    match /churches/{churchId} {
-      allow read, write: if isAuthenticated();
-    }
-
     // 학생 컬렉션
     match /students/{studentId} {
       allow read, write: if isAuthenticated();

@@ -46,8 +46,8 @@ export const useTeamActivityScoreStore = create<TeamActivityScoreState>(
       program: TeamActivityProgram,
     ) => {
       const { user } = useAuthStore.getState()
-      if (!user?.churchId) {
-        set({ error: '교회 정보가 없습니다.', isLoading: false })
+      if (!user) {
+        set({ error: '로그인이 필요합니다.', isLoading: false })
         return
       }
 
@@ -56,7 +56,6 @@ export const useTeamActivityScoreStore = create<TeamActivityScoreState>(
         const session =
           await teamActivityScoreService.getTeamActivitySessionByDate(
             date,
-            user.churchId,
             program,
           )
         set({ currentSession: session, isLoading: false })
@@ -75,7 +74,7 @@ export const useTeamActivityScoreStore = create<TeamActivityScoreState>(
       sessionData: TeamActivitySessionFormData,
     ) => {
       const { user } = useAuthStore.getState()
-      if (!user?.uid || !user?.churchId) {
+      if (!user?.uid) {
         throw new Error('인증 정보가 없습니다.')
       }
 
@@ -84,7 +83,6 @@ export const useTeamActivityScoreStore = create<TeamActivityScoreState>(
         await teamActivityScoreService.createTeamActivitySession(
           sessionData,
           user.uid,
-          user.churchId,
         )
         await get().fetchTeamActivitySession(
           sessionData.date,

@@ -82,7 +82,7 @@ export default function DashboardPage() {
           안녕하세요, {user?.displayName}님! 👋
         </h1>
         <p className="text-muted-foreground">
-          {user?.churchName} 대시보드에 오신 것을 환영합니다
+          대시보드에 오신 것을 환영합니다
         </p>
       </div>
 

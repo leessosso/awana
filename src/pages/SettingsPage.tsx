@@ -85,20 +85,20 @@ export default function SettingsPage() {
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
 
   const isUserManager = canManageUsers(user)
-  const canRenderTeacherSettings = isUserManager && !!user?.churchId
+  const canRenderTeacherSettings = isUserManager
   const previewLoginId = normalizeLoginInput(displayName)
   const headTeacherOptions = teachers.filter(
     (teacher) => teacher.position === TeacherPosition.HEAD_TEACHER,
   )
 
   const loadTeachers = useCallback(async () => {
-    if (!user?.churchId || !canRenderTeacherSettings) {
+    if (!canRenderTeacherSettings) {
       return
     }
 
     setIsLoadingTeachers(true)
     try {
-      const teacherList = await userService.getTeachersByChurch(user.churchId)
+      const teacherList = await userService.getTeachers()
       setTeachers(teacherList)
       setEditingAssignments(
         teacherList.reduce(
@@ -131,7 +131,7 @@ export default function SettingsPage() {
     } finally {
       setIsLoadingTeachers(false)
     }
-  }, [canRenderTeacherSettings, user?.churchId])
+  }, [canRenderTeacherSettings])
 
   useEffect(() => {
     void loadTeachers()
@@ -142,12 +142,7 @@ export default function SettingsPage() {
     setError(null)
     setSuccessMessage(null)
 
-    const currentUser = user
-    if (
-      !canRenderTeacherSettings ||
-      !currentUser?.churchId ||
-      !currentUser?.churchName
-    ) {
+    if (!canRenderTeacherSettings) {
       setError('관리자 권한이 필요합니다.')
       return
     }
@@ -179,8 +174,6 @@ export default function SettingsPage() {
         displayName: normalizedName,
         loginId: normalizedName,
         password: INITIAL_TEACHER_PASSWORD,
-        churchId: currentUser.churchId,
-        churchName: currentUser.churchName,
         position,
         program: normalizedProgram,
         team: normalizedTeam,
@@ -505,7 +498,7 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle>등록된 선생님 계정</CardTitle>
               <CardDescription>
-                현재 교회에 등록된 선생님 계정 목록입니다.
+                등록된 선생님 계정 목록입니다.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -742,13 +735,6 @@ export default function SettingsPage() {
         </>
       )}
 
-      {isUserManager && !user?.churchId && (
-        <Alert variant="destructive">
-          <AlertDescription>
-            관리자 계정에 교회 정보가 없어 선생님 계정을 관리할 수 없습니다.
-          </AlertDescription>
-        </Alert>
-      )}
     </div>
   )
 }

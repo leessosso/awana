@@ -6,7 +6,6 @@ import { ProductPage } from '../templates/product/ProductPage'
 import { ServicePage } from '../templates/service/ServicePage'
 import AnalyticsPage from '../templates/analytics/AnalyticsPage'
 import LoginPage from '../pages/auth/LoginPage'
-import SignUpPage from '../pages/auth/SignUpPage'
 import DashboardPage from '../pages/DashboardPage'
 import StudentsPage from '../pages/students/StudentsPage'
 import AttendancePage from '../pages/attendance/AttendancePage'
@@ -42,10 +41,6 @@ export const router = createBrowserRouter(
     {
       path: '/login',
       element: <LoginPage />,
-    },
-    {
-      path: '/signup',
-      element: <SignUpPage />,
     },
     {
       path: '/',

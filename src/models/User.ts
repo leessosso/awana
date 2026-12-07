@@ -5,7 +5,7 @@ export type { Theme, ThemeColor }
 
 export enum UserRole {
   ADMIN = 'admin', // 사이트 전체 관리자
-  LEADER = 'leader', // 교회 리더 (교회 전체 관리)
+  LEADER = 'leader', // 전체 운영 리더
   TEACHER = 'teacher', // 선생님 (학생 관리 담당)
 }
 
@@ -29,8 +29,6 @@ export interface User {
   headTeacherId?: string // 보조 선생님의 소속 담임 ID
   program?: TeacherProgram // 선생님 소속 클럽
   team?: TeacherTeam // 선생님 소속 팀
-  churchName: string
-  churchId?: string
   createdAt: Date
 
   // 테마 설정

@@ -84,7 +84,6 @@ export async function processStudentData(docId: string, data: any): Promise<Stud
           ? data.createdAt.toDate()
           : new Date(data.createdAt),
       createdBy: data.createdBy,
-      churchId: data.churchId,
       assignedTeacherId: data.assignedTeacherId || undefined,
       tempAssignedTeacherId,
       tempAssignedUntil,
@@ -97,7 +96,6 @@ export async function processStudentData(docId: string, data: any): Promise<Stud
 export async function createStudent(
     studentData: StudentFormData,
     createdBy: string,
-    churchId: string,
   ): Promise<Student> {
     if (!isFirebaseConfigured() || !db) {
       throw new Error(
@@ -114,7 +112,6 @@ export async function createStudent(
         gender: studentData.gender,
         createdAt: Timestamp.now(),
         createdBy,
-        churchId,
       }
 
       // 선택적 필드들 추가 (undefined가 아닌 경우만)
@@ -157,7 +154,6 @@ export async function createStudent(
         birthDate: studentData.birthDate,
         createdAt: new Date(),
         createdBy,
-        churchId,
         assignedTeacherId: studentData.assignedTeacherId,
         tempAssignedTeacherId: studentData.tempAssignedTeacherId,
         tempAssignedUntil: studentData.tempAssignedUntil,
@@ -282,7 +278,6 @@ export async function getStudent(studentId: string): Promise<Student | null> {
             ? data.createdAt.toDate()
             : new Date(data.createdAt),
         createdBy: data.createdBy,
-        churchId: data.churchId,
         assignedTeacherId: data.assignedTeacherId || undefined,
         tempAssignedTeacherId: data.tempAssignedTeacherId || undefined,
         tempAssignedUntil: data.tempAssignedUntil
@@ -300,10 +295,7 @@ export async function getStudent(studentId: string): Promise<Student | null> {
     }
   }
 
-export async function getStudentsByChurch(
-    churchId: string,
-    teacherId?: string,
-  ): Promise<Student[]> {
+export async function getStudents(teacherId?: string): Promise<Student[]> {
     if (!isFirebaseConfigured() || !db) {
       return []
     }
@@ -335,14 +327,12 @@ export async function getStudentsByChurch(
         // 원래 담당 선생님의 학생들 조회
         const assignedQuery = query(
           collection(db, 'students'),
-          where('churchId', '==', churchId),
           where('assignedTeacherId', '==', teacherId),
         )
 
         // 임시 담당 선생님의 학생들 조회 (임시 담당 종료일이 아직 지나지 않은 경우만)
         const tempAssignedQuery = query(
           collection(db, 'students'),
-          where('churchId', '==', churchId),
           where('tempAssignedTeacherId', '==', teacherId),
         )
 
@@ -382,11 +372,7 @@ export async function getStudentsByChurch(
         return Array.from(studentMap.values()) as Student[]
       } else {
         // 담당 선생님이 없으면 모든 학생 조회 (관리자)
-        const q = query(
-          collection(db, 'students'),
-          where('churchId', '==', churchId),
-        )
-        const querySnapshot = await getDocs(q)
+        const querySnapshot = await getDocs(collection(db, 'students'))
 
         // 각 학생 데이터를 병렬로 처리
         const studentPromises = querySnapshot.docs.map(async (doc) => {
@@ -402,7 +388,7 @@ export async function getStudentsByChurch(
     }
   }
 
-export async function getStudentsByClub(churchId: string, club: string): Promise<Student[]> {
+export async function getStudentsByClub(club: string): Promise<Student[]> {
     if (!isFirebaseConfigured() || !db) {
       return []
     }
@@ -410,7 +396,6 @@ export async function getStudentsByClub(churchId: string, club: string): Promise
     try {
       const q = query(
         collection(db, 'students'),
-        where('churchId', '==', churchId),
         where('club', '==', club),
       )
       const querySnapshot = await getDocs(q)

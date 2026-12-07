@@ -1,18 +1,14 @@
 import {
   EmailAuthProvider,
-  createUserWithEmailAndPassword,
   reauthenticateWithCredential,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
   updatePassword,
-  updateProfile,
   onAuthStateChanged,
 } from 'firebase/auth'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
+import { doc, getDoc } from 'firebase/firestore'
 import { auth, db, isFirebaseConfigured } from '../config/firebase'
-import { UserRole } from '../models/User'
 import type { User } from '../models/User'
-import * as churchService from './churchService'
 import { logger } from '../utils/logger'
 import {
   getDefaultLoginIdFromEmail,
@@ -63,62 +59,6 @@ async function resolveLoginEmail(loginInput: string): Promise<string> {
   }
 
   return data.email
-}
-
-export async function signUp(
-  email: string,
-  password: string,
-  displayName: string,
-  churchName: string,
-  churchAddress: string = '',
-  role: UserRole = UserRole.TEACHER,
-): Promise<User> {
-  if (!isFirebaseConfigured() || !auth || !db) {
-    throw new Error(
-      'Firebase가 설정되지 않았습니다. Firebase 프로젝트를 설정해주세요.',
-    )
-  }
-
-  try {
-    // 먼저 사용자 생성
-    const userCredential = await createUserWithEmailAndPassword(
-      auth,
-      email,
-      password,
-    )
-    const firebaseUser = userCredential.user
-
-    await updateProfile(firebaseUser, { displayName })
-
-    // 교회 이름으로 기존 교회 검색
-    let church = await churchService.findChurchByName(churchName)
-
-    // 교회가 없으면 새로 생성
-    if (!church) {
-      church = await churchService.createChurch(
-        churchName,
-        churchAddress,
-        firebaseUser.uid,
-      )
-    }
-
-    const userData: User = {
-      uid: firebaseUser.uid,
-      email: firebaseUser.email!,
-      displayName,
-      role,
-      churchName,
-      churchId: church.id,
-      createdAt: new Date(),
-    }
-
-    await setDoc(doc(db, 'users', firebaseUser.uid), userData)
-
-    return userData
-  } catch (error) {
-    console.error('회원가입 실패:', error)
-    throw error
-  }
 }
 
 export async function signIn(email: string, password: string): Promise<User> {

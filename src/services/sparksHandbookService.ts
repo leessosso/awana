@@ -29,13 +29,11 @@ interface JewelSectionProgressDocument {
   sectionMinor: number
   completedDate: Timestamp
   completedBy: string
-  churchId: string
 }
 
 export async function createJewelSectionProgress(
     progressData: JewelSectionProgressFormData,
     completedBy: string,
-    churchId: string,
   ): Promise<JewelSectionProgress> {
     if (!isFirebaseConfigured() || !db) {
       throw new Error(
@@ -52,7 +50,6 @@ export async function createJewelSectionProgress(
         sectionMinor: progressData.section.minor,
         completedDate: Timestamp.fromDate(progressData.completedDate),
         completedBy,
-        churchId,
       })
 
       const progress: JewelSectionProgress = {
@@ -63,7 +60,6 @@ export async function createJewelSectionProgress(
         section: progressData.section,
         completedDate: progressData.completedDate,
         completedBy,
-        churchId,
       }
 
       return progress
@@ -96,7 +92,6 @@ export async function deleteJewelSectionProgress(progressId: string): Promise<vo
    */
 export async function getStudentHandbookSummary(
     studentId: string,
-    churchId: string,
   ): Promise<StudentHandbookSummary> {
     if (!isFirebaseConfigured() || !db) {
       throw new Error('Firebase가 설정되지 않았습니다.')
@@ -107,7 +102,6 @@ export async function getStudentHandbookSummary(
       const q = query(
         collection(db, 'sparksHandbookProgress'),
         where('studentId', '==', studentId),
-        where('churchId', '==', churchId),
       )
 
       const querySnapshot = await getDocs(q)
@@ -126,7 +120,6 @@ export async function getStudentHandbookSummary(
               ? data.completedDate.toDate()
               : new Date(data.completedDate),
           completedBy: data.completedBy,
-          churchId: data.churchId,
         })
       })
 
@@ -143,7 +136,6 @@ export async function getStudentHandbookSummary(
    */
 export async function getStudentProgress(
     studentId: string,
-    churchId: string,
   ): Promise<JewelSectionProgress[]> {
     if (!isFirebaseConfigured() || !db) {
       return []
@@ -153,7 +145,6 @@ export async function getStudentProgress(
       const q = query(
         collection(db, 'sparksHandbookProgress'),
         where('studentId', '==', studentId),
-        where('churchId', '==', churchId),
       )
 
       const querySnapshot = await getDocs(q)
@@ -172,7 +163,6 @@ export async function getStudentProgress(
               ? data.completedDate.toDate()
               : new Date(data.completedDate),
           completedBy: data.completedBy,
-          churchId: data.churchId,
         })
       })
 
@@ -296,12 +286,11 @@ export function calculateHandbookSummary(
 export async function getHandbookCompletionStatus(
     studentId: string,
     handbook: SparksHandbook,
-    churchId: string,
   ): Promise<Map<string, boolean>> {
     const completionMap = new Map<string, boolean>()
 
     try {
-      const progresses = await getStudentProgress(studentId, churchId)
+      const progresses = await getStudentProgress(studentId)
       const handbookProgresses = progresses.filter(
         (p) => p.handbook === handbook,
       )
@@ -330,17 +319,14 @@ export async function getHandbookCompletionStatus(
   /**
    * 다음에 완료해야 할 섹션 조회
    */
-export async function getNextSectionToComplete(
-    studentId: string,
-    churchId: string,
-  ): Promise<{
+export async function getNextSectionToComplete(studentId: string): Promise<{
     handbook: SparksHandbook
     jewelType: JewelType
     section: { major: number; minor: number }
   } | null> {
     try {
       // 학생의 현재 요약 정보 조회
-      const summary = await getStudentHandbookSummary(studentId, churchId)
+      const summary = await getStudentHandbookSummary(studentId)
 
       if (!summary.currentHandbook || !summary.currentJewelType) {
         // 아직 시작하지 않은 경우 첫 번째 핸드북의 첫 번째 섹션 추천
@@ -355,7 +341,6 @@ export async function getNextSectionToComplete(
       const completionStatus = await getHandbookCompletionStatus(
         studentId,
         summary.currentHandbook,
-        churchId,
       )
 
       // 초록보석 4:4가 완료되었는지 확인
@@ -441,21 +426,13 @@ export async function getNextSectionToComplete(
   /**
    * 교회 내 모든 SPARKS 학생들의 진도 요약 조회
    */
-export async function getAllStudentSummaries(
-    churchId: string,
-  ): Promise<StudentHandbookSummary[]> {
+export async function getAllStudentSummaries(): Promise<StudentHandbookSummary[]> {
     if (!isFirebaseConfigured() || !db) {
       return []
     }
 
     try {
-      // 교회 내 모든 SPARKS 진도 기록을 그룹화하여 조회
-      const q = query(
-        collection(db, 'sparksHandbookProgress'),
-        where('churchId', '==', churchId),
-      )
-
-      const querySnapshot = await getDocs(q)
+      const querySnapshot = await getDocs(collection(db, 'sparksHandbookProgress'))
       const studentProgressMap = new Map<string, JewelSectionProgress[]>()
 
       // 학생별로 진도 기록 그룹화
@@ -477,7 +454,6 @@ export async function getAllStudentSummaries(
               ? data.completedDate.toDate()
               : new Date(data.completedDate),
           completedBy: data.completedBy,
-          churchId: data.churchId,
         })
       })
 

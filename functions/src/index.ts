@@ -24,61 +24,45 @@ export const cleanupExpiredTempAssignments = functions
       let totalProcessed = 0
       let totalCleaned = 0
 
-      // 모든 교회에 대해 반복
-      const churchesSnapshot = await db.collection('churches').get()
+      const studentsSnapshot = await db.collection('students').get()
+      let batch = db.batch()
+      let batchSize = 0
 
-      for (const churchDoc of churchesSnapshot.docs) {
-        const churchId = churchDoc.id
-        console.log(`교회 ${churchId} 처리 중...`)
+      for (const studentDoc of studentsSnapshot.docs) {
+        const studentData = studentDoc.data()
+        totalProcessed++
 
-        // 해당 교회의 모든 학생 조회
-        const studentsQuery = db.collection('students').where('churchId', '==', churchId)
-        const studentsSnapshot = await studentsQuery.get()
+        const tempAssignedTeacherId = studentData.tempAssignedTeacherId
+        const tempAssignedUntil = studentData.tempAssignedUntil
 
-        const batch = db.batch()
-        let batchSize = 0
+        if (tempAssignedTeacherId && tempAssignedUntil) {
+          const tempUntilDate = tempAssignedUntil.toDate
+            ? tempAssignedUntil.toDate()
+            : new Date(tempAssignedUntil)
 
-        for (const studentDoc of studentsSnapshot.docs) {
-          const studentData = studentDoc.data()
-          totalProcessed++
+          if (tempUntilDate < now) {
+            batch.update(studentDoc.ref, {
+              tempAssignedTeacherId: admin.firestore.FieldValue.delete(),
+              tempAssignedUntil: admin.firestore.FieldValue.delete(),
+            })
+            batchSize++
+            console.log(
+              `학생 ${studentData.name} (${studentDoc.id})의 만료된 임시 배정 정리`,
+            )
 
-          // 임시 배정 정보 확인
-          const tempAssignedTeacherId = studentData.tempAssignedTeacherId
-          const tempAssignedUntil = studentData.tempAssignedUntil
-
-          // 임시 배정이 있고 기간이 만료되었는지 확인
-          if (tempAssignedTeacherId && tempAssignedUntil) {
-            const tempUntilDate = tempAssignedUntil.toDate ? tempAssignedUntil.toDate() : new Date(tempAssignedUntil)
-
-            if (tempUntilDate < now) {
-              // 기간 만료됨 - 임시 배정 정보 삭제
-              const studentRef = db.collection('students').doc(studentDoc.id)
-              batch.update(studentRef, {
-                tempAssignedTeacherId: admin.firestore.FieldValue.delete(),
-                tempAssignedUntil: admin.firestore.FieldValue.delete(),
-              })
-              batchSize++
-
-              console.log(`학생 ${studentData.name} (${studentDoc.id})의 만료된 임시 배정 정리`)
-
-              // 배치가 500개에 도달하면 커밋
-              if (batchSize >= 500) {
-                await batch.commit()
-                totalCleaned += batchSize
-                batchSize = 0
-                // 새로운 배치 시작
-              }
+            if (batchSize >= 500) {
+              await batch.commit()
+              totalCleaned += batchSize
+              batch = db.batch()
+              batchSize = 0
             }
           }
         }
+      }
 
-        // 남은 배치 커밋
-        if (batchSize > 0) {
-          await batch.commit()
-          totalCleaned += batchSize
-        }
-
-        console.log(`교회 ${churchId}: ${studentsSnapshot.size}명의 학생 중 ${batchSize}명의 만료 데이터 정리 완료`)
+      if (batchSize > 0) {
+        await batch.commit()
+        totalCleaned += batchSize
       }
 
       console.log(`임시 배정 만료 데이터 정리 완료: 총 ${totalProcessed}명 처리, ${totalCleaned}명 정리`)

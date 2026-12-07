@@ -10,7 +10,7 @@ interface HandbookState {
   handbookProgresses: HandbookProgress[]
   isLoading: boolean
   error: string | null
-  fetchHandbookProgresses: (churchId: string) => Promise<void>
+  fetchHandbookProgresses: () => Promise<void>
   createHandbookProgress: (
     progressData: HandbookProgressFormData,
   ) => Promise<void>
@@ -26,11 +26,10 @@ export const useHandbookStore = create<HandbookState>((set, get) => ({
   isLoading: false,
   error: null,
 
-  fetchHandbookProgresses: async (churchId: string) => {
+  fetchHandbookProgresses: async () => {
     set({ isLoading: true, error: null })
     try {
-      const progresses =
-        await handbookService.getHandbookProgressByChurch(churchId)
+      const progresses = await handbookService.getHandbookProgresses()
       set({ handbookProgresses: progresses, isLoading: false })
     } catch (error) {
       set({
@@ -45,19 +44,14 @@ export const useHandbookStore = create<HandbookState>((set, get) => ({
 
   createHandbookProgress: async (progressData: HandbookProgressFormData) => {
     const { user } = useAuthStore.getState()
-    if (!user?.uid || !user?.churchId) {
+    if (!user?.uid) {
       throw new Error('인증 정보가 없습니다.')
     }
 
     set({ isLoading: true, error: null })
     try {
-      await handbookService.createHandbookProgress(
-        progressData,
-        user.uid,
-        user.churchId,
-      )
-      // 새로고침을 위해 전체 핸드북 진도 정보를 다시 불러옴
-      await get().fetchHandbookProgresses(user.churchId)
+      await handbookService.createHandbookProgress(progressData, user.uid)
+      await get().fetchHandbookProgresses()
       set({ isLoading: false })
     } catch (error) {
       set({

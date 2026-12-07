@@ -10,7 +10,6 @@ export interface Attendance {
   status: AttendanceStatus
   notes?: string
   checkedBy: string
-  churchId: string
 }
 
 export interface AttendanceFormData {

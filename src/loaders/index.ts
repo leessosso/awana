@@ -23,14 +23,14 @@ const getKoreanDateString = () => {
 
 export async function studentsLoader() {
   const user = await getAuthUser()
-  if (!user?.churchId) return { students: [], teachers: [] }
+  if (!user) return { students: [], teachers: [] }
 
   const teacherId = canManageChurchData(user) ? undefined : getScopedTeacherId(user)
 
   try {
     const [students, teachers] = await Promise.all([
-      studentService.getStudentsByChurch(user.churchId, teacherId),
-      userService.getTeachersByChurch(user.churchId)
+      studentService.getStudents(teacherId),
+      userService.getTeachers()
     ])
 
     useStudentStore.setState({ students, isLoading: false, error: null })
@@ -44,15 +44,15 @@ export async function studentsLoader() {
 
 export async function dashboardLoader() {
   const user = await getAuthUser()
-  if (!user?.churchId) return { students: [], attendances: [], studentSummaries: [] }
+  if (!user) return { students: [], attendances: [], studentSummaries: [] }
 
   const today = getKoreanDateString()
 
   try {
     const [students, attendances, studentSummariesList] = await Promise.all([
-      studentService.getStudentsByChurch(user.churchId),
-      attendanceService.getAttendanceByDate(new Date(today), user.churchId),
-      sparksHandbookService.getAllStudentSummaries(user.churchId)
+      studentService.getStudents(),
+      attendanceService.getAttendanceByDate(new Date(today)),
+      sparksHandbookService.getAllStudentSummaries()
     ])
 
     const summariesMap = new Map<string, (typeof studentSummariesList)[number]>()
@@ -73,16 +73,16 @@ export async function dashboardLoader() {
 
 export async function attendanceLoader() {
   const user = await getAuthUser()
-  if (!user?.churchId) return { students: [], teachers: [], attendances: [] }
+  if (!user) return { students: [], teachers: [], attendances: [] }
 
   const teacherId = canManageChurchData(user) ? undefined : getScopedTeacherId(user)
   const today = getKoreanDateString()
 
   try {
     const [students, teachers, attendances] = await Promise.all([
-      studentService.getStudentsByChurch(user.churchId, teacherId),
-      userService.getTeachersByChurch(user.churchId),
-      attendanceService.getAttendanceByDate(new Date(today), user.churchId)
+      studentService.getStudents(teacherId),
+      userService.getTeachers(),
+      attendanceService.getAttendanceByDate(new Date(today))
     ])
 
     useStudentStore.setState({ students })
@@ -97,7 +97,7 @@ export async function attendanceLoader() {
 
 export async function gameTimeLoader({ request }: LoaderFunctionArgs) {
   const user = await getAuthUser()
-  if (!user?.churchId) return { currentSession: null, teamActivitySession: null }
+  if (!user) return { currentSession: null, teamActivitySession: null }
 
   const url = new URL(request.url)
   const today = getKoreanDateString()
@@ -107,8 +107,8 @@ export async function gameTimeLoader({ request }: LoaderFunctionArgs) {
 
   try {
     const [currentSession, teamActivitySession] = await Promise.all([
-      gameTimeService.getGameTimeSessionByDate(new Date(date), user.churchId, program as any),
-      teamActivityScoreService.getTeamActivitySessionByDate(new Date(date), user.churchId, program as any)
+      gameTimeService.getGameTimeSessionByDate(new Date(date), program as any),
+      teamActivityScoreService.getTeamActivitySessionByDate(new Date(date), program as any)
     ])
 
     useGameTimeStore.setState({ currentSession })
@@ -123,7 +123,7 @@ export async function gameTimeLoader({ request }: LoaderFunctionArgs) {
 
 export async function teamActivityScoreLoader({ request }: LoaderFunctionArgs) {
   const user = await getAuthUser()
-  if (!user?.churchId) return { currentSession: null }
+  if (!user) return { currentSession: null }
 
   const url = new URL(request.url)
   const today = getKoreanDateString()
@@ -132,7 +132,7 @@ export async function teamActivityScoreLoader({ request }: LoaderFunctionArgs) {
   const program = (url.searchParams.get('program') as Club) || Club.SPARKS
 
   try {
-    const currentSession = await teamActivityScoreService.getTeamActivitySessionByDate(new Date(date), user.churchId, program as any)
+    const currentSession = await teamActivityScoreService.getTeamActivitySessionByDate(new Date(date), program as any)
 
     useTeamActivityScoreStore.setState({ currentSession })
 
@@ -145,17 +145,17 @@ export async function teamActivityScoreLoader({ request }: LoaderFunctionArgs) {
 
 export async function studentProgressReportLoader({ params }: LoaderFunctionArgs) {
   const user = await getAuthUser()
-  if (!user?.churchId) return { students: [], studentProgress: [], attendanceRecords: [] }
+  if (!user) return { students: [], studentProgress: [], attendanceRecords: [] }
 
   try {
-    const students = await studentService.getStudentsByChurch(user.churchId)
+    const students = await studentService.getStudents()
     useStudentStore.setState({ students })
 
     const studentId = params.studentId
     if (studentId) {
       const [progress, attendance] = await Promise.all([
-        sparksHandbookService.getStudentProgress(studentId, user.churchId),
-        attendanceService.getAttendanceByStudent(studentId, user.churchId)
+        sparksHandbookService.getStudentProgress(studentId),
+        attendanceService.getAttendanceByStudent(studentId)
       ])
 
       const progressesMap = new Map(useSparksHandbookStore.getState().studentProgresses)
@@ -175,13 +175,13 @@ export async function studentProgressReportLoader({ params }: LoaderFunctionArgs
 
 export async function churchStatisticsLoader() {
   const user = await getAuthUser()
-  if (!user?.churchId) return null
+  if (!user) return null
 
   try {
     const [students, attendanceRecords, studentSummariesList] = await Promise.all([
-      studentService.getStudentsByChurch(user.churchId),
-      attendanceService.getAllAttendance(user.churchId),
-      sparksHandbookService.getAllStudentSummaries(user.churchId)
+      studentService.getStudents(),
+      attendanceService.getAllAttendance(),
+      sparksHandbookService.getAllStudentSummaries()
     ])
 
     useStudentStore.setState({ students })
@@ -202,15 +202,15 @@ export async function churchStatisticsLoader() {
 
 export async function studentHandbookDetailLoader({ params }: LoaderFunctionArgs) {
   const user = await getAuthUser()
-  if (!user?.churchId || !params.studentId) return null
+  if (!user || !params.studentId) return null
 
   const studentId = params.studentId
 
   try {
     const [students, summary, progress] = await Promise.all([
-      studentService.getStudentsByChurch(user.churchId),
-      sparksHandbookService.getStudentHandbookSummary(studentId, user.churchId),
-      sparksHandbookService.getStudentProgress(studentId, user.churchId)
+      studentService.getStudents(),
+      sparksHandbookService.getStudentHandbookSummary(studentId),
+      sparksHandbookService.getStudentProgress(studentId)
     ])
 
     useStudentStore.setState({ students })
@@ -232,7 +232,7 @@ export async function studentHandbookDetailLoader({ params }: LoaderFunctionArgs
 
 export async function handbookLoader() {
   const user = await getAuthUser()
-  if (!user?.churchId) return { students: [], teachers: [], attendances: [] }
+  if (!user) return { students: [], teachers: [], attendances: [] }
 
   const canViewAllStudents = canManageChurchData(user) || canManageHandbook(user)
   const teacherId = canViewAllStudents ? undefined : getScopedTeacherId(user)
@@ -240,9 +240,9 @@ export async function handbookLoader() {
 
   try {
     const [students, teachers, attendances] = await Promise.all([
-      studentService.getStudentsByChurch(user.churchId, teacherId),
-      userService.getTeachersByChurch(user.churchId),
-      attendanceService.getAttendanceByDate(new Date(today), user.churchId)
+      studentService.getStudents(teacherId),
+      userService.getTeachers(),
+      attendanceService.getAttendanceByDate(new Date(today))
     ])
 
     useStudentStore.setState({ students })
@@ -254,8 +254,8 @@ export async function handbookLoader() {
 
     await Promise.all(sparksStudents.map(async (student: any) => {
       const [summary, progress] = await Promise.all([
-        sparksHandbookService.getStudentHandbookSummary(student.id, user.churchId!),
-        sparksHandbookService.getStudentProgress(student.id, user.churchId!)
+        sparksHandbookService.getStudentHandbookSummary(student.id),
+        sparksHandbookService.getStudentProgress(student.id)
       ])
       if (summary) summariesMap.set(student.id, summary)
       progressesMap.set(student.id, progress)
@@ -272,7 +272,7 @@ export async function handbookLoader() {
 
 export async function gameTimeRevealLoader({ request }: LoaderFunctionArgs) {
   const user = await getAuthUser()
-  if (!user?.churchId) return null
+  if (!user) return null
 
   const url = new URL(request.url)
   const today = getKoreanDateString()
@@ -282,8 +282,8 @@ export async function gameTimeRevealLoader({ request }: LoaderFunctionArgs) {
 
   try {
     const [currentSession, teamActivitySession] = await Promise.all([
-      gameTimeService.getGameTimeSessionByDate(new Date(date), user.churchId, program as any),
-      teamActivityScoreService.getTeamActivitySessionByDate(new Date(date), user.churchId, program as any)
+      gameTimeService.getGameTimeSessionByDate(new Date(date), program as any),
+      teamActivityScoreService.getTeamActivitySessionByDate(new Date(date), program as any)
     ])
 
     useGameTimeStore.setState({ currentSession })

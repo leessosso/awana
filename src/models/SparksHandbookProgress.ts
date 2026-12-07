@@ -30,7 +30,6 @@ export interface JewelSectionProgress {
   section: JewelSection // {major: 1, minor: 1}
   completedDate: Date
   completedBy: string
-  churchId: string
 }
 
 // 학생의 핸드북 진도 요약 (화면 표시용)

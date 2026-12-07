@@ -26,8 +26,8 @@ export const useStudentStore = create<StudentState>((set, get) => ({
 
   fetchStudents: async () => {
     const { user } = useAuthStore.getState()
-    if (!user?.churchId) {
-      set({ error: '교회 정보가 없습니다.' })
+    if (!user) {
+      set({ error: '로그인이 필요합니다.' })
       return
     }
 
@@ -37,10 +37,7 @@ export const useStudentStore = create<StudentState>((set, get) => ({
       const teacherId = canManageChurchData(user)
         ? undefined
         : getScopedTeacherId(user)
-      const students = await studentService.getStudentsByChurch(
-        user.churchId,
-        teacherId,
-      )
+      const students = await studentService.getStudents(teacherId)
       set({ students, isLoading: false })
     } catch (error) {
       set({
@@ -55,7 +52,7 @@ export const useStudentStore = create<StudentState>((set, get) => ({
 
   createStudent: async (studentData: StudentFormData) => {
     const { user } = useAuthStore.getState()
-    if (!user?.uid || !user?.churchId) {
+    if (!user?.uid) {
       throw new Error('인증 정보가 없습니다.')
     }
 
@@ -68,7 +65,7 @@ export const useStudentStore = create<StudentState>((set, get) => ({
           studentData.assignedTeacherId ||
           (canManageChurchData(user) ? undefined : getScopedTeacherId(user)),
       }
-      await studentService.createStudent(finalData, user.uid, user.churchId)
+      await studentService.createStudent(finalData, user.uid)
       await get().fetchStudents()
       set({ isLoading: false })
     } catch (error) {

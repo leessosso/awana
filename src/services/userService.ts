@@ -22,7 +22,7 @@ import {
   UserRole,
 } from '../models/User'
 
-export async function getTeachersByChurch(churchId: string): Promise<User[]> {
+export async function getTeachers(): Promise<User[]> {
     if (!isFirebaseConfigured() || !db) {
       return []
     }
@@ -30,12 +30,10 @@ export async function getTeachersByChurch(churchId: string): Promise<User[]> {
     try {
       const teacherQuery = query(
         collection(db, 'users'),
-        where('churchId', '==', churchId),
         where('role', '==', UserRole.TEACHER),
       )
       const adminQuery = query(
         collection(db, 'users'),
-        where('churchId', '==', churchId),
         where('role', '==', UserRole.ADMIN),
       )
 

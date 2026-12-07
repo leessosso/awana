@@ -15,7 +15,6 @@ interface GenerateSparksAchievementCardPdfParams {
   student: Student
   progress: JewelSectionProgress[]
   attendance: Attendance[]
-  churchName?: string
 }
 
 interface DrawTextParams {
@@ -96,12 +95,7 @@ function drawText({ page, font, text, x, y, size = 7 }: DrawTextParams) {
   })
 }
 
-function drawStudentInfo(
-  page: PDFPage,
-  font: PDFFont,
-  student: Student,
-  churchName = '',
-) {
+function drawStudentInfo(page: PDFPage, font: PDFFont, student: Student) {
   drawText({
     page,
     font,
@@ -128,13 +122,6 @@ function drawStudentInfo(
     font,
     text: formatBirthDate(student.birthDate),
     ...sparksStudentLayout.birthDate,
-    size: 7,
-  })
-  drawText({
-    page,
-    font,
-    text: churchName,
-    ...sparksStudentLayout.churchName,
     size: 7,
   })
   drawText({
@@ -250,7 +237,6 @@ export async function generateSparksAchievementCardPdf({
   student,
   progress,
   attendance,
-  churchName,
 }: GenerateSparksAchievementCardPdfParams) {
   const [templateBytes, fontBytes] = await Promise.all([
     fetchAssetBytes(SPARKS_TEMPLATE_PATH),
@@ -267,7 +253,7 @@ export async function generateSparksAchievementCardPdf({
     throw new Error('Sparks 성취기록카드 PDF 페이지를 찾을 수 없습니다.')
   }
 
-  drawStudentInfo(page, font, student, churchName)
+  drawStudentInfo(page, font, student)
   drawAttendance(page, font, attendance)
   drawProgress(page, font, progress)
 

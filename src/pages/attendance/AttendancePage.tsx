@@ -71,16 +71,16 @@ export default function AttendancePage() {
 
   // 날짜 변경 시 출석 데이터 다시 가져오기
   useEffect(() => {
-    if (user?.churchId && selectedDate !== getKoreanDateString()) {
-      fetchAttendances(user.churchId, selectedDate)
+    if (user && selectedDate !== getKoreanDateString()) {
+      fetchAttendances(selectedDate)
     }
-  }, [user?.churchId, selectedDate, fetchAttendances])
+  }, [user, selectedDate, fetchAttendances])
 
   const handleAttendanceChange = async (
     student: Student,
     status: AttendanceStatus,
   ) => {
-    if (!user?.churchId) return
+    if (!user) return
 
     try {
       const existingAttendances =
@@ -109,7 +109,7 @@ export default function AttendancePage() {
         })
       }
 
-      await fetchAttendances(user.churchId, selectedDate)
+      await fetchAttendances(selectedDate)
     } catch (error) {
       console.error('출결 변경 실패:', error)
     }

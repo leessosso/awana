@@ -9,7 +9,7 @@ import AuthGuard from './components/auth/AuthGuard'
 import { useAuthStore } from './store/authStore'
 
 // 인증이 필요하지 않은 경로들
-const PUBLIC_ROUTES = ['/login', '/signup']
+const PUBLIC_ROUTES = ['/login']
 
 function App() {
   const location = useLocation()

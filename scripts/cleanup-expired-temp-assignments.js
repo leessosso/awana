@@ -61,23 +61,11 @@ async function cleanupExpiredTempAssignments() {
     let totalProcessed = 0
     let totalCleaned = 0
 
-    // 모든 교회에 대해 반복
-    const churchesSnapshot = await db.collection('churches').get()
-    console.log(`총 ${churchesSnapshot.size}개의 교회를 발견했습니다.`)
+    const studentsSnapshot = await db.collection('students').get()
+    let batch = db.batch()
+    let batchSize = 0
 
-    for (const churchDoc of churchesSnapshot.docs) {
-      const churchId = churchDoc.id
-      console.log(`교회 ${churchId} 처리 중...`)
-
-      // 해당 교회의 모든 학생 조회
-      const studentsQuery = db.collection('students').where('churchId', '==', churchId)
-      const studentsSnapshot = await studentsQuery.get()
-
-      let batch = db.batch()
-      let batchSize = 0
-      let churchCleaned = 0
-
-      for (const studentDoc of studentsSnapshot.docs) {
+    for (const studentDoc of studentsSnapshot.docs) {
         const studentData = studentDoc.data()
         totalProcessed++
 
@@ -107,7 +95,6 @@ async function cleanupExpiredTempAssignments() {
             if (batchSize >= 500) {
               await batch.commit()
               totalCleaned += batchSize
-              churchCleaned += batchSize
               batchSize = 0
               // 커밋된 배치는 재사용할 수 없으므로 새 배치를 시작
               batch = db.batch()
@@ -120,11 +107,7 @@ async function cleanupExpiredTempAssignments() {
       if (batchSize > 0) {
         await batch.commit()
         totalCleaned += batchSize
-        churchCleaned += batchSize
       }
-
-      console.log(`교회 ${churchId}: ${studentsSnapshot.size}명의 학생 중 ${churchCleaned}명의 만료 데이터 정리 완료`)
-    }
 
     console.log(`임시 배정 만료 데이터 정리 완료: 총 ${totalProcessed}명 처리, ${totalCleaned}명 정리`)
 

@@ -5,11 +5,9 @@ import {
   doc,
   getDoc,
   getDocs,
-  query,
   runTransaction,
   Timestamp,
   updateDoc,
-  where,
 } from 'firebase/firestore'
 import { db, isFirebaseConfigured } from '../config/firebase'
 import type {
@@ -28,7 +26,6 @@ import {
 export async function createTeamActivitySession(
     sessionData: TeamActivitySessionFormData,
     createdBy: string,
-    churchId: string,
   ): Promise<TeamActivitySession> {
     if (!isFirebaseConfigured() || !db) {
       throw new Error(
@@ -47,7 +44,6 @@ export async function createTeamActivitySession(
         countsByTeam,
         teacherEntriesByTeam,
         totalScores,
-        churchId,
         createdBy,
         createdAt: Timestamp.now(),
       })
@@ -59,7 +55,6 @@ export async function createTeamActivitySession(
         countsByTeam,
         teacherEntriesByTeam,
         totalScores,
-        churchId,
         createdBy,
         createdAt: new Date(),
       }
@@ -196,7 +191,6 @@ export async function updateTeacherTeamCounts(
 
 export async function getTeamActivitySessionByDate(
     date: Date,
-    churchId: string,
     program: TeamActivityProgram,
   ): Promise<TeamActivitySession | null> {
     if (!isFirebaseConfigured() || !db) {
@@ -204,11 +198,7 @@ export async function getTeamActivitySessionByDate(
     }
 
     try {
-      const q = query(
-        collection(db, 'teamActivityScores'),
-        where('churchId', '==', churchId),
-      )
-      const snapshot = await getDocs(q)
+      const snapshot = await getDocs(collection(db, 'teamActivityScores'))
       const targetDateStr = date.toISOString().split('T')[0]
 
       const sessions = snapshot.docs

@@ -157,7 +157,7 @@ export default function GameTimePage() {
 
   // 저장
   const handleSave = async () => {
-    if (!user?.churchId) return
+    if (!user) return
 
     try {
       const sessionData: GameTimeSessionFormData = {

@@ -2,7 +2,6 @@ import { create } from 'zustand'
 import type { User, Theme, ThemeColor } from '../models/User'
 import {
   signIn,
-  signUp,
   signOut,
   onAuthStateChange,
   getCurrentUser,
@@ -16,13 +15,6 @@ interface AuthState {
   isAuthenticated: boolean
   error: string | null
   signIn: (email: string, password: string) => Promise<void>
-  signUp: (
-    email: string,
-    password: string,
-    displayName: string,
-    churchName: string,
-    churchAddress?: string,
-  ) => Promise<void>
   signOut: () => Promise<void>
   updateUser: (updates: Partial<User>) => void
   updateUserTheme: (theme?: Theme, themeColor?: ThemeColor) => Promise<void>
@@ -50,34 +42,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch (error) {
       const message =
         error instanceof Error ? error.message : '로그인에 실패했습니다.'
-      set({
-        error: message,
-        isLoading: false,
-      })
-      throw error
-    }
-  },
-
-  signUp: async (
-    email: string,
-    password: string,
-    displayName: string,
-    churchName: string,
-    churchAddress: string = '',
-  ) => {
-    set({ isLoading: true, error: null })
-    try {
-      const user = await signUp(
-        email,
-        password,
-        displayName,
-        churchName,
-        churchAddress,
-      )
-      set({ user, isAuthenticated: true, isLoading: false })
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : '회원가입에 실패했습니다.'
       set({
         error: message,
         isLoading: false,

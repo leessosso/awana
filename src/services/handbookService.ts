@@ -18,7 +18,6 @@ import type {
 export async function createHandbookProgress(
     progressData: HandbookProgressFormData,
     completedBy: string,
-    churchId: string,
   ): Promise<HandbookProgress> {
     if (!isFirebaseConfigured() || !db) {
       throw new Error(
@@ -31,7 +30,6 @@ export async function createHandbookProgress(
         ...progressData,
         completedDate: Timestamp.now(),
         completedBy,
-        churchId,
       })
 
       const progress: HandbookProgress = {
@@ -39,7 +37,6 @@ export async function createHandbookProgress(
         ...progressData,
         completedDate: new Date(),
         completedBy,
-        churchId,
       }
 
       return progress
@@ -66,7 +63,6 @@ export async function deleteHandbookProgress(progressId: string): Promise<void> 
 
 export async function getHandbookProgressByStudent(
     studentId: string,
-    churchId: string,
   ): Promise<HandbookProgress[]> {
     if (!isFirebaseConfigured() || !db) {
       return []
@@ -76,7 +72,6 @@ export async function getHandbookProgressByStudent(
       const q = query(
         collection(db, 'handbookProgress'),
         where('studentId', '==', studentId),
-        where('churchId', '==', churchId),
       )
       const querySnapshot = await getDocs(q)
 
@@ -118,19 +113,13 @@ export async function updateHandbookProgress(
     }
   }
 
-export async function getHandbookProgressByChurch(
-    churchId: string,
-  ): Promise<HandbookProgress[]> {
+export async function getHandbookProgresses(): Promise<HandbookProgress[]> {
     if (!isFirebaseConfigured() || !db) {
       return []
     }
 
     try {
-      const q = query(
-        collection(db, 'handbookProgress'),
-        where('churchId', '==', churchId),
-      )
-      const querySnapshot = await getDocs(q)
+      const querySnapshot = await getDocs(collection(db, 'handbookProgress'))
 
       return querySnapshot.docs.map((doc) => {
         const data = doc.data()
@@ -150,7 +139,7 @@ export async function getHandbookProgressByChurch(
         } as unknown as HandbookProgress
       })
     } catch (error) {
-      console.error('교회별 핸드북 진도 목록 가져오기 실패:', error)
+      console.error('핸드북 진도 목록 가져오기 실패:', error)
       throw error
     }
   }
@@ -159,7 +148,6 @@ export async function getHandbookProgressStats(
     studentId: string,
     handbookId: string,
     totalUnits: number,
-    churchId: string,
   ): Promise<{ completed: number; total: number; progressRate: number }> {
     if (!isFirebaseConfigured() || !db) {
       return { completed: 0, total: totalUnits, progressRate: 0 }
@@ -170,7 +158,6 @@ export async function getHandbookProgressStats(
         collection(db, 'handbookProgress'),
         where('studentId', '==', studentId),
         where('handbookId', '==', handbookId),
-        where('churchId', '==', churchId),
       )
       const querySnapshot = await getDocs(q)
 

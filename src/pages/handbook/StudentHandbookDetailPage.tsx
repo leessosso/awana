@@ -74,7 +74,7 @@ export default function StudentHandbookDetailPage() {
   // 핸드북 선택 시 완료 상태 로드
   useEffect(() => {
     const loadCompletionStatus = async () => {
-      if (selectedHandbook && studentId && user?.churchId) {
+      if (selectedHandbook && studentId && user) {
         try {
           const status =
             await import('../../services/sparksHandbookService').then(
@@ -82,7 +82,6 @@ export default function StudentHandbookDetailPage() {
                 sparksHandbookService.getHandbookCompletionStatus(
                   studentId,
                   selectedHandbook,
-                  user.churchId!,
                 ),
             )
           setCompletionStatus(status)
@@ -93,11 +92,11 @@ export default function StudentHandbookDetailPage() {
     }
 
     loadCompletionStatus()
-  }, [selectedHandbook, studentId, user?.churchId])
+  }, [selectedHandbook, studentId, user])
 
   // 완료 처리 후 상태 새로고침
   const refreshCompletionStatus = async () => {
-    if (selectedHandbook && studentId && user?.churchId) {
+    if (selectedHandbook && studentId && user) {
       try {
         const status =
           await import('../../services/sparksHandbookService').then(
@@ -105,7 +104,6 @@ export default function StudentHandbookDetailPage() {
               sparksHandbookService.getHandbookCompletionStatus(
                 studentId,
                 selectedHandbook,
-                user.churchId!,
               ),
           )
         setCompletionStatus(status)
@@ -154,8 +152,8 @@ export default function StudentHandbookDetailPage() {
 
       // 완료 상태 및 진도 요약 새로고침
       await refreshCompletionStatus()
-      if (user?.churchId) {
-        await fetchStudentSummary(studentId, user.churchId)
+      if (user) {
+        await fetchStudentSummary(studentId)
       }
     } catch (error) {
       console.error('진도 등록 실패:', error)
@@ -196,9 +194,9 @@ export default function StudentHandbookDetailPage() {
 
       // 완료 상태 및 진도 요약 새로고침
       await refreshCompletionStatus()
-      if (user?.churchId) {
-        await fetchStudentSummary(studentId, user.churchId)
-        await fetchStudentProgress(studentId, user.churchId)
+      if (user) {
+        await fetchStudentSummary(studentId)
+        await fetchStudentProgress(studentId)
       }
     } catch (error) {
       console.error('진도 취소 실패:', error)

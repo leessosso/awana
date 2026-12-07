@@ -60,19 +60,16 @@ export function StudentFormDialog({
   // 선생님 목록 가져오기
   useEffect(() => {
     const fetchTeachers = async () => {
-      if (user?.churchId) {
-        try {
-          const teacherList = await userService.getTeachersByChurch(
-            user.churchId,
-          )
-          setTeachers(teacherList)
-        } catch (error) {
-          console.error('선생님 목록 가져오기 실패:', error)
-        }
+      if (!user) return
+      try {
+        const teacherList = await userService.getTeachers()
+        setTeachers(teacherList)
+      } catch (error) {
+        console.error('선생님 목록 가져오기 실패:', error)
       }
     }
     fetchTeachers()
-  }, [user?.churchId])
+  }, [user])
 
   // 수정 모드인지 확인
   const isEditMode = !!student

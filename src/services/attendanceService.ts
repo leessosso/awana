@@ -26,7 +26,6 @@ import type { Attendance, AttendanceFormData } from '../models/Attendance'
 export async function createAttendance(
     attendanceData: AttendanceFormData,
     checkedBy: string,
-    churchId: string,
   ): Promise<Attendance> {
     if (!isFirebaseConfigured() || !db) {
       throw new Error(
@@ -39,7 +38,6 @@ export async function createAttendance(
         ...attendanceData,
         date: Timestamp.fromDate(attendanceData.date),
         checkedBy,
-        churchId,
       })
 
       const attendance: Attendance = {
@@ -47,7 +45,6 @@ export async function createAttendance(
         ...attendanceData,
         date: attendanceData.date,
         checkedBy,
-        churchId,
       }
 
       return attendance
@@ -111,7 +108,6 @@ export async function deleteAttendance(attendanceId: string): Promise<void> {
 
 export async function getAttendanceByStudent(
     studentId: string,
-    churchId: string,
   ): Promise<Attendance[]> {
     if (!isFirebaseConfigured() || !db) {
       return []
@@ -121,7 +117,6 @@ export async function getAttendanceByStudent(
       const q = query(
         collection(db, 'attendance'),
         where('studentId', '==', studentId),
-        where('churchId', '==', churchId),
       )
       const querySnapshot = await getDocs(q)
 
@@ -142,21 +137,13 @@ export async function getAttendanceByStudent(
     }
   }
 
-export async function getAttendanceByDate(
-    date: Date,
-    churchId: string,
-  ): Promise<Attendance[]> {
+export async function getAttendanceByDate(date: Date): Promise<Attendance[]> {
     if (!isFirebaseConfigured() || !db) {
       return []
     }
 
     try {
-      // 먼저 해당 교회의 모든 출결 데이터를 가져옴 (단일 필드 쿼리만 사용)
-      const q = query(
-        collection(db, 'attendance'),
-        where('churchId', '==', churchId),
-      )
-      const querySnapshot = await getDocs(q)
+      const querySnapshot = await getDocs(collection(db, 'attendance'))
 
       const targetDateStr = date.toISOString().split('T')[0] // YYYY-MM-DD 형식
 
@@ -195,17 +182,13 @@ export async function getAttendanceByDate(
     }
   }
 
-export async function getAllAttendance(churchId: string): Promise<Attendance[]> {
+export async function getAllAttendance(): Promise<Attendance[]> {
     if (!isFirebaseConfigured() || !db) {
       return []
     }
 
     try {
-      const q = query(
-        collection(db, 'attendance'),
-        where('churchId', '==', churchId),
-      )
-      const querySnapshot = await getDocs(q)
+      const querySnapshot = await getDocs(collection(db, 'attendance'))
 
       return querySnapshot.docs.map((doc) => {
         const data = doc.data()
@@ -224,20 +207,14 @@ export async function getAllAttendance(churchId: string): Promise<Attendance[]> 
     }
   }
 
-export async function getAttendanceStats(
-    studentId: string,
-    churchId: string,
-  ): Promise<{
+export async function getAttendanceStats(studentId: string): Promise<{
     total: number
     present: number
     absent: number
     attendanceRate: number
   }> {
     try {
-      const allAttendance = await getAttendanceByStudent(
-        studentId,
-        churchId,
-      )
+      const allAttendance = await getAttendanceByStudent(studentId)
       const total = allAttendance.length
       const present = allAttendance.filter(
         (a) => a.status === AttendanceStatus.PRESENT,

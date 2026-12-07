@@ -6,8 +6,6 @@ import {
   deleteDoc,
   getDoc,
   getDocs,
-  query,
-  where,
   Timestamp,
 } from 'firebase/firestore'
 import { db, isFirebaseConfigured } from '../config/firebase'
@@ -21,7 +19,6 @@ import { calculateTotalScores } from '../models/GameTimeScore'
 export async function createGameTimeSession(
     sessionData: GameTimeSessionFormData,
     createdBy: string,
-    churchId: string,
   ): Promise<GameTimeSession> {
     if (!isFirebaseConfigured() || !db) {
       throw new Error(
@@ -41,7 +38,6 @@ export async function createGameTimeSession(
         gameScores: sessionData.gameScores || [],
         cheerScores: sessionData.cheerScores || [],
         totalScores,
-        churchId,
         createdBy,
         createdAt: Timestamp.now(),
       })
@@ -53,7 +49,6 @@ export async function createGameTimeSession(
         gameScores: sessionData.gameScores || [],
         cheerScores: sessionData.cheerScores || [],
         totalScores,
-        churchId,
         createdBy,
         createdAt: new Date(),
       }
@@ -136,7 +131,6 @@ export async function deleteGameTimeSession(sessionId: string): Promise<void> {
 
 export async function getGameTimeSessionByDate(
     date: Date,
-    churchId: string,
     program: GameTimeProgram,
   ): Promise<GameTimeSession | null> {
     if (!isFirebaseConfigured() || !db) {
@@ -144,12 +138,7 @@ export async function getGameTimeSessionByDate(
     }
 
     try {
-      // 먼저 해당 교회의 모든 세션 데이터를 가져옴 (단일 필드 쿼리만 사용)
-      const q = query(
-        collection(db, 'gameTimeSessions'),
-        where('churchId', '==', churchId),
-      )
-      const querySnapshot = await getDocs(q)
+      const querySnapshot = await getDocs(collection(db, 'gameTimeSessions'))
 
       const targetDateStr = date.toISOString().split('T')[0] // YYYY-MM-DD 형식
 
@@ -202,19 +191,13 @@ export async function getGameTimeSessionByDate(
     }
   }
 
-export async function getGameTimeSessionsByChurch(
-    churchId: string,
-  ): Promise<GameTimeSession[]> {
+export async function getGameTimeSessions(): Promise<GameTimeSession[]> {
     if (!isFirebaseConfigured() || !db) {
       return []
     }
 
     try {
-      const q = query(
-        collection(db, 'gameTimeSessions'),
-        where('churchId', '==', churchId),
-      )
-      const querySnapshot = await getDocs(q)
+      const querySnapshot = await getDocs(collection(db, 'gameTimeSessions'))
 
       return querySnapshot.docs.map((doc) => {
         const data = doc.data()

@@ -10,7 +10,6 @@ export interface Student {
   birthDate?: Date
   createdAt: Date
   createdBy: string
-  churchId: string
   isActive?: boolean // 활동 여부 (기본값: true)
   assignedTeacherId?: string // 담당 선생님 ID (원래 담당)
   tempAssignedTeacherId?: string // 임시 담당 선생님 ID

@@ -8,7 +8,6 @@ export const sparksStudentLayout = {
   genderMale: { x: 253, y: 767 },
   genderFemale: { x: 284, y: 767 },
   birthDate: { x: 348, y: 767 },
-  churchName: { x: 486, y: 767 },
   address: { x: 140, y: 751 },
   parentName: { x: 175, y: 736 },
   parentPhone: { x: 276, y: 721 },

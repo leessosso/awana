@@ -26,8 +26,6 @@ interface CreateTeacherAccountRequest {
   displayName: string
   loginId: string
   password: string
-  churchId: string
-  churchName: string
   position?: TeacherPosition
   program?: TeacherProgram
   team?: TeacherTeam
@@ -101,8 +99,6 @@ export async function createTeacherAccount(
     headTeacherId: normalizedHeadTeacherId,
     program: normalizedProgram,
     team: normalizedTeam,
-    churchId: payload.churchId,
-    churchName: payload.churchName,
     createdAt: new Date(),
   }
 
@@ -115,7 +111,6 @@ export async function createTeacherAccount(
     email,
     loginId,
     uid: firebaseUser.uid,
-    churchId: payload.churchId,
     createdAt: new Date(),
   })
 

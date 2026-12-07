@@ -31,8 +31,8 @@ export const useGameTimeStore = create<GameTimeState>((set, get) => ({
 
   fetchGameTimeSession: async (date: Date, program: GameTimeProgram) => {
     const { user } = useAuthStore.getState()
-    if (!user?.churchId) {
-      set({ error: '교회 정보가 없습니다.', isLoading: false })
+    if (!user) {
+      set({ error: '로그인이 필요합니다.', isLoading: false })
       return
     }
 
@@ -40,7 +40,6 @@ export const useGameTimeStore = create<GameTimeState>((set, get) => ({
     try {
       const session = await gameTimeService.getGameTimeSessionByDate(
         date,
-        user.churchId,
         program,
       )
       set({ currentSession: session, isLoading: false })
@@ -57,17 +56,13 @@ export const useGameTimeStore = create<GameTimeState>((set, get) => ({
 
   createGameTimeSession: async (sessionData: GameTimeSessionFormData) => {
     const { user } = useAuthStore.getState()
-    if (!user?.uid || !user?.churchId) {
+    if (!user?.uid) {
       throw new Error('인증 정보가 없습니다.')
     }
 
     set({ isLoading: true, error: null })
     try {
-      await gameTimeService.createGameTimeSession(
-        sessionData,
-        user.uid,
-        user.churchId,
-      )
+      await gameTimeService.createGameTimeSession(sessionData, user.uid)
       // 새로고침을 위해 현재 날짜와 프로그램의 세션을 다시 불러옴
       await get().fetchGameTimeSession(sessionData.date, sessionData.program)
       set({ isLoading: false })
@@ -127,15 +122,13 @@ export const useGameTimeStore = create<GameTimeState>((set, get) => ({
 
   fetchGameTimeHistory: async () => {
     const { user } = useAuthStore.getState()
-    if (!user?.churchId) {
-      throw new Error('교회 정보가 없습니다.')
+    if (!user) {
+      throw new Error('로그인이 필요합니다.')
     }
 
     set({ isLoading: true, error: null })
     try {
-      const sessions = await gameTimeService.getGameTimeSessionsByChurch(
-        user.churchId,
-      )
+      const sessions = await gameTimeService.getGameTimeSessions()
       // 날짜순으로 정렬 (최신순)
       sessions.sort((a, b) => b.date.getTime() - a.date.getTime())
       set({ gameTimeHistory: sessions, isLoading: false })

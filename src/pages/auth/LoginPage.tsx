@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
 import { UserRole } from '../../models/User'
@@ -135,12 +135,6 @@ export default function LoginPage() {
             >
               {isLoading ? '로그인 중...' : '로그인'}
             </Button>
-
-            <div className="text-center text-sm">
-              <Link to="/signup" className="text-primary hover:underline">
-                계정이 없으신가요? 회원가입
-              </Link>
-            </div>
 
             <p className="text-center text-xs text-muted-foreground">
               로그인 문제가 있으면 관리자에게 이름 표기(예: 김민수A)와 초기

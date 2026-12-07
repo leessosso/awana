@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStudentStore } from '../../store/studentStore'
-import { useAuthStore } from '../../store/authStore'
 import { useSparksHandbookStore } from '../../store/sparksHandbookStore'
 import { useAttendanceStore } from '../../store/attendanceStore'
 import { AttendanceStatus } from '../../models'
@@ -19,7 +18,6 @@ import {
 export function useStudentProgressReport() {
   const navigate = useNavigate()
   const { studentId } = useParams<{ studentId: string }>()
-  const { user } = useAuthStore()
   const { students } = useStudentStore()
   const { studentProgresses } = useSparksHandbookStore()
   const { attendanceRecords } = useAttendanceStore()
@@ -100,7 +98,6 @@ export function useStudentProgressReport() {
         student,
         progress,
         attendance: studentAttendance,
-        churchName: user?.churchName,
       })
 
       downloadPdf(pdfBytes, createSparksAchievementCardFilename(student.name))

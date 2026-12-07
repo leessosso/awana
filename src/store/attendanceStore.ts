@@ -8,12 +8,9 @@ interface AttendanceState {
   attendanceRecords: Attendance[]
   isLoading: boolean
   error: string | null
-  fetchAttendances: (churchId: string, date: string) => Promise<void>
+  fetchAttendances: (date: string) => Promise<void>
   fetchAttendanceRecords: () => Promise<void>
-  fetchAttendanceByStudent: (
-    studentId: string,
-    churchId: string,
-  ) => Promise<void>
+  fetchAttendanceByStudent: (studentId: string) => Promise<void>
   createAttendance: (attendanceData: AttendanceFormData) => Promise<void>
   updateAttendance: (
     attendanceId: string,
@@ -28,14 +25,11 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
   isLoading: false,
   error: null,
 
-  fetchAttendances: async (churchId: string, date: string) => {
+  fetchAttendances: async (date: string) => {
     set({ isLoading: true, error: null })
     try {
       const dateObj = new Date(date)
-      const attendances = await attendanceService.getAttendanceByDate(
-        dateObj,
-        churchId,
-      )
+      const attendances = await attendanceService.getAttendanceByDate(dateObj)
       set({ attendances, isLoading: false })
     } catch (error) {
       set({
@@ -50,20 +44,15 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
 
   createAttendance: async (attendanceData: AttendanceFormData) => {
     const { user } = useAuthStore.getState()
-    if (!user?.uid || !user?.churchId) {
+    if (!user?.uid) {
       throw new Error('인증 정보가 없습니다.')
     }
 
     set({ isLoading: true, error: null })
     try {
-      await attendanceService.createAttendance(
-        attendanceData,
-        user.uid,
-        user.churchId,
-      )
-      // 새로고침을 위해 현재 날짜의 출결 정보를 다시 불러옴
+      await attendanceService.createAttendance(attendanceData, user.uid)
       const dateStr = attendanceData.date.toISOString().split('T')[0]
-      await get().fetchAttendances(user.churchId, dateStr)
+      await get().fetchAttendances(dateStr)
       set({ isLoading: false })
     } catch (error) {
       set({
@@ -97,13 +86,13 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
 
   fetchAttendanceRecords: async () => {
     const { user } = useAuthStore.getState()
-    if (!user?.churchId) {
-      throw new Error('교회 정보가 없습니다.')
+    if (!user) {
+      throw new Error('로그인이 필요합니다.')
     }
 
     set({ isLoading: true, error: null })
     try {
-      const records = await attendanceService.getAllAttendance(user.churchId)
+      const records = await attendanceService.getAllAttendance()
       set({ attendanceRecords: records, isLoading: false })
     } catch (error) {
       set({
@@ -116,13 +105,11 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     }
   },
 
-  fetchAttendanceByStudent: async (studentId: string, churchId: string) => {
+  fetchAttendanceByStudent: async (studentId: string) => {
     set({ isLoading: true, error: null })
     try {
-      const records = await attendanceService.getAttendanceByStudent(
-        studentId,
-        churchId,
-      )
+      const records =
+        await attendanceService.getAttendanceByStudent(studentId)
       set({ attendanceRecords: records, isLoading: false })
     } catch (error) {
       set({

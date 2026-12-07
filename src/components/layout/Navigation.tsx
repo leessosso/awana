@@ -99,9 +99,6 @@ export function Navigation() {
                     <div className="text-sm font-medium text-foreground">
                       {user?.displayName}님
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                      {user?.churchName}
-                    </div>
                   </div>
                 </button>
               </DropdownMenuTrigger>
@@ -183,9 +180,6 @@ export function Navigation() {
                     <div>
                       <div className="text-sm font-medium">
                         {user.displayName}님
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {user.churchName}
                       </div>
                     </div>
                   </div>

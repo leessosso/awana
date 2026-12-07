@@ -26,7 +26,6 @@ export interface TeamActivitySession {
   countsByTeam: TeamActivityCountsByTeam
   teacherEntriesByTeam: TeamActivityTeacherEntriesByTeam
   totalScores: Record<TeamKey, number>
-  churchId: string
   createdBy: string
   createdAt: Date
 }
