@@ -1,97 +1,83 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* Base color system - Light theme as default */
+    /* Base color system — neutral, aligned with the boilerplate theme */
     --color-background: 255 255 255;
-    --color-foreground: 15 23 42;
-    --color-muted: 241 245 249;
-    --color-muted-foreground: 51 65 85;
-    --color-accent: 249 115 22;
-    --color-accent-foreground: 255 255 255;
-    --color-border: 226 232 240;
+    --color-foreground: 9 9 11;
+    --color-muted: 244 244 245;
+    --color-muted-foreground: 113 113 122;
+    --color-accent: 244 244 245;
+    --color-accent-foreground: 24 24 27;
+    --color-border: 228 228 231;
+    --color-input: 228 228 231;
+    --color-ring: 24 24 27;
     --color-card: 255 255 255; /* 라이트 모드에서 카드/테이블 헤더 배경 */
-    --color-card-foreground: 15 23 42; /* 라이트 모드에서 카드/테이블 헤더 텍스트 */
+    --color-card-foreground: 9 9 11; /* 라이트 모드에서 카드/테이블 헤더 텍스트 */
 
-    /* Brand colors - Orange theme as default */
-    --color-primary: 249 115 22; /* orange-500 */
-    --color-primary-foreground: 255 255 255;
-    --color-secondary: 148 163 184;
-    --color-secondary-foreground: 15 23 42;
+    /* Brand colors — neutral primary */
+    --color-primary: 24 24 27;
+    --color-primary-foreground: 250 250 250;
+    --color-secondary: 244 244 245;
+    --color-secondary-foreground: 24 24 27;
+    --color-destructive: 220 40 40;
+    --color-destructive-foreground: 250 250 250;
 
     /* Theme variants */
-    --radius: 0.75rem;
+    --radius: 0.5rem;
     color-scheme: light;
   }
 
-  /* Dark mode explicit */
-  :root[data-theme="dark"] {
-    --color-background: 15 23 42; /* slate-950 */
-    --color-foreground: 241 245 249; /* slate-100 */
-    --color-muted: 30 41 59; /* slate-800 */
-    --color-muted-foreground: 148 163 184; /* slate-400 */
-    --color-accent: 249 115 22; /* blue-500 */
-    --color-accent-foreground: 255 255 255;
-    --color-border: 71 85 105; /* slate-600 */
-    --color-card: 30 41 59; /* slate-800 - 다크 모드에서 카드/테이블 헤더 배경 */
-    --color-card-foreground: 241 245 249; /* slate-100 - 다크 모드에서 카드/테이블 헤더 텍스트 */
+  /* Dark mode. ThemeProvider sets the .dark class; data-theme is kept for existing overrides. */
+  :root[data-theme="dark"],
+  .dark {
+    --color-background: 9 9 11;
+    --color-foreground: 250 250 250;
+    --color-muted: 39 39 42;
+    --color-muted-foreground: 161 161 170;
+    --color-accent: 39 39 42;
+    --color-accent-foreground: 250 250 250;
+    --color-border: 39 39 42;
+    --color-input: 39 39 42;
+    --color-ring: 212 212 216;
+    --color-card: 19 19 22; /* 다크 모드에서 카드/테이블 헤더 배경 */
+    --color-card-foreground: 250 250 250; /* 다크 모드에서 카드/테이블 헤더 텍스트 */
+    --color-primary: 250 250 250;
+    --color-primary-foreground: 24 24 27;
+    --color-secondary: 39 39 42;
+    --color-secondary-foreground: 250 250 250;
+    --color-destructive: 127 29 29;
+    --color-destructive-foreground: 250 250 250;
     color-scheme: dark;
   }
 
   /* Light mode overrides */
   :root[data-theme="light"] {
     --color-background: 255 255 255;
-    --color-foreground: 15 23 42;
-    --color-muted: 241 245 249;
-    --color-muted-foreground: 51 65 85;
-    --color-accent: 249 115 22;
-    --color-accent-foreground: 255 255 255;
-    --color-border: 226 232 240;
+    --color-foreground: 9 9 11;
+    --color-muted: 244 244 245;
+    --color-muted-foreground: 113 113 122;
+    --color-accent: 244 244 245;
+    --color-accent-foreground: 24 24 27;
+    --color-border: 228 228 231;
+    --color-input: 228 228 231;
+    --color-ring: 24 24 27;
     --color-card: 255 255 255; /* 라이트 모드에서 카드/테이블 헤더 배경 */
-    --color-card-foreground: 15 23 42; /* 라이트 모드에서 카드/테이블 헤더 텍스트 */
+    --color-card-foreground: 9 9 11; /* 라이트 모드에서 카드/테이블 헤더 텍스트 */
+    --color-primary: 24 24 27;
+    --color-primary-foreground: 250 250 250;
+    --color-secondary: 244 244 245;
+    --color-secondary-foreground: 24 24 27;
+    --color-destructive: 220 40 40;
+    --color-destructive-foreground: 250 250 250;
     color-scheme: light;
-  }
-
-  /* Theme color variants */
-  :root[data-theme-color="green"] {
-    --color-primary: 34 197 94;
-  }
-
-  :root[data-theme-color="purple"] {
-    --color-primary: 147 51 234;
-  }
-
-  :root[data-theme-color="orange"] {
-    --color-primary: 249 115 22;
-  }
-
-  :root[data-theme-color="rose"] {
-    --color-primary: 244 63 94;
-  }
-
-  :root[data-theme-color="emerald"] {
-    --color-primary: 16 185 129;
-  }
-
-  :root[data-theme-color="red"] {
-    --color-primary: 220 38 38; /* 추가: 빨간색 테마 */
-  }
-
-  :root[data-theme-color="indigo"] {
-    --color-primary: 79 70 229; /* 추가: 남색 테마 */
-  }
-
-  :root[data-theme-color="blue"] {
-    --color-primary: 59 130 246; /* 추가: 파란색 테마 */
   }
 
   body {
     min-height: 100vh;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     font-size: 1rem;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
@@ -124,8 +110,7 @@
   h4,
   h5,
   h6 {
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     color: rgb(var(--color-foreground));
   }
 }
-

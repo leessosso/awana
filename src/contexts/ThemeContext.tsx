@@ -1,23 +1,12 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 
 type Theme = 'light' | 'dark'
-type ThemeColor =
-  | 'blue'
-  | 'green'
-  | 'purple'
-  | 'orange'
-  | 'rose'
-  | 'emerald'
-  | 'red'
-  | 'indigo'
 
-export type { Theme, ThemeColor }
+export type { Theme }
 
 export interface ThemeContextType {
   theme: Theme
-  themeColor: ThemeColor
   setTheme: (theme: Theme) => void
-  setThemeColor: (color: ThemeColor) => void
   toggleTheme: () => void
 }
 
@@ -31,10 +20,14 @@ export const useTheme = () => {
   return context
 }
 
-
-export function ThemeProvider({ children, defaultTheme = 'light', defaultThemeColor = 'orange' }: { children: React.ReactNode, defaultTheme?: Theme, defaultThemeColor?: ThemeColor }) {
+export function ThemeProvider({
+  children,
+  defaultTheme = 'light',
+}: {
+  children: React.ReactNode
+  defaultTheme?: Theme
+}) {
   const [theme, setTheme] = useState<Theme>(defaultTheme)
-  const [themeColor, setThemeColor] = useState<ThemeColor>(defaultThemeColor)
 
   useEffect(() => {
     const root = window.document.documentElement
@@ -42,19 +35,10 @@ export function ThemeProvider({ children, defaultTheme = 'light', defaultThemeCo
     root.classList.add(theme)
   }, [theme])
 
-  useEffect(() => {
-    const root = window.document.documentElement
-    const colors = ['orange', 'blue', 'green', 'red', 'purple', 'yellow']
-    root.classList.remove(...colors.map(c => `theme-${c}`))
-    root.classList.add(`theme-${themeColor}`)
-  }, [themeColor])
-
   const value = {
     theme,
     setTheme,
-    themeColor,
-    setThemeColor,
-    toggleTheme: () => setTheme(prev => prev === 'light' ? 'dark' : 'light'),
+    toggleTheme: () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light')),
   }
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

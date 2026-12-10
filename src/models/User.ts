@@ -1,7 +1,7 @@
-import type { Theme, ThemeColor } from '../contexts/ThemeContext'
+import type { Theme } from '../contexts/ThemeContext'
 
 // Re-export theme types for use in other modules
-export type { Theme, ThemeColor }
+export type { Theme }
 
 export enum UserRole {
   ADMIN = 'admin', // 사이트 전체 관리자
@@ -33,7 +33,6 @@ export interface User {
 
   // 테마 설정
   theme?: Theme // 라이트/다크 모드 설정
-  themeColor?: ThemeColor // 테마 색상 설정
 
   // 개인정보 (선택적)
   phoneNumber?: string // 전화번호

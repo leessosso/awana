@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { User, Theme, ThemeColor } from '../models/User'
+import type { User, Theme } from '../models/User'
 import {
   signIn,
   signOut,
@@ -17,7 +17,7 @@ interface AuthState {
   signIn: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
   updateUser: (updates: Partial<User>) => void
-  updateUserTheme: (theme?: Theme, themeColor?: ThemeColor) => Promise<void>
+  updateUserTheme: (theme?: Theme) => Promise<void>
   checkAuth: () => Promise<void>
   initializeAuth: () => void
   clearError: () => void
@@ -75,14 +75,14 @@ export const useAuthStore = create<AuthState>((set) => ({
       user: state.user ? { ...state.user, ...updates } : null,
     })),
 
-  updateUserTheme: async (theme?: Theme, themeColor?: ThemeColor) => {
+  updateUserTheme: async (theme?: Theme) => {
     const state = useAuthStore.getState()
     if (!state.user) {
       throw new Error('로그인이 필요합니다.')
     }
 
     try {
-      await userService.updateUserTheme(state.user.uid, theme, themeColor)
+      await userService.updateUserTheme(state.user.uid, theme)
 
       // 로컬 상태 업데이트
       set((currentState) => ({
@@ -90,7 +90,6 @@ export const useAuthStore = create<AuthState>((set) => ({
           ? {
               ...currentState.user,
               theme: theme ?? currentState.user.theme,
-              themeColor: themeColor ?? currentState.user.themeColor,
             }
           : null,
       }))

@@ -23,7 +23,6 @@ import {
 
 const navItems = [
   { to: '/dashboard', label: '대시보드' },
-  { to: '/students', label: '학생 관리' },
   { to: '/attendance', label: '출석 관리' },
   { to: '/handbook', label: '핸드북' },
   { to: '/game-time', label: '게임시간', end: true },
@@ -31,6 +30,7 @@ const navItems = [
   { to: '/game-time/reveal', label: '점수 공개' },
   { to: '/session', label: '모임 진행', end: true },
   { to: '/session/edit', label: '모임 순서' },
+  { to: '/students', label: '학생 관리' },
   { to: '/reports', label: '보고서' },
 ]
 

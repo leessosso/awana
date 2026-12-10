@@ -4,8 +4,30 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Inter', 'system-ui', 'sans-serif'],
-        body: ['Inter', 'system-ui', 'sans-serif'],
+        sans: [
+          '"Pretendard Variable"',
+          'Pretendard',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'system-ui',
+          'sans-serif',
+        ],
+        display: [
+          '"Pretendard Variable"',
+          'Pretendard',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'system-ui',
+          'sans-serif',
+        ],
+        body: [
+          '"Pretendard Variable"',
+          'Pretendard',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'system-ui',
+          'sans-serif',
+        ],
       },
       colors: {
         // Primary brand colors - now using CSS variables
@@ -27,9 +49,16 @@ export default {
         foreground: 'rgb(var(--color-foreground))',
         muted: 'rgb(var(--color-muted))',
         'muted-foreground': 'rgb(var(--color-muted-foreground))',
+        'primary-foreground': 'rgb(var(--color-primary-foreground))',
+        secondary: 'rgb(var(--color-secondary))',
+        'secondary-foreground': 'rgb(var(--color-secondary-foreground))',
+        destructive: 'rgb(var(--color-destructive))',
+        'destructive-foreground': 'rgb(var(--color-destructive-foreground))',
         accent: 'rgb(var(--color-accent))',
         'accent-foreground': 'rgb(var(--color-accent-foreground))',
         border: 'rgb(var(--color-border))',
+        input: 'rgb(var(--color-input))',
+        ring: 'rgb(var(--color-ring))',
         card: 'rgb(var(--color-card))',
         'card-foreground': 'rgb(var(--color-card-foreground))',
         // Legacy brand colors for backward compatibility
@@ -51,6 +80,13 @@ export default {
         content: '1200px',
       },
       borderRadius: {
+        sm: 'calc(var(--radius) * 0.6)',
+        md: 'calc(var(--radius) * 0.8)',
+        lg: 'var(--radius)',
+        xl: 'calc(var(--radius) * 1.4)',
+        '2xl': 'calc(var(--radius) * 1.8)',
+        '3xl': 'calc(var(--radius) * 2.2)',
+        '4xl': 'calc(var(--radius) * 2.6)',
         DEFAULT: 'var(--radius)',
       },
     },

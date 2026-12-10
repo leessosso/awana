@@ -270,7 +270,7 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle>테마 설정</CardTitle>
           <CardDescription>
-            앱의 색상 테마와 모드를 변경할 수 있습니다.
+            라이트 모드와 다크 모드를 바꿀 수 있습니다.
           </CardDescription>
         </CardHeader>
         <CardContent>

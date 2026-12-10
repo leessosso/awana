@@ -12,7 +12,6 @@ import { db, isFirebaseConfigured } from '../config/firebase'
 import type {
   User,
   Theme,
-  ThemeColor,
   TeacherPosition,
   TeacherProgram,
   TeacherTeam,
@@ -66,7 +65,6 @@ export async function getTeachers(): Promise<User[]> {
 export async function updateUserTheme(
     userId: string,
     theme?: Theme,
-    themeColor?: ThemeColor,
   ): Promise<void> {
     if (!isFirebaseConfigured() || !db) {
       throw new Error('Firebase가 설정되지 않았습니다.')
@@ -74,13 +72,10 @@ export async function updateUserTheme(
 
     try {
       const userRef = doc(db, 'users', userId)
-      const updates: Partial<Pick<User, 'theme' | 'themeColor'>> = {}
+      const updates: Partial<Pick<User, 'theme'>> = {}
 
       if (theme !== undefined) {
         updates.theme = theme
-      }
-      if (themeColor !== undefined) {
-        updates.themeColor = themeColor
       }
 
       await updateDoc(userRef, updates)
