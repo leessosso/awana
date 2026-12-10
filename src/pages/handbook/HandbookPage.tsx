@@ -24,6 +24,7 @@ import { DataTable } from '../../components/data-visualization/DataTable';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useAuthStore } from '../../store/authStore';
 import { Club, CLUB_OPTIONS } from '../../constants';
+import { countTntSectionMarks } from '../../lib/pdf/achievementMarks';
 import type { User } from '../../models/User';
 import { useSparksHandbookStore } from '../../store/sparksHandbookStore';
 import { SPARKS_HANDBOOKS } from '../../constants/sparksHandbooks';
@@ -118,8 +119,11 @@ export default function HandbookPage() {
     return hb?.label || handbook;
   };
 
-  const getProgressText = (summary: any): string => {
-    // SPARKS 클럽이 아니면 아직 핸드북 시스템이 준비되지 않음
+  const getProgressText = (summary: any, student?: Student): string => {
+    if (selectedClub === Club.TNT) {
+      const count = countTntSectionMarks(student?.achievementMarks)
+      return count > 0 ? `통과 ${count}칸` : '기록 없음'
+    }
     if (selectedClub !== Club.SPARKS) {
       return '준비 중';
     }
@@ -273,7 +277,7 @@ export default function HandbookPage() {
       teacher: teacherName,
       quickComplete: student,
       todayCompleted: getTodayCompletedCount(student.id),
-      currentProgress: getProgressText(summary),
+      currentProgress: getProgressText(summary, student),
       lastCompleted: summary?.lastCompletedDate?.toLocaleDateString('ko-KR') || '-',
     };
   });
@@ -440,7 +444,7 @@ export default function HandbookPage() {
                             <div className="space-y-1">
                               <div className="flex justify-between items-center">
                                 <p className="text-sm text-muted-foreground">
-                                  {getProgressText(summary)}
+                                  {getProgressText(summary, student)}
                                 </p>
                                 <p className="text-sm font-medium text-primary">
                                   오늘: {getTodayCompletedCount(student.id)}개

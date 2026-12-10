@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle } from 'lucide-react'
+import { ArrowLeft, CheckCircle, Download } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { Card, CardContent } from '../../components/ui/Card'
 import { Badge } from '../../components/ui/Badge'
@@ -30,6 +30,9 @@ import {
 } from '../../constants/sparksHandbooks'
 import { SparksHandbook, JewelType } from '../../models/SparksHandbookProgress'
 import type { JewelSection } from '../../models/SparksHandbookProgress'
+import { Club } from '../../constants'
+import { AchievementCardDialog } from '../../components/achievement/AchievementCardDialog'
+import { TntHandbookPanel } from '../../components/achievement/TntHandbookPanel'
 
 export default function StudentHandbookDetailPage() {
   const navigate = useNavigate()
@@ -59,6 +62,7 @@ export default function StudentHandbookDetailPage() {
     null,
   )
   const [isCompletedSection, setIsCompletedSection] = useState(false)
+  const [cardOpen, setCardOpen] = useState(false)
 
   // 학생 정보 찾기
   const student = students?.find((s) => s.id === studentId)
@@ -242,20 +246,45 @@ export default function StudentHandbookDetailPage() {
     )
   }
 
+  if (student.club === Club.TNT) {
+    return <TntHandbookPanel student={student} />
+  }
+
+  if (student.club !== Club.SPARKS) {
+    return (
+      <div className="space-y-4 py-8 text-center">
+        <h2 className="text-lg font-semibold">Trek 성취기록카드는 다음 단계입니다.</h2>
+        <Button onClick={() => navigate('/handbook')}>핸드북 관리로 돌아가기</Button>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
       {/* 헤더 */}
       <div className="mb-6">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => navigate('/handbook')}
-          className="self-start"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          뒤로
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate('/handbook')}
+            className="self-start"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            뒤로
+          </Button>
+          <Button size="lg" onClick={() => setCardOpen(true)}>
+            <Download className="w-4 h-4 mr-2" />
+            성취기록카드
+          </Button>
+        </div>
       </div>
+
+      <AchievementCardDialog
+        student={student}
+        open={cardOpen}
+        onOpenChange={setCardOpen}
+      />
 
       {error && (
         <Alert variant="destructive" className="mb-4">

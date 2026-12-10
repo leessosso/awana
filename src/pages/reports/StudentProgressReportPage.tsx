@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Download, Printer } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
@@ -14,22 +15,23 @@ import {
   sectionToString,
 } from '../../constants/sparksHandbooks'
 import { useStudentProgressReport } from './useStudentProgressReport'
+import { Club } from '../../constants'
+import { AchievementCardDialog } from '../../components/achievement/AchievementCardDialog'
+import { countTntSectionMarks } from '../../lib/pdf/achievementMarks'
 
 export default function StudentProgressReportPage() {
   const navigate = useNavigate()
   const {
     loading,
     student,
-    sparksStudents,
+    reportStudents,
     selectedStudentId,
-    isGeneratingPdf,
-    pdfError,
     getSectionDate,
     getMonthlyAttendance,
     handlePrint,
-    handleDownloadPdf,
     handleStudentChange,
   } = useStudentProgressReport()
+  const [cardOpen, setCardOpen] = useState(false)
 
   if (loading) {
     return (
@@ -57,9 +59,9 @@ export default function StudentProgressReportPage() {
               <SelectValue placeholder="학생 선택" />
             </SelectTrigger>
             <SelectContent>
-              {sparksStudents.map((student) => (
-                <SelectItem key={student.id} value={student.id}>
-                  {student.name}
+              {reportStudents.map((item) => (
+                <SelectItem key={item.id} value={item.id}>
+                  {item.name} ({item.club === Club.TNT ? 'T&T' : 'Sparks'})
                 </SelectItem>
               ))}
             </SelectContent>
@@ -71,25 +73,41 @@ export default function StudentProgressReportPage() {
           인쇄
         </Button>
 
-        <Button onClick={handleDownloadPdf} disabled={isGeneratingPdf}>
+        <Button size="lg" onClick={() => setCardOpen(true)} disabled={!student}>
           <Download className="w-4 h-4 mr-2" />
-          {isGeneratingPdf ? 'PDF 생성 중...' : '공식 PDF 다운로드'}
+          공식 PDF
         </Button>
-
-        {pdfError && <p className="text-sm text-red-600">{pdfError}</p>}
       </div>
 
       {!student && (
         <div className="flex justify-center items-center min-h-96">
           <p className="text-muted-foreground">
-            {sparksStudents.length > 0
+            {reportStudents.length > 0
               ? '학생을 선택해주세요.'
-              : 'Sparks 학생이 없습니다.'}
+              : 'Sparks 또는 T&T 학생이 없습니다.'}
           </p>
         </div>
       )}
 
       {student && (
+        <AchievementCardDialog
+          student={student}
+          open={cardOpen}
+          onOpenChange={setCardOpen}
+        />
+      )}
+
+      {student?.club === Club.TNT && (
+        <div className="bg-white p-6 max-w-xl space-y-2">
+          <h2 className="text-lg font-semibold">{student.name} T&T</h2>
+          <p className="text-sm text-muted-foreground">
+            핸드북 통과 {countTntSectionMarks(student.achievementMarks)}칸이 기록되어 있습니다.
+            공식 PDF에서 출석 연도와 입단, 상 날짜를 확인한 뒤 인쇄하세요.
+          </p>
+        </div>
+      )}
+
+      {student?.club === Club.SPARKS && (
         <div className="bg-white p-4 max-w-[210mm] mx-auto print:p-2 print:max-w-full print:m-0">
           {/* 헤더 */}
           <div className="flex items-center justify-between mb-2 pb-1 border-b-2 border-black">
