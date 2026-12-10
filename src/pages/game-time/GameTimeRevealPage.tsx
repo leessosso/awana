@@ -48,34 +48,34 @@ function calculateRankings (scores: Record<TeamKey, number>): Record<TeamKey, nu
 
 const resultTones = {
   green: {
-    card: 'border-green-300 bg-green-50 dark:border-green-400/70 dark:bg-green-950/50',
-    title: 'text-green-700 dark:text-green-300',
+    card: 'border-green-300 bg-green-50',
+    title: 'text-green-700',
   },
   yellow: {
-    card: 'border-yellow-300 bg-yellow-50 dark:border-yellow-400/70 dark:bg-yellow-950/40',
-    title: 'text-yellow-700 dark:text-yellow-300',
+    card: 'border-yellow-300 bg-yellow-50',
+    title: 'text-yellow-700',
   },
   blue: {
-    card: 'border-blue-300 bg-blue-50 dark:border-blue-400/70 dark:bg-blue-950/50',
-    title: 'text-blue-700 dark:text-blue-300',
+    card: 'border-blue-300 bg-blue-50',
+    title: 'text-blue-700',
   },
   red: {
-    card: 'border-red-300 bg-red-50 dark:border-red-400/70 dark:bg-red-950/50',
-    title: 'text-red-700 dark:text-red-300',
+    card: 'border-red-300 bg-red-50',
+    title: 'text-red-700',
   },
   neutral: {
-    card: 'border-amber-500/70 bg-amber-50/60 dark:border-amber-400/60 dark:bg-black/35',
-    title: 'text-amber-700 dark:text-amber-300',
+    card: 'border-amber-500/70 bg-amber-50/60',
+    title: 'text-amber-700',
   },
 } as const
 
 function ResultTrophy ({
   visible,
-  large,
+  isFullscreen,
   flip = false,
 }: {
   visible: boolean
-  large: boolean
+  isFullscreen: boolean
   flip?: boolean
 }) {
   return (
@@ -83,7 +83,7 @@ function ResultTrophy ({
       <Trophy
         aria-hidden
         className={`text-amber-500 transition duration-500 ease-out ${
-          large ? 'size-[clamp(3rem,62cqh,16rem)]' : 'size-12 md:size-16'
+          isFullscreen ? 'size-[clamp(3rem,62cqh,16rem)]' : 'size-12 md:size-16'
         } ${visible ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}
       />
     </span>
@@ -144,12 +144,16 @@ function RollingNumber ({
   )
 }
 
-export default function GameTimeRevealPage () {
+export default function GameTimeRevealPage ({
+  program,
+}: {
+  program?: GameTimeProgram
+} = {}) {
   // @ts-ignore
   const [searchParams, ] = useSearchParams()
   const [selectedDate, setSelectedDate] = useState(searchParams.get('date') || getKoreanDateString())
   const [selectedProgram, setSelectedProgram] = useState<GameTimeProgram>(
-    parseProgram(searchParams.get('program'))
+    program ?? parseProgram(searchParams.get('program'))
   )
   const [revealSeed, setRevealSeed] = useState(0)
   const [isFullscreen, setIsFullscreen] = useState(false)
@@ -255,16 +259,16 @@ export default function GameTimeRevealPage () {
       : resultTones.neutral
 
   const scoreDigitClass = isFullscreen
-    ? 'font-mono font-black leading-none tracking-[0.06em] tabular-nums text-[clamp(3rem,68cqh,24rem)]'
-    : 'font-mono text-4xl font-black tracking-[0.16em] tabular-nums md:text-6xl'
+    ? 'font-mono font-black leading-none tracking-[0.06em] tabular-nums text-foreground text-[clamp(3rem,68cqh,24rem)]'
+    : 'font-mono text-4xl font-black tracking-[0.16em] tabular-nums text-foreground md:text-6xl'
 
   return (
     <div
       ref={stageRef}
       className={
         isFullscreen
-          ? 'flex h-dvh w-dvw max-w-none flex-col gap-[clamp(0.75rem,2vmin,1.75rem)] overflow-hidden rounded-none border-0 bg-gradient-to-b from-background via-muted/30 to-muted/60 p-[clamp(1rem,2.5vmin,2.75rem)] text-foreground dark:from-slate-950 dark:via-slate-900 dark:to-black'
-          : 'min-h-[calc(100vh-4rem)] space-y-6 rounded-xl border bg-gradient-to-b from-background via-muted/30 to-muted/60 p-4 text-foreground dark:from-slate-950 dark:via-slate-900 dark:to-black md:p-8'
+          ? 'flex h-dvh w-dvw max-w-none flex-col gap-[clamp(0.75rem,2vmin,1.75rem)] overflow-hidden rounded-none border-0 bg-gradient-to-b from-background via-muted/30 to-muted/60 p-[clamp(1rem,2.5vmin,2.75rem)] text-foreground'
+          : 'min-h-[calc(100vh-4rem)] space-y-6 rounded-xl border bg-gradient-to-b from-background via-muted/30 to-muted/60 p-4 text-foreground md:p-8'
       }
     >
       <div className="flex shrink-0 flex-col gap-4 md:flex-row md:items-center md:justify-end">
@@ -275,7 +279,7 @@ export default function GameTimeRevealPage () {
             onChange={(e) => setSelectedDate(e.target.value)}
             className="h-11 w-auto"
           />
-          <div className="flex h-11 items-center gap-3 rounded-md border bg-background/80 px-3 dark:bg-slate-900/70">
+          <div className="flex h-11 items-center gap-3 rounded-md border bg-background/80 px-3">
             <label className="text-sm flex items-center gap-2">
               <input
                 type="radio"
@@ -329,7 +333,7 @@ export default function GameTimeRevealPage () {
           }
         >
           <div className="flex h-full w-full items-center justify-center gap-[clamp(0.75rem,4cqh,3rem)]">
-            <ResultTrophy visible={isRankVisible} large={isFullscreen} flip />
+            <ResultTrophy visible={isRankVisible} isFullscreen={isFullscreen} flip />
             <div className="min-w-0 text-center">
               <div
                 className={`font-black ${resultTone.title} ${
@@ -371,7 +375,7 @@ export default function GameTimeRevealPage () {
                   : '최종 점수'}
               </div>
             </div>
-            <ResultTrophy visible={isRankVisible} large={isFullscreen} />
+            <ResultTrophy visible={isRankVisible} isFullscreen={isFullscreen} />
           </div>
         </CardContent>
       </Card>
@@ -388,7 +392,7 @@ export default function GameTimeRevealPage () {
           return (
             <Card
               key={team}
-              className={`border-2 bg-background/80 dark:bg-black/35 ${info.borderColor} ${
+              className={`border-2 bg-background/80 text-foreground ${info.borderColor} ${
                 isFullscreen ? 'flex h-full min-h-0 flex-col' : ''
               }`}
             >

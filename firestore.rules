@@ -88,5 +88,10 @@ service cloud.firestore {
     match /teamActivityScores {
       allow list: if isAuthenticated();
     }
+
+    // 모임 진행 순서. 말씀·찬양처럼 매주 바뀌는 슬라이드를 같이 봅니다.
+    match /sessionPlans/{planId} {
+      allow read, write: if isAuthenticated();
+    }
   }
 }

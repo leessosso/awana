@@ -29,6 +29,8 @@ const navItems = [
   { to: '/game-time', label: '게임시간', end: true },
   { to: '/team-activity-score', label: '팀활동 점수' },
   { to: '/game-time/reveal', label: '점수 공개' },
+  { to: '/session', label: '모임 진행', end: true },
+  { to: '/session/edit', label: '모임 순서' },
   { to: '/reports', label: '보고서' },
 ]
 

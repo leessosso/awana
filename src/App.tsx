@@ -16,12 +16,19 @@ function App() {
   const { isAuthenticated } = useAuthStore()
 
   const isPublicRoute = PUBLIC_ROUTES.includes(location.pathname)
+  const isPresenter = location.pathname === '/session'
 
   return (
     <ThemeProvider>
-      <div className="flex min-h-screen flex-col">
-        {isAuthenticated && !isPublicRoute && <Navigation />}
-        <main className="container mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-[1280px] flex-1 pb-4">
+      <div className={isPresenter ? 'h-dvh' : 'flex min-h-screen flex-col'}>
+        {isAuthenticated && !isPublicRoute && !isPresenter ? <Navigation /> : null}
+        <main
+          className={
+            isPresenter
+              ? 'h-full'
+              : 'container mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-[1280px] flex-1 pb-4'
+          }
+        >
           {isPublicRoute ? (
             <Outlet />
           ) : (

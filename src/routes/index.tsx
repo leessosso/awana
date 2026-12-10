@@ -18,6 +18,8 @@ import GameTimePage from '../pages/game-time/GameTimePage'
 import GameTimeRevealPage from '../pages/game-time/GameTimeRevealPage'
 import TeamActivityScorePage from '../pages/team-activity/TeamActivityScorePage'
 import SettingsPage from '../pages/SettingsPage'
+import SessionStagePage from '../pages/session/SessionStagePage'
+import SessionEditorPage from '../pages/session/SessionEditorPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import ErrorPage from '../pages/ErrorPage'
 
@@ -130,6 +132,14 @@ export const router = createBrowserRouter(
         {
           path: 'settings',
           element: <SettingsPage />,
+        },
+        {
+          path: 'session',
+          element: <SessionStagePage />,
+        },
+        {
+          path: 'session/edit',
+          element: <SessionEditorPage />,
         },
         {
           path: '*',
