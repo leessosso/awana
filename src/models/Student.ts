@@ -1,4 +1,5 @@
 import { Club } from '../constants'
+import type { TeacherTeam } from './User'
 
 export interface Student {
   id: string
@@ -12,6 +13,7 @@ export interface Student {
   createdBy: string
   isActive?: boolean // 활동 여부 (기본값: true)
   assignedTeacherId?: string // 담당 선생님 ID (원래 담당)
+  team?: TeacherTeam // 초록·노랑·파랑·빨강 팀
   tempAssignedTeacherId?: string // 임시 담당 선생님 ID
   tempAssignedUntil?: Date // 임시 담당 종료일
 
@@ -19,6 +21,8 @@ export interface Student {
   parentName?: string // 학부모 이름
   parentPhone?: string // 학부모 연락처
   address?: string // 주소
+  visitNote?: string // 심방 내용
+  specialNote?: string // 특이사항
 }
 
 export interface StudentFormData {
@@ -29,6 +33,7 @@ export interface StudentFormData {
   gender: 'male' | 'female'
   birthDate?: Date
   assignedTeacherId?: string
+  team?: TeacherTeam
   tempAssignedTeacherId?: string
   tempAssignedUntil?: Date
 
@@ -36,4 +41,6 @@ export interface StudentFormData {
   parentName?: string
   parentPhone?: string
   address?: string
+  visitNote?: string
+  specialNote?: string
 }

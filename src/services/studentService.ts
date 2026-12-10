@@ -13,6 +13,19 @@ import {
 } from 'firebase/firestore'
 import { db, isFirebaseConfigured } from '../config/firebase'
 import type { Student, StudentFormData } from '../models/Student'
+import type { TeacherTeam } from '../models/User'
+
+function parseTeam(value: unknown): TeacherTeam | undefined {
+  if (
+    value === 'green' ||
+    value === 'yellow' ||
+    value === 'blue' ||
+    value === 'red'
+  ) {
+    return value
+  }
+  return undefined
+}
 
 // Firestore 문서 타입 정의 (주석 처리 - 현재 사용하지 않음)
 // interface StudentDocument {
@@ -85,11 +98,14 @@ export async function processStudentData(docId: string, data: any): Promise<Stud
           : new Date(data.createdAt),
       createdBy: data.createdBy,
       assignedTeacherId: data.assignedTeacherId || undefined,
+      team: parseTeam(data.team),
       tempAssignedTeacherId,
       tempAssignedUntil,
       parentName: data.parentName || undefined,
       parentPhone: data.parentPhone || undefined,
       address: data.address || undefined,
+      visitNote: data.visitNote || undefined,
+      specialNote: data.specialNote || undefined,
     } as Student
   }
 
@@ -121,6 +137,9 @@ export async function createStudent(
       if (studentData.assignedTeacherId) {
         docData.assignedTeacherId = studentData.assignedTeacherId
       }
+      if (studentData.team) {
+        docData.team = studentData.team
+      }
       if (studentData.tempAssignedTeacherId) {
         docData.tempAssignedTeacherId = studentData.tempAssignedTeacherId
       }
@@ -141,6 +160,12 @@ export async function createStudent(
       if (studentData.address) {
         docData.address = studentData.address
       }
+      if (studentData.visitNote) {
+        docData.visitNote = studentData.visitNote
+      }
+      if (studentData.specialNote) {
+        docData.specialNote = studentData.specialNote
+      }
 
       const docRef = await addDoc(collection(db, 'students'), docData)
 
@@ -155,11 +180,14 @@ export async function createStudent(
         createdAt: new Date(),
         createdBy,
         assignedTeacherId: studentData.assignedTeacherId,
+        team: studentData.team,
         tempAssignedTeacherId: studentData.tempAssignedTeacherId,
         tempAssignedUntil: studentData.tempAssignedUntil,
         parentName: studentData.parentName,
         parentPhone: studentData.parentPhone,
         address: studentData.address,
+        visitNote: studentData.visitNote,
+        specialNote: studentData.specialNote,
       }
 
       return student
@@ -203,6 +231,9 @@ export async function updateStudent(
         updateData.assignedTeacherId =
           studentData.assignedTeacherId || deleteField()
       }
+      if ('team' in studentData) {
+        updateData.team = studentData.team || deleteField()
+      }
       if ('tempAssignedTeacherId' in studentData) {
         updateData.tempAssignedTeacherId =
           studentData.tempAssignedTeacherId || deleteField()
@@ -225,6 +256,12 @@ export async function updateStudent(
       }
       if (studentData.address !== undefined) {
         updateData.address = studentData.address || deleteField()
+      }
+      if (studentData.visitNote !== undefined) {
+        updateData.visitNote = studentData.visitNote || deleteField()
+      }
+      if (studentData.specialNote !== undefined) {
+        updateData.specialNote = studentData.specialNote || deleteField()
       }
 
       await updateDoc(doc(db, 'students', studentId), updateData)
@@ -279,6 +316,7 @@ export async function getStudent(studentId: string): Promise<Student | null> {
             : new Date(data.createdAt),
         createdBy: data.createdBy,
         assignedTeacherId: data.assignedTeacherId || undefined,
+        team: parseTeam(data.team),
         tempAssignedTeacherId: data.tempAssignedTeacherId || undefined,
         tempAssignedUntil: data.tempAssignedUntil
           ? data.tempAssignedUntil instanceof Timestamp
@@ -288,6 +326,8 @@ export async function getStudent(studentId: string): Promise<Student | null> {
         parentName: data.parentName || undefined,
         parentPhone: data.parentPhone || undefined,
         address: data.address || undefined,
+        visitNote: data.visitNote || undefined,
+        specialNote: data.specialNote || undefined,
       } as Student
     } catch (error) {
       console.error('학생 정보 가져오기 실패:', error)

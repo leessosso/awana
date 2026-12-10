@@ -105,7 +105,13 @@ export default function StudentsPage() {
         const teacherName = getTeacherName(student.assignedTeacherId)
         return (
           student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          teacherName.toLowerCase().includes(searchTerm.toLowerCase())
+          teacherName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          (student.visitNote || '')
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase()) ||
+          (student.specialNote || '')
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase())
         )
       })
       setFilteredStudents(filtered)

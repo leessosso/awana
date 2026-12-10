@@ -3,6 +3,7 @@ import {
   Trash2 as DeleteIcon,
   User as PersonIcon,
 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Student } from '../../models/Student'
 import type { User } from '../../models/User'
@@ -11,6 +12,74 @@ import { Card, CardContent } from '../ui/Card'
 import { Badge } from '../ui/Badge'
 import { Checkbox } from '../ui/checkbox'
 import { useStudentStore } from '../../store/studentStore'
+import { teamColors } from '../../models/GameTimeScore'
+import { getTeacherTeamLabel } from '../../constants/teacherAssignment'
+
+const noteFieldClassName =
+  'mt-1 w-full resize-y rounded-md border border-border bg-background px-2 py-1.5 text-sm'
+
+function StudentNoteField({
+  label,
+  savedValue,
+  placeholder,
+  onSave,
+}: {
+  label: string
+  savedValue: string
+  placeholder: string
+  onSave: (next: string) => Promise<void>
+}) {
+  const [draft, setDraft] = useState(savedValue)
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
+
+  useEffect(() => {
+    setDraft(savedValue)
+  }, [savedValue])
+
+  const handleBlur = async () => {
+    const next = draft.trim()
+    if (next === savedValue.trim()) return
+
+    setStatus('saving')
+    try {
+      await onSave(next)
+      setStatus('saved')
+    } catch (error) {
+      console.error(`${label} 저장 실패:`, error)
+      setStatus('idle')
+      alert('저장하지 못했습니다.')
+    }
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <label className="text-xs font-medium text-muted-foreground">
+          {label}
+        </label>
+        {status === 'saving' ? (
+          <span className="text-xs text-muted-foreground">저장 중</span>
+        ) : null}
+        {status === 'saved' ? (
+          <span className="text-xs text-muted-foreground">저장됨</span>
+        ) : null}
+      </div>
+      <textarea
+        rows={2}
+        value={draft}
+        onChange={(event) => {
+          setDraft(event.target.value)
+          setStatus('idle')
+        }}
+        onBlur={() => {
+          void handleBlur()
+        }}
+        placeholder={placeholder}
+        className={noteFieldClassName}
+      />
+    </div>
+  )
+}
 
 interface StudentCardProps {
   student: Student
@@ -89,6 +158,14 @@ export function StudentCard({
     return tempUntil >= now
   })()
 
+  const currentTeacherId = hasTempAssignment
+    ? student.tempAssignedTeacherId
+    : student.assignedTeacherId
+  const currentTeacher = teachers.find(
+    (teacher) => teacher.uid === currentTeacherId,
+  )
+  const team = student.team || currentTeacher?.team
+
   return (
     <Card
       className={`hover:shadow-lg transition-shadow min-h-[130px] md:min-h-[150px] ${isSelected ? 'ring-2 ring-primary' : ''}`}
@@ -110,11 +187,22 @@ export function StudentCard({
               </div>
               <div className="flex-grow">
                 <h3 className="font-semibold text-lg">{student.name}</h3>
-                <div className="flex gap-2 mt-1">
+                <div className="flex flex-wrap gap-2 mt-1">
                   <Badge variant="outline">{getClubText(student.club)}</Badge>
                   <Badge variant="outline">
                     {getGenderText(student.gender)}
                   </Badge>
+                  {team ? (
+                    <Badge
+                      variant="outline"
+                      className={`${teamColors[team].borderColor} ${teamColors[team].textColor}`}
+                    >
+                      <span
+                        className={`mr-1 inline-block h-2.5 w-2.5 rounded-full ${teamColors[team].bgColor}`}
+                      />
+                      {getTeacherTeamLabel(team)}
+                    </Badge>
+                  ) : null}
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">
                   담당: {getTeacherName(student.assignedTeacherId) || '미배정'}
@@ -144,6 +232,31 @@ export function StudentCard({
                 </Button>
               </div>
             )}
+          </div>
+
+          <div className="space-y-2 pt-2 border-t border-border">
+            <StudentNoteField
+              label="심방 내용"
+              savedValue={student.visitNote || ''}
+              placeholder="심방할 때 나눈 내용을 적어 두세요"
+              onSave={async (next) => {
+                await useStudentStore.getState().updateStudent(student.id, {
+                  visitNote: next,
+                })
+                onUpdate?.()
+              }}
+            />
+            <StudentNoteField
+              label="특이사항"
+              savedValue={student.specialNote || ''}
+              placeholder="알아두면 좋은 점을 적어 두세요"
+              onSave={async (next) => {
+                await useStudentStore.getState().updateStudent(student.id, {
+                  specialNote: next,
+                })
+                onUpdate?.()
+              }}
+            />
           </div>
 
           {/* 하단: 임시 배정 정보 */}

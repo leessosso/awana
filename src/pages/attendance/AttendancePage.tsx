@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLoaderData, useRevalidator } from 'react-router-dom'
 import {
   User as UserIcon,
@@ -6,6 +6,7 @@ import {
   Circle,
   Calendar,
   Plus,
+  Search,
 } from 'lucide-react'
 import { useMobile } from '../../hooks/useMobile'
 import { useAttendanceStore } from '../../store/attendanceStore'
@@ -13,7 +14,9 @@ import { useStudentStore } from '../../store/studentStore'
 import { useAuthStore } from '../../store/authStore'
 import { AttendanceStatus } from '../../models/Attendance'
 import { Club } from '../../constants/clubs'
-import type { User } from '../../models/User'
+import { getTeacherTeamLabel } from '../../constants/teacherAssignment'
+import { teamColors } from '../../models/GameTimeScore'
+import type { TeacherTeam, User } from '../../models/User'
 import type { Student } from '../../models/Student'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui'
@@ -29,11 +32,25 @@ type StudentWithAttendance = {
   id: string
   name: string
   club: Club
+  team?: TeacherTeam
   assignedTeacherId?: string
   tempAssignedTeacherId?: string
   tempAssignedUntil?: Date
   attendance?: AttendanceStatus
   teacherName: string
+}
+
+function TeamBadge({ team }: { team?: TeacherTeam }) {
+  if (!team) return null
+  const color = teamColors[team]
+  return (
+    <Badge variant="outline" className={`${color.borderColor} ${color.textColor}`}>
+      <span
+        className={`mr-1 inline-block h-2.5 w-2.5 rounded-full ${color.bgColor}`}
+      />
+      {getTeacherTeamLabel(team)}
+    </Badge>
+  )
 }
 
 export default function AttendancePage() {
@@ -66,6 +83,7 @@ export default function AttendancePage() {
   }
 
   const [selectedDate, setSelectedDate] = useState(getKoreanDateString())
+  const [searchTerm, setSearchTerm] = useState('')
   const [studentDialogOpen, setStudentDialogOpen] = useState(false)
   const studentIdSet = new Set((students || []).map((student) => student.id))
 
@@ -153,6 +171,12 @@ export default function AttendancePage() {
     return student.assignedTeacherId
   }
 
+  const getStudentTeam = (student: Student): TeacherTeam | undefined => {
+    if (student.team) return student.team
+    const teacherId = getCurrentTeacherId(student)
+    return teachers.find((teacher) => teacher.uid === teacherId)?.team
+  }
+
   const getAttendanceStats = () => {
     if (!attendances) return { present: 0, absent: 0, total: 0 }
 
@@ -175,8 +199,16 @@ export default function AttendancePage() {
 
   const stats = getAttendanceStats()
 
+  const visibleStudents = useMemo(() => {
+    const keyword = searchTerm.trim().toLowerCase()
+    if (!keyword) return students
+    return students.filter((student) =>
+      student.name.toLowerCase().includes(keyword),
+    )
+  }, [students, searchTerm])
+
   // 테이블 데이터 준비
-  const tableData: StudentWithAttendance[] = (students || []).map((student) => {
+  const tableData: StudentWithAttendance[] = visibleStudents.map((student) => {
     const attendance = attendances?.find(
       (a) =>
         a.studentId === student.id &&
@@ -186,6 +218,7 @@ export default function AttendancePage() {
       id: student.id,
       name: student.name,
       club: student.club,
+      team: getStudentTeam(student),
       assignedTeacherId: student.assignedTeacherId,
       tempAssignedTeacherId: student.tempAssignedTeacherId,
       tempAssignedUntil: student.tempAssignedUntil,
@@ -198,7 +231,12 @@ export default function AttendancePage() {
     {
       accessorKey: 'name',
       header: '학생 이름',
-      cell: ({ row }) => <div className="font-medium">{row.original.name}</div>,
+      cell: ({ row }) => (
+        <div className="flex items-center gap-2">
+          <span className="font-medium">{row.original.name}</span>
+          <TeamBadge team={row.original.team} />
+        </div>
+      ),
     },
     {
       accessorKey: 'club',
@@ -337,6 +375,16 @@ export default function AttendancePage() {
         </div>
       </div>
 
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          placeholder="학생 이름으로 검색"
+          value={searchTerm}
+          onChange={(event) => setSearchTerm(event.target.value)}
+          className="w-full pl-10"
+        />
+      </div>
+
       {error && (
         <Alert variant="destructive">
           <AlertDescription className="flex items-center justify-between">
@@ -353,14 +401,18 @@ export default function AttendancePage() {
         <div className="text-center py-8">
           <p>로딩 중...</p>
         </div>
-      ) : students && students.length === 0 ? (
+      ) : students.length === 0 ? (
         <div className="text-center py-8">
           <p className="text-muted-foreground">등록된 학생이 없습니다.</p>
+        </div>
+      ) : visibleStudents.length === 0 ? (
+        <div className="text-center py-8">
+          <p className="text-muted-foreground">검색 결과가 없습니다.</p>
         </div>
       ) : isMobile ? (
         // 모바일: 카드 형태
         <div className="flex flex-col gap-4">
-          {students?.map((student) => {
+          {visibleStudents.map((student) => {
             const attendance = attendances?.find(
               (a) =>
                 a.studentId === student.id &&
@@ -382,10 +434,11 @@ export default function AttendancePage() {
                       </Avatar>
                       <div>
                         <div className="font-semibold">{student.name}</div>
-                        <div className="flex items-center gap-2 mt-1">
+                        <div className="flex flex-wrap items-center gap-2 mt-1">
                           <Badge variant="outline" className="text-xs">
                             {getClubText(student.club)}
                           </Badge>
+                          <TeamBadge team={getStudentTeam(student)} />
                           <span className="text-xs text-muted-foreground">
                             담당: {getTeacherName(getCurrentTeacherId(student))}
                           </span>

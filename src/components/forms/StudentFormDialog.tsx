@@ -2,6 +2,9 @@ import { useState, useEffect, useMemo } from 'react'
 import type { StudentFormData, Student } from '../../models/Student'
 import type { User } from '../../models/User'
 import { Club, CLUB_OPTIONS } from '../../constants/clubs'
+import { TEACHER_TEAM_OPTIONS } from '../../constants/teacherAssignment'
+import type { TeacherTeam } from '../../models/User'
+import { teamColors } from '../../models/GameTimeScore'
 
 // 클럽별 기본 학년 매핑
 const CLUB_TO_GRADE_MAP: Record<Club, number> = {
@@ -52,9 +55,12 @@ export function StudentFormDialog({
     gender: 'male',
     birthDate: undefined,
     assignedTeacherId: undefined,
+    team: undefined,
     parentName: '',
     parentPhone: '',
     address: '',
+    visitNote: '',
+    specialNote: '',
   })
 
   // 선생님 목록 가져오기
@@ -105,9 +111,12 @@ export function StudentFormDialog({
           gender: student.gender,
           birthDate: student.birthDate,
           assignedTeacherId: student.assignedTeacherId,
+          team: student.team,
           parentName: student.parentName || '',
           parentPhone: student.parentPhone || '',
           address: student.address || '',
+          visitNote: student.visitNote || '',
+          specialNote: student.specialNote || '',
         })
       } else {
         // 추가 모드: 빈 폼으로 초기화
@@ -118,9 +127,12 @@ export function StudentFormDialog({
           gender: 'male',
           birthDate: undefined,
           assignedTeacherId: undefined,
+          team: undefined,
           parentName: '',
           parentPhone: '',
           address: '',
+          visitNote: '',
+          specialNote: '',
         })
       }
     }
@@ -136,9 +148,12 @@ export function StudentFormDialog({
         gender: 'male',
         birthDate: undefined,
         assignedTeacherId: undefined,
+        team: undefined,
         parentName: '',
         parentPhone: '',
         address: '',
+        visitNote: '',
+        specialNote: '',
       })
     }
     onOpenChange(open)
@@ -299,6 +314,40 @@ export function StudentFormDialog({
             )}
           </div>
 
+          <div>
+            <label className="text-sm font-medium mb-2 block">팀 색깔</label>
+            <Select
+              value={studentForm.team || 'none'}
+              onValueChange={(value) =>
+                setStudentForm({
+                  ...studentForm,
+                  team: value === 'none' ? undefined : (value as TeacherTeam),
+                })
+              }
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="팀 색깔을 선택하세요" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">담당 선생님 팀</SelectItem>
+                {TEACHER_TEAM_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    <span className="inline-flex items-center gap-2">
+                      <span
+                        className={`inline-block h-2.5 w-2.5 rounded-full ${teamColors[option.value].bgColor}`}
+                      />
+                      {option.label}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground mt-1">
+              초록, 노랑, 파랑, 빨강 중 하나를 고릅니다. 비워 두면 담당 선생님
+              팀 색깔을 따릅니다.
+            </p>
+          </div>
+
           {/* 학부모 이름 */}
           <div>
             <label className="text-sm font-medium mb-2 block">
@@ -346,6 +395,38 @@ export function StudentFormDialog({
                 })
               }
               placeholder="주소를 입력하세요"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-2 block">심방 내용</label>
+            <textarea
+              value={studentForm.visitNote || ''}
+              onChange={(e) =>
+                setStudentForm({
+                  ...studentForm,
+                  visitNote: e.target.value || undefined,
+                })
+              }
+              rows={3}
+              placeholder="심방할 때 나눈 내용을 적어 두세요"
+              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-2 block">특이사항</label>
+            <textarea
+              value={studentForm.specialNote || ''}
+              onChange={(e) =>
+                setStudentForm({
+                  ...studentForm,
+                  specialNote: e.target.value || undefined,
+                })
+              }
+              rows={3}
+              placeholder="알아두면 좋은 점을 적어 두세요"
+              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
             />
           </div>
         </div>

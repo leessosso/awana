@@ -301,8 +301,14 @@ export default function SessionStagePage() {
           <button type="button" className="rounded-md px-3 py-1.5 hover:bg-white/15" onClick={() => setMenuOpen((open) => !open)}>
             순서
           </button>
-          <Link to="/session/edit" className="rounded-md px-3 py-1.5 hover:bg-white/15">
-            편집
+          <Link
+            to="/dashboard"
+            className="rounded-md px-3 py-1.5 hover:bg-white/15"
+            onClick={() => {
+              if (document.fullscreenElement) void document.exitFullscreen()
+            }}
+          >
+            돌아가기
           </Link>
           <button
             type="button"
