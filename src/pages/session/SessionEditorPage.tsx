@@ -390,7 +390,7 @@ export default function SessionEditorPage() {
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
             {addableKinds.map((kind) => (
-              <Button key={kind} variant="secondary" size="sm" onClick={() => add(kind)}>
+              <Button key={kind} variant="outline" size="sm" onClick={() => add(kind)}>
                 {slideKindLabels[kind]} 추가
               </Button>
             ))}
