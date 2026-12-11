@@ -211,11 +211,14 @@ export function markDateText(
   return formatMonthDay(parseMarkDate(marks?.[key]))
 }
 
-export function downloadPdf(bytes: Uint8Array, filename: string) {
+export function pdfBytesToBlob(bytes: Uint8Array) {
   const arrayBuffer = new ArrayBuffer(bytes.byteLength)
   new Uint8Array(arrayBuffer).set(bytes)
-  const blob = new Blob([arrayBuffer], { type: 'application/pdf' })
-  const url = URL.createObjectURL(blob)
+  return new Blob([arrayBuffer], { type: 'application/pdf' })
+}
+
+export function downloadPdf(bytes: Uint8Array, filename: string) {
+  const url = URL.createObjectURL(pdfBytesToBlob(bytes))
   const link = document.createElement('a')
   link.href = url
   link.download = filename
