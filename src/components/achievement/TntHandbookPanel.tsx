@@ -9,6 +9,7 @@ import { TNT_BOOKS, countTntSectionMarks, type TntBookId } from '../../lib/pdf/a
 import { useStudentStore } from '../../store/studentStore'
 import { AchievementCardDialog } from './AchievementCardDialog'
 import { TntSectionGrid } from './TntSectionGrid'
+import { errorText, notifyError, notifyQuiet } from '../../lib/notify'
 
 function todayInputValue() {
   const date = new Date()
@@ -28,9 +29,15 @@ export function TntHandbookPanel({ student }: { student: Student }) {
   const [error, setError] = useState('')
 
   const toggle = (key: string, next: string | null) => {
-    void setAchievementMark(live.id, key, next).catch((toggleError: unknown) => {
-      setError(toggleError instanceof Error ? toggleError.message : '통과일을 저장하지 못했습니다.')
-    })
+    void setAchievementMark(live.id, key, next)
+      .then(() => {
+        notifyQuiet(next ? '통과일을 저장했습니다.' : '통과일을 지웠습니다.')
+      })
+      .catch((toggleError: unknown) => {
+        const message = errorText(toggleError, '통과일을 저장하지 못했습니다.')
+        setError(message)
+        notifyError(message)
+      })
   }
 
   return (

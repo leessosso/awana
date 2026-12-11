@@ -17,6 +17,7 @@ import { Club } from '../../constants'
 import type { Student, StudentFormData } from '../../models/Student'
 import type { User } from '../../models/User'
 import { StudentFormDialog } from '../../components/forms'
+import { errorText, notifyError, notifySuccess } from '../../lib/notify'
 import { StudentCard } from '../../components/students'
 import {
   Dialog,
@@ -119,8 +120,12 @@ export default function StudentsPage() {
   }, [students, searchTerm, teachers])
 
   const handleDeleteStudent = async (studentId: string) => {
-    if (window.confirm('정말로 이 학생을 삭제하시겠습니까?')) {
+    if (!window.confirm('정말로 이 학생을 삭제하시겠습니까?')) return
+    try {
       await deleteStudent(studentId)
+      notifySuccess('학생을 삭제했습니다.')
+    } catch (error) {
+      notifyError(errorText(error, '학생을 삭제하지 못했습니다.'))
     }
   }
 
@@ -132,17 +137,10 @@ export default function StudentsPage() {
   const handleUpdateStudent = async (formData: StudentFormData) => {
     if (!editStudent) return
 
-    try {
-      await useStudentStore.getState().updateStudent(editStudent.id, formData)
-      setEditDialogOpen(false)
-      setEditStudent(null)
-      alert('학생 정보가 수정되었습니다.')
-      revalidator.revalidate() // 목록 새로고침
-    } catch (error) {
-      console.error('학생 수정 실패:', error)
-      alert('학생 수정에 실패했습니다.')
-      throw error
-    }
+    await useStudentStore.getState().updateStudent(editStudent.id, formData)
+    setEditDialogOpen(false)
+    setEditStudent(null)
+    revalidator.revalidate()
   }
 
   // 학생 선택 토글
@@ -168,7 +166,7 @@ export default function StudentsPage() {
   // 임시 담당 설정
   const handleTempAssignment = async () => {
     if (!tempTeacherId || !tempEndDate) {
-      alert('임시 담당 선생님과 종료일을 모두 선택해주세요.')
+      notifyError('임시 담당 선생님과 종료일을 모두 선택해주세요.')
       return
     }
 
@@ -187,10 +185,9 @@ export default function StudentsPage() {
       setTempAssignmentDialogOpen(false)
       setTempTeacherId('')
       setTempEndDate('')
-      alert('임시 담당 선생님이 설정되었습니다.')
+      notifySuccess('임시 담당 선생님을 설정했습니다.')
     } catch (error) {
-      console.error('임시 담당 설정 실패:', error)
-      alert('임시 담당 설정에 실패했습니다.')
+      notifyError(errorText(error, '임시 담당을 설정하지 못했습니다.'))
     }
   }
 
@@ -205,10 +202,9 @@ export default function StudentsPage() {
       }
 
       setSelectedStudents(new Set())
-      alert('임시 담당이 취소되었습니다.')
+      notifySuccess('임시 담당을 취소했습니다.')
     } catch (error) {
-      console.error('임시 담당 취소 실패:', error)
-      alert('임시 담당 취소에 실패했습니다.')
+      notifyError(errorText(error, '임시 담당을 취소하지 못했습니다.'))
     }
   }
 
@@ -223,19 +219,21 @@ export default function StudentsPage() {
   // 학생 이동 처리
   const handleStudentTransfer = async () => {
     if (!fromTeacherId || !toTeacherId || !transferEndDate) {
-      alert('보내는 선생님, 받는 선생님, 종료일을 모두 선택해주세요.')
+      notifyError('보내는 선생님, 받는 선생님, 종료일을 모두 선택해주세요.')
       return
     }
 
     if (fromTeacherId === toTeacherId) {
-      alert('보내는 선생님과 받는 선생님이 같습니다.')
+      notifyError('보내는 선생님과 받는 선생님이 같습니다.')
       return
     }
 
     if (transferStudents.size === 0) {
-      alert('이동할 학생을 선택해주세요.')
+      notifyError('이동할 학생을 선택해주세요.')
       return
     }
+
+    const movedCount = transferStudents.size
 
     try {
       const endDate = new Date(transferEndDate)
@@ -255,10 +253,9 @@ export default function StudentsPage() {
       setTransferStudents(new Set())
       setTransferEndDate('')
 
-      alert(`${transferStudents.size}명의 학생이 임시로 이동되었습니다.`)
+      notifySuccess(`${movedCount}명의 학생을 임시로 이동했습니다.`)
     } catch (error) {
-      console.error('학생 이동 실패:', error)
-      alert('학생 이동에 실패했습니다.')
+      notifyError(errorText(error, '학생을 이동하지 못했습니다.'))
     }
   }
 

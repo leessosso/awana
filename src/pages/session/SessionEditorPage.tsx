@@ -12,6 +12,7 @@ import {
   slideKindLabels,
   type SessionSlide,
 } from './sessionPlan'
+import { notifyError, notifyQuiet, notifySuccess } from '../../lib/notify'
 
 const addableKinds: SessionSlide['kind'][] = [
   'sermon',
@@ -316,6 +317,7 @@ export default function SessionEditorPage() {
       copy.splice(target, 0, item)
       return copy
     })
+    notifyQuiet('순서를 바꿨습니다. 저장해야 반영됩니다.')
   }
 
   const remove = () => {
@@ -323,6 +325,7 @@ export default function SessionEditorPage() {
     const nextSlides = slides.filter((slide) => slide.id !== selected.id)
     setSlides(nextSlides)
     setSelectedId(nextSlides[Math.max(0, selectedIndex - 1)]?.id ?? null)
+    notifyQuiet('순서를 뺐습니다. 저장해야 반영됩니다.')
   }
 
   const add = (kind: SessionSlide['kind']) => {
@@ -334,6 +337,7 @@ export default function SessionEditorPage() {
       return copy
     })
     setSelectedId(slide.id)
+    notifyQuiet('순서를 추가했습니다. 저장해야 반영됩니다.')
   }
 
   const save = async () => {
@@ -346,13 +350,16 @@ export default function SessionEditorPage() {
       )
       setSlides(normalized)
       const where = await saveSessionPlan(normalized)
-      setStatus(
-        where === 'shared'
-          ? '저장했습니다. 모임 진행 화면에도 같은 순서가 보입니다.'
-          : '이 브라우저에 저장했습니다. 다른 기기와 맞추려면 저장이 서버에 올라가야 합니다.',
-      )
+      if (where === 'shared') {
+        setStatus('저장했습니다. 모임 진행 화면에도 같은 순서가 보입니다.')
+        notifySuccess('모임 순서를 저장했습니다.')
+      } else {
+        setStatus('이 브라우저에 저장했습니다. 다른 기기와 맞추려면 저장이 서버에 올라가야 합니다.')
+        notifyError('이 브라우저에만 저장했습니다. 다른 기기에는 보이지 않습니다.')
+      }
     } catch {
       setStatus('이 브라우저에 저장했습니다. 다른 기기와 맞추려면 Firebase 규칙 배포가 필요합니다.')
+      notifyError('모임 순서를 서버에 저장하지 못했습니다.')
     } finally {
       setSaving(false)
     }
@@ -376,6 +383,7 @@ export default function SessionEditorPage() {
               setSlides(restored)
               setSelectedId(restored[0]?.id ?? null)
               setStatus('기본 순서로 되돌렸습니다. 저장해야 진행 화면에도 적용됩니다.')
+              notifyQuiet('기본 순서로 되돌렸습니다. 저장해야 반영됩니다.')
             }}
           >
             기본 순서

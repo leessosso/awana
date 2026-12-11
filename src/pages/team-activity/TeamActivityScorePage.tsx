@@ -43,7 +43,7 @@ import {
 import { useTeamActivityScoreStore } from '../../store/teamActivityScoreStore'
 import { useAuthStore } from '../../store/authStore'
 import { useAttendanceStore } from '../../store/attendanceStore'
-import { useToast } from '../../hooks/use-toast'
+import { errorText, notifyError, notifyQuiet, notifySuccess } from '../../lib/notify'
 import { TeacherPosition, UserRole } from '../../models/User'
 import * as userService from '../../services/userService'
 import * as studentService from '../../services/studentService'
@@ -113,7 +113,6 @@ function calculateRankings(
 export default function TeamActivityScorePage() {
   const isMobile = useMobile()
   const { user } = useAuthStore()
-  const { toast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const selectedDate = searchParams.get('date') || getKoreanDateString()
   const selectedProgram = (searchParams.get('program') as TeamActivityProgram) || Club.SPARKS
@@ -274,6 +273,7 @@ export default function TeamActivityScorePage() {
         calculateCountsByTeamFromTeacherEntries(nextTeacherEntriesByTeam),
       )
       setIsEditing(true)
+      announceCount(team, key, safeValue)
       return
     }
 
@@ -285,6 +285,16 @@ export default function TeamActivityScorePage() {
       },
     }))
     setIsEditing(true)
+    announceCount(team, key, safeValue)
+  }
+
+  const announceCount = (
+    team: TeamKey,
+    key: keyof TeamActivityCounts,
+    value: number,
+  ) => {
+    const label = metricOrder.find((item) => item.key === key)?.label ?? '점수'
+    notifyQuiet(`${teamColors[team].name} ${label} ${value}`)
   }
 
   const handleSave = async () => {
@@ -303,10 +313,7 @@ export default function TeamActivityScorePage() {
             user.uid,
             teacherCounts,
           )
-          toast({
-            title: '성공',
-            description: `${selectedProgram} 팀 활동 점수가 선생님별로 수정되었습니다.`,
-          })
+          notifySuccess('팀 점수를 수정했습니다.')
         } else {
           const teacherOnlyEntries = createEmptyTeacherEntriesByTeam()
           teacherOnlyEntries[teacherTeam as TeamKey] = {
@@ -324,10 +331,7 @@ export default function TeamActivityScorePage() {
           }
 
           await createTeamActivitySession(sessionData)
-          toast({
-            title: '성공',
-            description: `${selectedProgram} 팀 활동 점수가 선생님별로 저장되었습니다.`,
-          })
+          notifySuccess('팀 점수를 저장했습니다.')
         }
       } else {
         const sessionData: TeamActivitySessionFormData = {
@@ -338,40 +342,23 @@ export default function TeamActivityScorePage() {
 
         if (currentSession) {
           await updateTeamActivitySession(currentSession.id, sessionData)
-          toast({
-            title: '성공',
-            description: `${selectedProgram} 팀 활동 점수가 수정되었습니다.`,
-          })
+          notifySuccess('팀 점수를 수정했습니다.')
         } else {
           await createTeamActivitySession(sessionData)
-          toast({
-            title: '성공',
-            description: `${selectedProgram} 팀 활동 점수가 저장되었습니다.`,
-          })
+          notifySuccess('팀 점수를 저장했습니다.')
         }
       }
 
       setIsEditing(false)
     } catch (error) {
-      toast({
-        title: '오류',
-        description:
-          error instanceof Error
-            ? error.message
-            : '팀 활동 점수 저장에 실패했습니다.',
-        variant: 'destructive',
-      })
+      notifyError(errorText(error, '팀 점수를 저장하지 못했습니다.'))
     }
   }
 
   const handleDelete = async () => {
     if (!currentSession) return
     if (!isAdminUser) {
-      toast({
-        title: '권한 없음',
-        description: '팀 활동 점수는 관리자만 삭제할 수 있습니다.',
-        variant: 'destructive',
-      })
+      notifyError('팀 점수는 관리자만 삭제할 수 있습니다.')
       return
     }
     if (
@@ -387,19 +374,9 @@ export default function TeamActivityScorePage() {
       setCountsByTeam(createEmptyCountsByTeam())
       setTeacherEntriesByTeam(createEmptyTeacherEntriesByTeam())
       setIsEditing(false)
-      toast({
-        title: '성공',
-        description: `${selectedProgram} 팀 활동 점수 기록이 삭제되었습니다.`,
-      })
+      notifySuccess('팀 점수 기록을 삭제했습니다.')
     } catch (error) {
-      toast({
-        title: '오류',
-        description:
-          error instanceof Error
-            ? error.message
-            : '팀 활동 점수 삭제에 실패했습니다.',
-        variant: 'destructive',
-      })
+      notifyError(errorText(error, '팀 점수 기록을 삭제하지 못했습니다.'))
     }
   }
 
@@ -519,13 +496,9 @@ export default function TeamActivityScorePage() {
 
       await fetchAttendances(selectedDate)
       setAttendanceDialogOpen(false)
+      notifySuccess('출석을 저장했습니다.')
     } catch (error) {
-      console.error('출결 저장 실패:', error)
-      toast({
-        title: '오류',
-        description: '출결 저장에 실패했습니다.',
-        variant: 'destructive',
-      })
+      notifyError(errorText(error, '출석을 저장하지 못했습니다.'))
     }
   }
 

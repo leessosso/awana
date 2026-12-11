@@ -35,6 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/select'
+import { errorText, notifyError, notifySuccess } from '../../lib/notify'
 
 interface StudentFormDialogProps {
   open: boolean
@@ -197,15 +198,25 @@ export function StudentFormDialog({
 
   const handleSubmit = async () => {
     if (!studentForm.name.trim()) {
-      alert('이름을 입력해주세요.')
+      notifyError('이름을 입력해주세요.')
       return
     }
 
     try {
       await onSubmit(studentForm)
+      notifySuccess(
+        isEditMode ? '학생 정보를 저장했습니다.' : '학생을 등록했습니다.',
+      )
       handleClose(false)
     } catch (error) {
-      console.error('학생 추가 실패:', error)
+      notifyError(
+        errorText(
+          error,
+          isEditMode
+            ? '학생 정보를 저장하지 못했습니다.'
+            : '학생을 등록하지 못했습니다.',
+        ),
+      )
     }
   }
 

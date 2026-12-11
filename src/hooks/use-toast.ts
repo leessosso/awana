@@ -2,8 +2,9 @@ import * as React from 'react'
 
 import type { ToastActionElement, ToastProps } from '@/components/ui/toast'
 
-const TOAST_LIMIT = 1
-const TOAST_REMOVE_DELAY = 1000000
+const TOAST_LIMIT = 3
+const TOAST_REMOVE_DELAY = 1000
+const RADIX_HOLD_MS = 60 * 60 * 1000
 
 type ToasterToast = ToastProps & {
   id: string
@@ -52,6 +53,13 @@ interface State {
 
 const toastTimeouts = new Map<string, ReturnType<typeof setTimeout>>()
 
+const clearRemoveTimer = (toastId: string) => {
+  const timeout = toastTimeouts.get(toastId)
+  if (!timeout) return
+  clearTimeout(timeout)
+  toastTimeouts.delete(toastId)
+}
+
 const addToRemoveQueue = (toastId: string) => {
   if (toastTimeouts.has(toastId)) {
     return
@@ -70,11 +78,20 @@ const addToRemoveQueue = (toastId: string) => {
 
 export const reducer = (state: State, action: Action): State => {
   switch (action.type) {
-    case 'ADD_TOAST':
+    case 'ADD_TOAST': {
+      const others = state.toasts.filter((t) => t.id !== action.toast.id)
+      if (action.toast.variant === 'destructive') {
+        return {
+          ...state,
+          toasts: [action.toast, ...others].slice(0, TOAST_LIMIT),
+        }
+      }
+      const errors = others.filter((t) => t.variant === 'destructive')
       return {
         ...state,
-        toasts: [action.toast, ...state.toasts].slice(0, TOAST_LIMIT),
+        toasts: [action.toast, ...errors].slice(0, TOAST_LIMIT),
       }
+    }
 
     case 'UPDATE_TOAST':
       return {
@@ -125,6 +142,8 @@ const listeners: Array<(state: State) => void> = []
 
 let memoryState: State = { toasts: [] }
 
+const dismissTimers = new Map<string, ReturnType<typeof setTimeout>>()
+
 function dispatch(action: Action) {
   memoryState = reducer(memoryState, action)
   listeners.forEach((listener) => {
@@ -134,27 +153,54 @@ function dispatch(action: Action) {
 
 type Toast = Omit<ToasterToast, 'id'>
 
-function toast({ ...props }: Toast) {
-  const id = genId()
+function toast({
+  id: explicitId,
+  duration = 4000,
+  ...props
+}: Toast & { id?: string }) {
+  const id = explicitId ?? genId()
 
-  const update = (props: ToasterToast) =>
+  const update = (next: ToasterToast) =>
     dispatch({
       type: 'UPDATE_TOAST',
-      toast: { ...props, id },
+      toast: { ...next, id },
     })
-  const dismiss = () => dispatch({ type: 'DISMISS_TOAST', toastId: id })
+  const dismiss = () => {
+    const pending = dismissTimers.get(id)
+    if (pending) {
+      clearTimeout(pending)
+      dismissTimers.delete(id)
+    }
+    dispatch({ type: 'DISMISS_TOAST', toastId: id })
+  }
 
-  dispatch({
-    type: 'ADD_TOAST',
-    toast: {
-      ...props,
-      id,
-      open: true,
-      onOpenChange: (open) => {
-        if (!open) dismiss()
-      },
+  clearRemoveTimer(id)
+
+  const nextToast = {
+    ...props,
+    id,
+    open: true,
+    duration: RADIX_HOLD_MS,
+    onOpenChange: (open: boolean) => {
+      if (!open) dismiss()
     },
+  }
+
+  const exists = memoryState.toasts.some((item) => item.id === id)
+  dispatch({
+    type: exists ? 'UPDATE_TOAST' : 'ADD_TOAST',
+    toast: nextToast,
   })
+
+  const pending = dismissTimers.get(id)
+  if (pending) clearTimeout(pending)
+  dismissTimers.set(
+    id,
+    setTimeout(() => {
+      dismissTimers.delete(id)
+      dispatch({ type: 'DISMISS_TOAST', toastId: id })
+    }, duration),
+  )
 
   return {
     id: id,

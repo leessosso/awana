@@ -4,7 +4,6 @@ import './styles/global.css'
 
 import { Navigation } from './components/layout/Navigation'
 import { ThemeProvider } from './contexts/ThemeContext'
-import { Toaster } from './components/ui'
 import AuthGuard from './components/auth/AuthGuard'
 import { useAuthStore } from './store/authStore'
 
@@ -37,7 +36,6 @@ function App() {
             </AuthGuard>
           )}
         </main>
-        <Toaster />
       </div>
     </ThemeProvider>
   )

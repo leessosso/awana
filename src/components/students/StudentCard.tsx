@@ -13,6 +13,7 @@ import { Checkbox } from '../ui/checkbox'
 import { useStudentStore } from '../../store/studentStore'
 import { teamColors } from '../../models/GameTimeScore'
 import { getTeacherTeamLabel } from '../../constants/teacherAssignment'
+import { errorText, notifyError, notifySuccess } from '../../lib/notify'
 
 interface StudentCardProps {
   student: Student
@@ -72,10 +73,9 @@ export function StudentCard({
         onUpdate()
       }
 
-      alert('임시 담당이 취소되었습니다.')
+      notifySuccess('임시 담당을 취소했습니다.')
     } catch (error) {
-      console.error('임시 담당 취소 실패:', error)
-      alert('임시 담당 취소에 실패했습니다.')
+      notifyError(errorText(error, '임시 담당을 취소하지 못했습니다.'))
     }
   }
 

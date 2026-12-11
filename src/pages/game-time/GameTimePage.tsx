@@ -19,7 +19,7 @@ import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui'
 import { Badge } from '../../components/ui'
 import { Alert, AlertDescription } from '../../components/ui'
-import { useToast } from '../../hooks/use-toast'
+import { errorText, notifyError, notifyQuiet, notifySuccess } from '../../lib/notify'
 
 const TEAMS = ['green', 'yellow', 'blue', 'red'] as const
 
@@ -33,7 +33,6 @@ const teamButtonClassNames = {
 
 export default function GameTimePage() {
   const { user } = useAuthStore()
-  const { toast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
 
   // 한국 시간 기준 오늘 날짜 계산
@@ -103,12 +102,21 @@ export default function GameTimePage() {
     }
     setGameScores((prevScores) => [...prevScores, newScoreEvent])
     setIsEditing(true)
+    const sign = score > 0 ? '+' : ''
+    notifyQuiet(`${teamColors[team].name} 팀 ${sign}${score}점`)
   }
 
   // 게임 점수 삭제
   const handleDeleteGameScore = (id: string) => {
+    const removed = gameScores.find((gs) => gs.id === id)
     setGameScores(gameScores.filter((gs) => gs.id !== id))
     setIsEditing(true)
+    if (removed) {
+      const sign = removed.score > 0 ? '+' : ''
+      notifyQuiet(
+        `${teamColors[removed.team].name} 팀 ${sign}${removed.score}점을 취소했습니다.`,
+      )
+    }
   }
 
   // 총점 계산
@@ -169,27 +177,14 @@ export default function GameTimePage() {
 
       if (currentSession) {
         await updateGameTimeSession(currentSession.id, sessionData)
-        toast({
-          title: '성공',
-          description: `${selectedProgram} 게임시간 점수가 수정되었습니다.`,
-        })
+        notifySuccess('게임 시간 점수를 수정했습니다.')
       } else {
         await createGameTimeSession(sessionData)
-        toast({
-          title: '성공',
-          description: `${selectedProgram} 게임시간 점수가 저장되었습니다.`,
-        })
+        notifySuccess('게임 시간 점수를 저장했습니다.')
       }
       setIsEditing(false)
     } catch (error) {
-      toast({
-        title: '오류',
-        description:
-          error instanceof Error
-            ? error.message
-            : '게임시간 점수 저장에 실패했습니다.',
-        variant: 'destructive',
-      })
+      notifyError(errorText(error, '게임 시간 점수를 저장하지 못했습니다.'))
     }
   }
 
@@ -206,19 +201,9 @@ export default function GameTimePage() {
     try {
       await deleteGameTimeSession(currentSession.id)
       setGameScores([])
-      toast({
-        title: '성공',
-        description: `${selectedProgram} 게임시간 기록이 삭제되었습니다.`,
-      })
+      notifySuccess('게임 시간 기록을 삭제했습니다.')
     } catch (error) {
-      toast({
-        title: '오류',
-        description:
-          error instanceof Error
-            ? error.message
-            : '게임시간 기록 삭제에 실패했습니다.',
-        variant: 'destructive',
-      })
+      notifyError(errorText(error, '게임 시간 기록을 삭제하지 못했습니다.'))
     }
   }
 
