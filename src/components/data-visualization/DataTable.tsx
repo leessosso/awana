@@ -84,7 +84,7 @@ export function DataTable<T extends TableData>({
       )}
 
       {/* Table */}
-      <div className="overflow-x-auto border border-border rounded-lg">
+      <div className="overflow-x-auto overflow-y-hidden border border-border rounded-lg">
         <table className="min-w-full divide-y divide-border">
           <thead className="bg-card">
             {table.getHeaderGroups().map((headerGroup) => (

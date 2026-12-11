@@ -53,7 +53,7 @@ export function TntSectionGrid({
 
   return (
     <div className="space-y-3">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto overflow-y-hidden">
         <div className="min-w-[640px] space-y-1">
           <div className="grid grid-cols-[3rem_repeat(7,minmax(0,1fr))] gap-1 text-center text-[11px] text-muted-foreground">
             <span>단계</span>

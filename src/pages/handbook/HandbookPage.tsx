@@ -391,7 +391,7 @@ export default function HandbookPage() {
             </p>
           </div>
         ) : (
-          <div className="flex flex-col gap-6 max-h-[calc(100vh-280px)] overflow-y-auto pr-1">
+          <div className="flex flex-col gap-6">
             {Array.from(studentsByTeacher.entries()).map(([teacherId, teacherStudents]) => {
               const teacher = teachers.find(t => t.uid === teacherId);
               const teacherName = teacherId === 'unassigned' ? '미배정' : teacher?.displayName || '알 수 없음';
