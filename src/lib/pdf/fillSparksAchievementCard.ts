@@ -11,7 +11,6 @@ import {
   drawEllipseAround,
   drawInCell,
   drawYmd,
-  formatSlashDate,
   markDateText,
   markText,
   parseMarkDate,
@@ -240,12 +239,14 @@ export async function fillSparksAchievementCard(
     box: sparksHeaderCells.studentPhone,
     size: 7,
   })
-  drawInCell({
+  drawYmd({
     page,
     font,
     pageHeight: SPARKS_PAGE_HEIGHT,
-    text: formatSlashDate(registered),
-    box: sparksHeaderCells.clubRegisteredDate,
+    date: registered,
+    year: sparksHeaderCells.clubYear,
+    month: sparksHeaderCells.clubMonth,
+    day: sparksHeaderCells.clubDay,
     size: 7,
   })
   drawInCell({

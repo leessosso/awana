@@ -31,10 +31,13 @@ const clubRow = row(128.2)
 
 export const sparksHeaderCells = {
   name: cell(136, nameRow.top, 100, nameRow.height),
-  birthDate: cell(368, nameRow.top, 72, nameRow.height),
-  birthYear: cell(348, nameRow.top, 36, nameRow.height),
-  birthMonth: cell(390, nameRow.top, 16, nameRow.height),
-  birthDay: cell(414, nameRow.top, 28, nameRow.height),
+  birthDate: cell(366, nameRow.top, 76, nameRow.height),
+  // 세로선 365.3 다음, 인쇄된 '/' 386.8 앞
+  birthYear: cell(366.5, nameRow.top, 19, nameRow.height),
+  // '/' 390.5–410.5 사이
+  birthMonth: cell(392, nameRow.top, 17, nameRow.height),
+  // 둘째 '/' 414.2 다음, 세로선 443.4 앞
+  birthDay: cell(416, nameRow.top, 26, nameRow.height),
   church: cell(496, nameRow.top, 66, nameRow.height),
   address: cell(136, addressRow.top, 300, addressRow.height),
   postalCode: cell(496, addressRow.top, 66, addressRow.height),
@@ -45,7 +48,13 @@ export const sparksHeaderCells = {
   homePhone: cell(136, phoneRow.top, 100, phoneRow.height),
   parentPhone: cell(300, phoneRow.top, 125, phoneRow.height),
   studentPhone: cell(454, phoneRow.top, 105, phoneRow.height),
-  clubRegisteredDate: cell(138, clubRow.top, 96, clubRow.height),
+  clubRegisteredDate: cell(136, clubRow.top, 100, clubRow.height),
+  // 세로선 132.5 다음, 첫째 '/' 163.9 앞
+  clubYear: cell(136, clubRow.top, 26, clubRow.height),
+  // '/' 170.4–192.6 사이
+  clubMonth: cell(172, clubRow.top, 19, clubRow.height),
+  // 둘째 '/' 196.3 다음, '인도자' 249.5 앞
+  clubDay: cell(199, clubRow.top, 36, clubRow.height),
   referrer: cell(300, clubRow.top, 100, clubRow.height),
   futureHope: cell(470, clubRow.top, 90, clubRow.height),
 }
@@ -74,9 +83,12 @@ export const sparksEntranceDateCell: LabeledCell = {
 }
 
 export const sparksEntranceDateParts = {
-  year: cell(448, entranceTops, 40, entranceHeight),
-  month: cell(500, entranceTops, 16, entranceHeight),
-  day: cell(528, entranceTops, 16, entranceHeight),
+  // '입단' 450.3 다음, '년' 491.2 앞
+  year: cell(458, entranceTops, 31, entranceHeight),
+  // '년' 499.6 다음, '월' 521.9 앞
+  month: cell(502, entranceTops, 18, entranceHeight),
+  // '월' 530.3 다음, '일' 552.5 앞
+  day: cell(533, entranceTops, 17, entranceHeight),
 }
 
 interface HandbookGrid {

@@ -15,7 +15,6 @@ import {
   drawEllipseAround,
   drawInCell,
   drawYmd,
-  formatSlashDate,
   markDateText,
   markText,
   parseMarkDate,
@@ -100,7 +99,16 @@ function drawHeader(
   text(student.homePhone || '', tntHeaderCells.homePhone)
   text(student.parentPhone || '', tntHeaderCells.parentPhone)
   text(student.studentPhone || '', tntHeaderCells.studentPhone)
-  text(formatSlashDate(registered), tntHeaderCells.clubRegisteredDate)
+  drawYmd({
+    page,
+    font,
+    pageHeight: TNT_PAGE_HEIGHT,
+    date: registered,
+    year: tntHeaderCells.clubYear,
+    month: tntHeaderCells.clubMonth,
+    day: tntHeaderCells.clubDay,
+    size: 7,
+  })
   text(student.referrer || '', tntHeaderCells.referrer)
   text(student.futureHope || '', tntHeaderCells.futureHope, 6)
 }
@@ -167,10 +175,10 @@ function drawBook(
         box: {
           x: block.yearX,
           top: block.yearTop,
-          bottom: block.yearTop + 12,
-          width: 18,
+          bottom: block.yearTop + 14,
+          width: 22,
         },
-        size: 9,
+        size: 8,
         align: 'center',
       })
 

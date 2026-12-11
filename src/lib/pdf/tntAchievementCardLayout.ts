@@ -13,10 +13,13 @@ const rowHeight = 18.7
 
 export const tntHeaderCells = {
   name: cell(128, nameRow, 98, rowHeight),
-  birthDate: cell(360, nameRow, 68, rowHeight),
-  birthYear: cell(328, nameRow, 44, rowHeight),
-  birthMonth: cell(378, nameRow, 16, rowHeight),
-  birthDay: cell(402, nameRow, 24, rowHeight),
+  birthDate: cell(355, nameRow, 72, rowHeight),
+  // 세로선 353 다음, 첫째 '/' 374.6 앞
+  birthYear: cell(355, nameRow, 18, rowHeight),
+  // '/' 378.0–397.9 사이
+  birthMonth: cell(379.5, nameRow, 17, rowHeight),
+  // 둘째 '/' 401.2 다음, 세로선 429.8 앞
+  birthDay: cell(403, nameRow, 25, rowHeight),
   church: cell(482, nameRow, 64, rowHeight),
   address: cell(128, addressRow, 290, rowHeight),
   postalCode: cell(482, addressRow, 64, rowHeight),
@@ -27,7 +30,13 @@ export const tntHeaderCells = {
   homePhone: cell(128, phoneRow, 98, rowHeight),
   parentPhone: cell(290, phoneRow, 90, rowHeight),
   studentPhone: cell(440, phoneRow, 105, rowHeight),
-  clubRegisteredDate: cell(132, clubRow, 90, rowHeight),
+  clubRegisteredDate: cell(128, clubRow, 100, rowHeight),
+  // 세로선 124 다음, 첫째 '/' 155.5 앞
+  clubYear: cell(128, clubRow, 26, rowHeight),
+  // '/' 158.8–183.8 사이
+  clubMonth: cell(160, clubRow, 22, rowHeight),
+  // 둘째 '/' 187.2 다음, '인도자' 238 앞
+  clubDay: cell(190, clubRow, 42, rowHeight),
   referrer: cell(290, clubRow, 90, rowHeight),
   futureHope: cell(458, clubRow, 88, rowHeight),
 }
@@ -117,16 +126,17 @@ const yearOneBlock: TntAttendanceBlock[] = [
     statusTop: 393.9,
     rowHeight: 15.6,
     columns: semesterOne,
-    yearX: 186,
-    yearTop: 348,
+    // '20' 182.2 다음, '년' 206.2 앞. 두 자리만 가운데
+    yearX: 184,
+    yearTop: 347.5,
   },
   {
     dateTop: 423,
     statusTop: 438.6,
     rowHeight: 15.6,
     columns: semesterTwo,
-    yearX: 186,
-    yearTop: 348,
+    yearX: 184,
+    yearTop: 347.5,
   },
 ]
 
@@ -155,9 +165,12 @@ export function tntAwardPositions(yearSlot: 1 | 2) {
   return {
     club: cell(40, boxTop, 41, 15),
     sunday: cell(261, boxTop, 52, 16),
-    year: cell(430, dateTop - 2, 34, 14),
-    month: cell(482, dateTop - 2, 20, 14),
-    day: cell(520, dateTop - 2, 18, 14),
+    // 밑줄 384–464, '년' 466.4 앞
+    year: cell(418, dateTop - 1, 44, 14),
+    // '년' 477.5 다음, '월' 504.8 앞
+    month: cell(480, dateTop - 1, 22, 14),
+    // '월' 515.8 다음, '일' 537.8 앞
+    day: cell(518, dateTop - 1, 18, 14),
   }
 }
 
