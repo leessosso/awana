@@ -17,6 +17,7 @@ import {
 } from '../../models/SparksHandbookProgress'
 import type { JewelSectionProgress, SparksHandbook } from '../../models/SparksHandbookProgress'
 import { generateJewelSections, sectionToString } from '../../constants/sparksHandbooks'
+import { errorText, notifyError, notifySuccess } from '../../lib/notify'
 import {
   SPARKS_RANK_TOTAL,
   SPARKS_WORKBOOK_STEPS,
@@ -80,18 +81,29 @@ export function SparksProgressBoard({
   const jewelsDone = countJewels(bookRecords, handbook)
   const legacyOpen = jewelsDone > 0 && ranksDone === 0
 
-  const run = async (key: string, action: () => Promise<void>) => {
+  const run = async (
+    key: string,
+    action: () => Promise<void>,
+    success: string,
+  ) => {
     if (pendingKey) return
     setPendingKey(key)
     try {
       await action()
+      notifySuccess(success)
+    } catch (error) {
+      notifyError(errorText(error, '진도를 저장하지 못했습니다.'))
     } finally {
       setPendingKey('')
     }
   }
 
   const completeToday = (key: string, draft: SparksProgressDraft) => {
-    void run(key, () => onComplete({ ...draft, completedDate: new Date() }))
+    void run(
+      key,
+      () => onComplete({ ...draft, completedDate: new Date() }),
+      '진도를 완료했습니다.',
+    )
   }
 
   const openEditor = (state: EditorState) => {
@@ -103,6 +115,7 @@ export function SparksProgressBoard({
     if (!editor || !editor.iso) return
     if (isFutureIso(editor.iso)) {
       setDateError('오늘 이후 날짜는 기록할 수 없습니다.')
+      notifyError('오늘 이후 날짜는 기록할 수 없습니다.')
       return
     }
     const date = isoToLocalDate(editor.iso)
@@ -110,12 +123,16 @@ export function SparksProgressBoard({
     try {
       if (editor.recordId) {
         await onChangeDate(editor.recordId, date)
+        notifySuccess('날짜를 수정했습니다.')
       } else if (editor.draft) {
         await onComplete({ ...editor.draft, completedDate: date })
+        notifySuccess('진도를 완료했습니다.')
       }
       setEditor(null)
     } catch (error) {
-      setDateError(error instanceof Error ? error.message : '날짜를 저장하지 못했습니다.')
+      const message = errorText(error, '날짜를 저장하지 못했습니다.')
+      setDateError(message)
+      notifyError(message)
     } finally {
       setPendingKey('')
     }
@@ -127,8 +144,11 @@ export function SparksProgressBoard({
     try {
       await onRemove(editor.recordId)
       setEditor(null)
+      notifySuccess('완료를 취소했습니다.')
     } catch (error) {
-      setDateError(error instanceof Error ? error.message : '완료를 취소하지 못했습니다.')
+      const message = errorText(error, '완료를 취소하지 못했습니다.')
+      setDateError(message)
+      notifyError(message)
     } finally {
       setPendingKey('')
     }

@@ -26,6 +26,7 @@ import { Alert, AlertDescription } from '../../components/ui'
 import { Avatar, AvatarFallback } from '../../components/ui'
 import { DataTable } from '../../components/data-visualization/DataTable'
 import { StudentFormDialog } from '../../components/forms'
+import { errorText, notifyError, notifyQuiet } from '../../lib/notify'
 import type { ColumnDef } from '@tanstack/react-table'
 
 type StudentWithAttendance = {
@@ -128,8 +129,10 @@ export default function AttendancePage() {
       }
 
       await fetchAttendances(selectedDate)
+      const label = status === AttendanceStatus.PRESENT ? '출석' : '결석'
+      notifyQuiet(`${student.name} ${label}을 저장했습니다.`)
     } catch (error) {
-      console.error('출결 변경 실패:', error)
+      notifyError(errorText(error, '출석을 저장하지 못했습니다.'))
     }
   }
 

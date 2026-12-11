@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Ca
 import { Club } from '../../constants/clubs'
 import { calculateTotalScores, teamColors, type GameTimeProgram } from '../../models/GameTimeScore'
 import { useGameTimeStore } from '../../store/gameTimeStore'
+import { notifyError } from '../../lib/notify'
 import { useTeamActivityScoreStore } from '../../store/teamActivityScoreStore'
 
 type TeamKey = 'green' | 'yellow' | 'blue' | 'red'
@@ -234,8 +235,8 @@ export default function GameTimeRevealPage ({
         return
       }
       await document.exitFullscreen()
-    } catch (_error) {
-      // 전체화면 거부 시에도 앱 흐름은 유지
+    } catch {
+      notifyError('전체화면으로 전환하지 못했습니다.')
     }
   }
 

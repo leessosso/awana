@@ -9,6 +9,7 @@ import { useAttendanceStore } from '../../store/attendanceStore'
 import { useSparksHandbookStore } from '../../store/sparksHandbookStore'
 import * as userService from '../../services/userService'
 import { downloadPdf, pdfBytesToBlob } from '../../lib/pdf/pdfDrawing'
+import { errorText, notifyError, notifySuccess } from '../../lib/notify'
 import {
   createSparksAchievementCardFilename,
   generateSparksAchievementCardPdf,
@@ -255,11 +256,9 @@ export function FilledAchievementCard({
         } catch (buildError) {
           if (current !== requestId.current) return
           setPhase('error')
-          setError(
-            buildError instanceof Error
-              ? buildError.message
-              : '성취기록카드를 만들지 못했습니다.',
-          )
+          const message = errorText(buildError, '성취기록카드를 만들지 못했습니다.')
+          setError(message)
+          notifyError(message)
         }
       })()
     }, delay)
@@ -303,7 +302,11 @@ export function FilledAchievementCard({
         </Button>
         <Button
           type="button"
-          onClick={() => file && downloadPdf(file.bytes, file.filename)}
+          onClick={() => {
+            if (!file) return
+            downloadPdf(file.bytes, file.filename)
+            notifySuccess('PDF를 내려받았습니다.')
+          }}
           disabled={!file}
         >
           <Download className="mr-2 h-4 w-4" />

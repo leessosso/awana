@@ -39,6 +39,7 @@ import {
 } from '../constants/teacherAssignment'
 import { canManageUsers } from '../utils/permissions'
 import { normalizeLoginInput } from '../utils/loginIdentity'
+import { errorText, notifyError, notifySuccess } from '../lib/notify'
 
 const INITIAL_TEACHER_PASSWORD = '123456'
 const DEFAULT_TEACHER_PROGRAM: TeacherProgram = 'Sparks'
@@ -123,11 +124,9 @@ export default function SettingsPage() {
         ),
       )
     } catch (loadError) {
-      setError(
-        loadError instanceof Error
-          ? loadError.message
-          : '선생님 목록을 불러오지 못했습니다.',
-      )
+      const message = errorText(loadError, '선생님 목록을 불러오지 못했습니다.')
+      setError(message)
+      notifyError(message)
     } finally {
       setIsLoadingTeachers(false)
     }
@@ -144,14 +143,16 @@ export default function SettingsPage() {
 
     if (!canRenderTeacherSettings) {
       setError('관리자 권한이 필요합니다.')
+      notifyError('관리자 권한이 필요합니다.')
       return
     }
 
     const normalizedName = displayName.trim().normalize('NFC')
     if (!/^[a-z0-9가-힣ㄱ-ㅎㅏ-ㅣ._-]{2,30}$/i.test(normalizedName)) {
-      setError(
-        '이름(로그인 아이디)은 한글/영문/숫자/._- 조합으로 2~30자여야 합니다.',
-      )
+      const message =
+        '이름(로그인 아이디)은 한글/영문/숫자/._- 조합으로 2~30자여야 합니다.'
+      setError(message)
+      notifyError(message)
       return
     }
 
@@ -187,13 +188,12 @@ export default function SettingsPage() {
       setSuccessMessage(
         `${createdTeacher.displayName} 선생님 계정을 생성했습니다. 로그인 아이디는 ${createdTeacher.loginId}이고, 초기 비밀번호는 ${INITIAL_TEACHER_PASSWORD} 입니다.`,
       )
+      notifySuccess('선생님 계정을 생성했습니다.')
       await loadTeachers()
     } catch (createError) {
-      setError(
-        createError instanceof Error
-          ? createError.message
-          : '선생님 계정 생성에 실패했습니다.',
-      )
+      const message = errorText(createError, '선생님 계정을 생성하지 못했습니다.')
+      setError(message)
+      notifyError(message)
     } finally {
       setIsCreating(false)
     }
@@ -203,6 +203,7 @@ export default function SettingsPage() {
     const assignment = editingAssignments[teacher.uid]
     if (!assignment) {
       setError('수정할 선생님 정보를 찾을 수 없습니다.')
+      notifyError('수정할 선생님 정보를 찾을 수 없습니다.')
       return
     }
 
@@ -214,13 +215,12 @@ export default function SettingsPage() {
       setSuccessMessage(
         `${teacher.displayName} 선생님의 소속 정보를 저장했습니다.`,
       )
+      notifySuccess('선생님 소속을 저장했습니다.')
       await loadTeachers()
     } catch (updateError) {
-      setError(
-        updateError instanceof Error
-          ? updateError.message
-          : '선생님 정보 저장에 실패했습니다.',
-      )
+      const message = errorText(updateError, '선생님 정보를 저장하지 못했습니다.')
+      setError(message)
+      notifyError(message)
     } finally {
       setIsSavingTeacherId(null)
     }
@@ -233,16 +233,19 @@ export default function SettingsPage() {
 
     if (!currentPassword || !newPassword || !confirmNewPassword) {
       setPasswordError('모든 비밀번호 항목을 입력해주세요.')
+      notifyError('모든 비밀번호 항목을 입력해주세요.')
       return
     }
 
     if (newPassword !== confirmNewPassword) {
       setPasswordError('새 비밀번호와 확인 비밀번호가 일치하지 않습니다.')
+      notifyError('새 비밀번호와 확인 비밀번호가 일치하지 않습니다.')
       return
     }
 
     if (newPassword.length < 6) {
       setPasswordError('새 비밀번호는 6자 이상이어야 합니다.')
+      notifyError('새 비밀번호는 6자 이상이어야 합니다.')
       return
     }
 
@@ -253,12 +256,11 @@ export default function SettingsPage() {
       setNewPassword('')
       setConfirmNewPassword('')
       setPasswordSuccessMessage('비밀번호가 변경되었습니다.')
+      notifySuccess('비밀번호를 변경했습니다.')
     } catch (passwordUpdateError) {
-      setPasswordError(
-        passwordUpdateError instanceof Error
-          ? passwordUpdateError.message
-          : '비밀번호 변경에 실패했습니다.',
-      )
+      const message = errorText(passwordUpdateError, '비밀번호를 변경하지 못했습니다.')
+      setPasswordError(message)
+      notifyError(message)
     } finally {
       setIsChangingPassword(false)
     }

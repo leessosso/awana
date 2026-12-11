@@ -3,6 +3,7 @@ import { Input } from '../ui/Input'
 import { Button } from '../ui/Button'
 import { Alert, AlertDescription } from '../ui/Alert'
 import { useTrackFormSubmit, useTrackClarityFormSubmit } from '../../analytics'
+import { notifyError, notifySuccess } from '../../lib/notify'
 
 interface ContactFormData {
   name: string
@@ -50,6 +51,7 @@ export function ContactForm({ onSubmit, className = '' }: ContactFormProps) {
           type: 'success',
           message: '문의가 성공적으로 전송되었습니다. 곧 연락드리겠습니다.',
         })
+        notifySuccess('문의를 전송했습니다.')
         setFormData({ name: '', email: '', company: '', message: '' })
         // Google Analytics: 폼 제출 성공 추적
         trackFormSubmit(true)
@@ -61,6 +63,7 @@ export function ContactForm({ onSubmit, className = '' }: ContactFormProps) {
         type: 'error',
         message: '문의 전송 중 오류가 발생했습니다. 다시 시도해주세요.',
       })
+      notifyError('문의를 전송하지 못했습니다.')
       // Google Analytics: 폼 제출 실패 추적
       trackFormSubmit(false)
       // Microsoft Clarity: 폼 제출 실패 추적

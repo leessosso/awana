@@ -25,6 +25,7 @@ import * as attendanceService from '../../services/attendanceService'
 import * as sparksHandbookService from '../../services/sparksHandbookService'
 import * as userService from '../../services/userService'
 import { downloadPdf } from '../../lib/pdf/pdfDrawing'
+import { errorText, notifyError, notifyQuiet, notifySuccess } from '../../lib/notify'
 import {
   createSparksAchievementCardFilename,
   generateSparksAchievementCardPdf,
@@ -204,17 +205,26 @@ export function AchievementCardDialog({
         })
         downloadPdf(bytes, createTntAchievementCardFilename(saved.name))
       }
+      notifySuccess('카드 항목을 저장하고 PDF를 내려받았습니다.')
     } catch (downloadError) {
-      setError(downloadError instanceof Error ? downloadError.message : 'PDF 생성에 실패했습니다.')
+      const message = errorText(downloadError, 'PDF 생성에 실패했습니다.')
+      setError(message)
+      notifyError(message)
     } finally {
       setSaving(false)
     }
   }
 
   const setMark = (key: string, value: string | null) => {
-    void setAchievementMark(liveStudent.id, key, value).catch((markError: unknown) => {
-      setError(markError instanceof Error ? markError.message : '칸을 저장하지 못했습니다.')
-    })
+    void setAchievementMark(liveStudent.id, key, value)
+      .then(() => {
+        notifyQuiet('카드 항목을 저장했습니다.')
+      })
+      .catch((markError: unknown) => {
+        const message = errorText(markError, '칸을 저장하지 못했습니다.')
+        setError(message)
+        notifyError(message)
+      })
   }
 
   return (

@@ -34,6 +34,7 @@ import { sparksStepToWrite } from '../../lib/sparks/sparksProgressPlan';
 import { useAttendanceStore } from '../../store/attendanceStore';
 import { AttendanceStatus, type Attendance } from '../../models/Attendance';
 import type { Student } from '../../models/Student';
+import { errorText, notifyError, notifySuccess } from '../../lib/notify';
 
 type HandbookTableRow = {
   id: string
@@ -157,7 +158,7 @@ export default function HandbookPage() {
       const nextSection = await fetchNextSectionToComplete(student.id);
 
       if (!nextSection) {
-        console.log('완료할 다음 섹션이 없습니다.');
+        notifyError('완료할 다음 칸이 없습니다.');
         return;
       }
 
@@ -165,11 +166,11 @@ export default function HandbookPage() {
         sparksStepToWrite(student.id, nextSection, new Date()),
       );
 
-      // 진도 요약 및 상세 진도 새로고침
       await fetchStudentSummary(student.id);
       await fetchStudentProgress(student.id);
+      notifySuccess('진도를 완료했습니다.');
     } catch (error) {
-      console.error('빠른 완료 실패:', error);
+      notifyError(errorText(error, '진도를 완료하지 못했습니다.'));
     }
   };
 
@@ -226,8 +227,9 @@ export default function HandbookPage() {
 
       await fetchAttendances(selectedDate);
       setAttendanceDialogOpen(false);
+      notifySuccess('출석을 저장했습니다.');
     } catch (error) {
-      console.error('출결 저장 실패:', error);
+      notifyError(errorText(error, '출석을 저장하지 못했습니다.'));
     }
   };
 

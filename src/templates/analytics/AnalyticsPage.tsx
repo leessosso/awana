@@ -9,6 +9,7 @@ import {
 } from '../../components/data-visualization'
 import { createColumnHelper } from '@tanstack/react-table'
 import { useAnalytics, usePageTracking, useClarity } from '../../analytics'
+import { notifySuccess } from '../../lib/notify'
 
 // 방문자 분석 데이터 인터페이스
 interface VisitorData {
@@ -288,7 +289,7 @@ export default function AnalyticsPage() {
   const handleExportData = () => {
     trackButtonClick('export_analytics_data', '/analytics')
     // 데이터 export 로직
-    alert('데이터가 성공적으로 내보내졌습니다!')
+    notifySuccess('데이터를 보냈습니다.')
   }
 
   const handleRefreshData = () => {

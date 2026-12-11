@@ -1,5 +1,6 @@
 'use client'
 
+import { createPortal } from 'react-dom'
 import { useToast } from '../../hooks/use-toast'
 import {
   Toast,
@@ -13,7 +14,7 @@ import {
 export function Toaster() {
   const { toasts } = useToast()
 
-  return (
+  const content = (
     <ToastProvider>
       {toasts.map(function ({ id, title, description, action, ...props }) {
         return (
@@ -32,4 +33,7 @@ export function Toaster() {
       <ToastViewport />
     </ToastProvider>
   )
+
+  if (typeof document === 'undefined') return content
+  return createPortal(content, document.body)
 }
