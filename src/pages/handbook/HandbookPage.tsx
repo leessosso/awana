@@ -21,19 +21,32 @@ import {
   SelectValue,
 } from '../../components/ui/select';
 import { DataTable } from '../../components/data-visualization/DataTable';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { ColumnDef, Row } from '@tanstack/react-table';
 import { useAuthStore } from '../../store/authStore';
 import { Club, CLUB_OPTIONS } from '../../constants';
+import { countTntSectionMarks } from '../../lib/pdf/achievementMarks';
 import type { User } from '../../models/User';
 import { useSparksHandbookStore } from '../../store/sparksHandbookStore';
 import { SPARKS_HANDBOOKS } from '../../constants/sparksHandbooks';
 import { SparksHandbook } from '../../models/SparksHandbookProgress';
+import type { StudentHandbookSummary } from '../../models/SparksHandbookProgress';
+import { sparksStepToWrite } from '../../lib/sparks/sparksProgressPlan';
 import { useAttendanceStore } from '../../store/attendanceStore';
-import { AttendanceStatus } from '../../models/Attendance';
+import { AttendanceStatus, type Attendance } from '../../models/Attendance';
 import type { Student } from '../../models/Student';
 
+type HandbookTableRow = {
+  id: string
+  name: string
+  teacher: string
+  quickComplete: Student
+  todayCompleted: number
+  currentProgress: string
+  lastCompleted: string
+}
+
 export default function HandbookPage() {
-  const { students, teachers, attendances } = useLoaderData() as { students: Student[], teachers: User[], attendances: any[] };
+  const { students, teachers, attendances } = useLoaderData() as { students: Student[], teachers: User[], attendances: Attendance[] };
   const navigate = useNavigate();
   const { user } = useAuthStore();
     const {
@@ -42,7 +55,7 @@ export default function HandbookPage() {
     fetchStudentSummary,
     fetchStudentProgress,
     getNextSectionToComplete: fetchNextSectionToComplete,
-    createJewelSectionProgress,
+    createSparksProgress,
     isLoading: sparksLoading,
     error,
   } = useSparksHandbookStore();
@@ -118,29 +131,18 @@ export default function HandbookPage() {
     return hb?.label || handbook;
   };
 
-  const getProgressText = (summary: any): string => {
-    // SPARKS 클럽이 아니면 아직 핸드북 시스템이 준비되지 않음
+  const getProgressText = (summary?: StudentHandbookSummary, student?: Student): string => {
+    if (selectedClub === Club.TNT) {
+      const count = countTntSectionMarks(student?.achievementMarks)
+      return count > 0 ? `통과 ${count}칸` : '기록 없음'
+    }
     if (selectedClub !== Club.SPARKS) {
       return '준비 중';
     }
 
     if (!summary) return '진도 없음';
-    if (!summary.currentHandbook) return '-';
-
-    // 마지막 완료된 섹션이 있으면 그 섹션을 표시
-    if (summary.lastCompletedSection) {
-      const { major, minor } = summary.lastCompletedSection;
-      // 마지막 완료된 섹션의 보석 타입을 찾아서 표시
-      const lastCompletedProgress = studentProgresses.get(summary.studentId)?.find(
-        p => p.section.major === major && p.section.minor === minor
-      );
-      const lastJewelType = lastCompletedProgress?.jewelType === 'red' ? '빨강' : '초록';
-      return `${getHandbookLabel(summary.currentHandbook)} - ${lastJewelType}(${major}:${minor})`;
-    }
-
-    // 마지막 완료 섹션이 없으면 첫 번째 섹션부터 시작
-    const jewelType = summary.currentJewelType === 'red' ? '빨강' : '초록';
-    return `${getHandbookLabel(summary.currentHandbook)} - ${jewelType}(1:1)`;
+    if (!summary.nextStep) return '세 권 완료';
+    return `${getHandbookLabel(summary.nextStep.handbook)} · ${summary.nextStep.label}`;
   };
 
 
@@ -159,14 +161,9 @@ export default function HandbookPage() {
         return;
       }
 
-      // 바로 완료 처리
-      await createJewelSectionProgress({
-        studentId: student.id,
-        handbook: nextSection.handbook as any,
-        jewelType: nextSection.jewelType as any,
-        section: nextSection.section,
-        completedDate: new Date(),
-      });
+      await createSparksProgress(
+        sparksStepToWrite(student.id, nextSection, new Date()),
+      );
 
       // 진도 요약 및 상세 진도 새로고침
       await fetchStudentSummary(student.id);
@@ -273,7 +270,7 @@ export default function HandbookPage() {
       teacher: teacherName,
       quickComplete: student,
       todayCompleted: getTodayCompletedCount(student.id),
-      currentProgress: getProgressText(summary),
+      currentProgress: getProgressText(summary, student),
       lastCompleted: summary?.lastCompletedDate?.toLocaleDateString('ko-KR') || '-',
     };
   });
@@ -290,7 +287,7 @@ export default function HandbookPage() {
     ...(selectedClub === Club.SPARKS ? [{
       accessorKey: 'quickComplete',
       header: '빠른 완료',
-      cell: ({ row }: { row: any }) => (
+      cell: ({ row }: { row: Row<HandbookTableRow> }) => (
         <Button
           size="sm"
           variant="outline"
@@ -308,7 +305,7 @@ export default function HandbookPage() {
     ...(selectedClub === Club.SPARKS ? [{
       accessorKey: 'todayCompleted',
       header: '오늘 완료',
-      cell: ({ row }: { row: any }) => (
+      cell: ({ row }: { row: Row<HandbookTableRow> }) => (
         <div className="text-sm text-muted-foreground">
           {row.original.todayCompleted}개
         </div>
@@ -326,7 +323,7 @@ export default function HandbookPage() {
     ...(selectedClub === Club.SPARKS ? [{
       accessorKey: 'lastCompleted',
       header: '마지막 완료',
-      cell: ({ row }: { row: any }) => (
+      cell: ({ row }: { row: Row<HandbookTableRow> }) => (
         <div className="text-sm text-muted-foreground">
           {row.original.lastCompleted}
         </div>
@@ -440,7 +437,7 @@ export default function HandbookPage() {
                             <div className="space-y-1">
                               <div className="flex justify-between items-center">
                                 <p className="text-sm text-muted-foreground">
-                                  {getProgressText(summary)}
+                                  {getProgressText(summary, student)}
                                 </p>
                                 <p className="text-sm font-medium text-primary">
                                   오늘: {getTodayCompletedCount(student.id)}개

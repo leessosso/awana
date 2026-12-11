@@ -1,6 +1,9 @@
 import { Club } from '../constants'
 import type { TeacherTeam } from './User'
 
+export type ParentRelation = 'father' | 'mother' | 'other'
+export type SparksAgeBand = 'age7' | 'grade1' | 'grade2'
+
 export interface Student {
   id: string
   name: string
@@ -23,6 +26,19 @@ export interface Student {
   address?: string // 주소
   visitNote?: string // 심방 내용
   specialNote?: string // 특이사항
+
+  // 성취기록카드. 없는 필드는 인쇄할 때 기본값이나 빈칸으로 둔다.
+  churchName?: string
+  postalCode?: string
+  parentRelation?: ParentRelation
+  email?: string
+  homePhone?: string
+  studentPhone?: string
+  referrer?: string
+  futureHope?: string
+  clubRegisteredDate?: Date
+  sparksAgeBand?: SparksAgeBand
+  achievementMarks?: Record<string, string>
 }
 
 export interface StudentFormData {
@@ -43,4 +59,16 @@ export interface StudentFormData {
   address?: string
   visitNote?: string
   specialNote?: string
+
+  churchName?: string
+  postalCode?: string
+  parentRelation?: ParentRelation
+  email?: string
+  homePhone?: string
+  studentPhone?: string
+  referrer?: string
+  futureHope?: string
+  clubRegisteredDate?: Date
+  sparksAgeBand?: SparksAgeBand
+  achievementMarks?: Record<string, string>
 }

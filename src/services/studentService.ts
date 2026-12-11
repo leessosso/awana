@@ -12,8 +12,97 @@ import {
   deleteField,
 } from 'firebase/firestore'
 import { db, isFirebaseConfigured } from '../config/firebase'
-import type { Student, StudentFormData } from '../models/Student'
+import type {
+  ParentRelation,
+  SparksAgeBand,
+  Student,
+  StudentFormData,
+} from '../models/Student'
 import type { TeacherTeam } from '../models/User'
+
+function parseRelation(value: unknown): ParentRelation | undefined {
+  if (value === 'father' || value === 'mother' || value === 'other') return value
+  return undefined
+}
+
+function parseAgeBand(value: unknown): SparksAgeBand | undefined {
+  if (value === 'age7' || value === 'grade1' || value === 'grade2') return value
+  return undefined
+}
+
+function parseDate(value: unknown): Date | undefined {
+  if (!value) return undefined
+  if (value instanceof Timestamp) return value.toDate()
+  const date = new Date(value as string)
+  return Number.isNaN(date.getTime()) ? undefined : date
+}
+
+function parseMarks(value: unknown): Record<string, string> | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const marks: Record<string, string> = {}
+  Object.entries(value as Record<string, unknown>).forEach(([key, entry]) => {
+    if (typeof entry === 'string' && entry.trim()) marks[key] = entry
+  })
+  return marks
+}
+
+function writeCardProfile(
+  target: Record<string, unknown>,
+  studentData: Partial<StudentFormData>,
+  asUpdate = false,
+) {
+  const textFields = [
+    'churchName',
+    'postalCode',
+    'email',
+    'homePhone',
+    'studentPhone',
+    'referrer',
+    'futureHope',
+  ] as const
+
+  textFields.forEach((field) => {
+    if (studentData[field] === undefined) return
+    const value = studentData[field]?.trim()
+    if (value) target[field] = value
+    else if (asUpdate) target[field] = deleteField()
+  })
+
+  if (studentData.parentRelation) {
+    target.parentRelation = studentData.parentRelation
+  } else if (asUpdate && studentData.parentRelation !== undefined) {
+    target.parentRelation = deleteField()
+  }
+  if (studentData.sparksAgeBand) {
+    target.sparksAgeBand = studentData.sparksAgeBand
+  } else if (asUpdate && studentData.sparksAgeBand !== undefined) {
+    target.sparksAgeBand = deleteField()
+  }
+  if (studentData.clubRegisteredDate) {
+    target.clubRegisteredDate = Timestamp.fromDate(studentData.clubRegisteredDate)
+  } else if (asUpdate && studentData.clubRegisteredDate !== undefined) {
+    target.clubRegisteredDate = deleteField()
+  }
+  if (studentData.achievementMarks !== undefined) {
+    target.achievementMarks = studentData.achievementMarks
+  }
+}
+
+function readCardProfile(data: Record<string, unknown>) {
+  return {
+    churchName: typeof data.churchName === 'string' ? data.churchName : undefined,
+    postalCode: typeof data.postalCode === 'string' ? data.postalCode : undefined,
+    parentRelation: parseRelation(data.parentRelation),
+    email: typeof data.email === 'string' ? data.email : undefined,
+    homePhone: typeof data.homePhone === 'string' ? data.homePhone : undefined,
+    studentPhone: typeof data.studentPhone === 'string' ? data.studentPhone : undefined,
+    referrer: typeof data.referrer === 'string' ? data.referrer : undefined,
+    futureHope: typeof data.futureHope === 'string' ? data.futureHope : undefined,
+    clubRegisteredDate: parseDate(data.clubRegisteredDate),
+    sparksAgeBand: parseAgeBand(data.sparksAgeBand),
+    achievementMarks: parseMarks(data.achievementMarks),
+  }
+}
 
 function parseTeam(value: unknown): TeacherTeam | undefined {
   if (
@@ -106,6 +195,7 @@ export async function processStudentData(docId: string, data: any): Promise<Stud
       address: data.address || undefined,
       visitNote: data.visitNote || undefined,
       specialNote: data.specialNote || undefined,
+      ...readCardProfile(data),
     } as Student
   }
 
@@ -166,6 +256,7 @@ export async function createStudent(
       if (studentData.specialNote) {
         docData.specialNote = studentData.specialNote
       }
+      writeCardProfile(docData, studentData)
 
       const docRef = await addDoc(collection(db, 'students'), docData)
 
@@ -188,6 +279,17 @@ export async function createStudent(
         address: studentData.address,
         visitNote: studentData.visitNote,
         specialNote: studentData.specialNote,
+        churchName: studentData.churchName,
+        postalCode: studentData.postalCode,
+        parentRelation: studentData.parentRelation,
+        email: studentData.email,
+        homePhone: studentData.homePhone,
+        studentPhone: studentData.studentPhone,
+        referrer: studentData.referrer,
+        futureHope: studentData.futureHope,
+        clubRegisteredDate: studentData.clubRegisteredDate,
+        sparksAgeBand: studentData.sparksAgeBand,
+        achievementMarks: studentData.achievementMarks,
       }
 
       return student
@@ -263,6 +365,7 @@ export async function updateStudent(
       if (studentData.specialNote !== undefined) {
         updateData.specialNote = studentData.specialNote || deleteField()
       }
+      writeCardProfile(updateData, studentData, true)
 
       await updateDoc(doc(db, 'students', studentId), updateData)
     } catch (error) {
@@ -286,6 +389,22 @@ export async function deleteStudent(studentId: string): Promise<void> {
     }
   }
 
+export async function setAchievementMark(
+  studentId: string,
+  key: string,
+  value: string | null,
+): Promise<void> {
+  if (!isFirebaseConfigured() || !db) {
+    throw new Error('Firebase가 설정되지 않았습니다.')
+  }
+  if (!/^[a-z0-9_]+$/.test(key)) {
+    throw new Error('기록 칸 이름이 올바르지 않습니다.')
+  }
+  await updateDoc(doc(db, 'students', studentId), {
+    [`achievementMarks.${key}`]: value ? value : deleteField(),
+  })
+}
+
 export async function getStudent(studentId: string): Promise<Student | null> {
     if (!isFirebaseConfigured() || !db) {
       return null
@@ -297,38 +416,7 @@ export async function getStudent(studentId: string): Promise<Student | null> {
         return null
       }
 
-      const data = docSnap.data()
-      return {
-        id: docSnap.id,
-        name: data.name,
-        photoURL: data.photoURL || undefined,
-        club: data.club,
-        grade: data.grade,
-        gender: data.gender,
-        birthDate: data.birthDate
-          ? data.birthDate instanceof Timestamp
-            ? data.birthDate.toDate()
-            : new Date(data.birthDate)
-          : undefined,
-        createdAt:
-          data.createdAt instanceof Timestamp
-            ? data.createdAt.toDate()
-            : new Date(data.createdAt),
-        createdBy: data.createdBy,
-        assignedTeacherId: data.assignedTeacherId || undefined,
-        team: parseTeam(data.team),
-        tempAssignedTeacherId: data.tempAssignedTeacherId || undefined,
-        tempAssignedUntil: data.tempAssignedUntil
-          ? data.tempAssignedUntil instanceof Timestamp
-            ? data.tempAssignedUntil.toDate()
-            : new Date(data.tempAssignedUntil)
-          : undefined,
-        parentName: data.parentName || undefined,
-        parentPhone: data.parentPhone || undefined,
-        address: data.address || undefined,
-        visitNote: data.visitNote || undefined,
-        specialNote: data.specialNote || undefined,
-      } as Student
+      return processStudentData(docSnap.id, docSnap.data())
     } catch (error) {
       console.error('학생 정보 가져오기 실패:', error)
       throw error

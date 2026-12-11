@@ -1,5 +1,10 @@
 import { useState, useEffect, useMemo } from 'react'
-import type { StudentFormData, Student } from '../../models/Student'
+import type {
+  ParentRelation,
+  SparksAgeBand,
+  StudentFormData,
+  Student,
+} from '../../models/Student'
 import type { User } from '../../models/User'
 import { Club, CLUB_OPTIONS } from '../../constants/clubs'
 import { TEACHER_TEAM_OPTIONS } from '../../constants/teacherAssignment'
@@ -61,6 +66,13 @@ export function StudentFormDialog({
     address: '',
     visitNote: '',
     specialNote: '',
+    churchName: '',
+    postalCode: '',
+    email: '',
+    homePhone: '',
+    studentPhone: '',
+    referrer: '',
+    futureHope: '',
   })
 
   // 선생님 목록 가져오기
@@ -117,6 +129,16 @@ export function StudentFormDialog({
           address: student.address || '',
           visitNote: student.visitNote || '',
           specialNote: student.specialNote || '',
+          churchName: student.churchName || '',
+          postalCode: student.postalCode || '',
+          parentRelation: student.parentRelation,
+          email: student.email || '',
+          homePhone: student.homePhone || '',
+          studentPhone: student.studentPhone || '',
+          referrer: student.referrer || '',
+          futureHope: student.futureHope || '',
+          clubRegisteredDate: student.clubRegisteredDate,
+          sparksAgeBand: student.sparksAgeBand,
         })
       } else {
         // 추가 모드: 빈 폼으로 초기화
@@ -133,6 +155,13 @@ export function StudentFormDialog({
           address: '',
           visitNote: '',
           specialNote: '',
+          churchName: '',
+          postalCode: '',
+          email: '',
+          homePhone: '',
+          studentPhone: '',
+          referrer: '',
+          futureHope: '',
         })
       }
     }
@@ -154,6 +183,13 @@ export function StudentFormDialog({
         address: '',
         visitNote: '',
         specialNote: '',
+        churchName: '',
+        postalCode: '',
+        email: '',
+        homePhone: '',
+        studentPhone: '',
+        referrer: '',
+        futureHope: '',
       })
     }
     onOpenChange(open)
@@ -397,6 +433,121 @@ export function StudentFormDialog({
               placeholder="주소를 입력하세요"
             />
           </div>
+
+          <details className="rounded-md border px-3 py-2">
+            <summary className="cursor-pointer text-sm font-medium">
+              성취기록카드에 인쇄할 정보
+            </summary>
+            <div className="mt-3 space-y-3">
+              <Input
+                value={studentForm.churchName || ''}
+                placeholder="출석교회 (비우면 등촌교회)"
+                onChange={(e) =>
+                  setStudentForm({ ...studentForm, churchName: e.target.value })
+                }
+              />
+              <Input
+                value={studentForm.postalCode || ''}
+                placeholder="우편번호"
+                onChange={(e) =>
+                  setStudentForm({ ...studentForm, postalCode: e.target.value })
+                }
+              />
+              <Select
+                value={studentForm.parentRelation || 'other'}
+                onValueChange={(value) =>
+                  setStudentForm({
+                    ...studentForm,
+                    parentRelation: value as ParentRelation,
+                  })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="보호자 관계" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="father">부</SelectItem>
+                  <SelectItem value="mother">모</SelectItem>
+                  <SelectItem value="other">기타</SelectItem>
+                </SelectContent>
+              </Select>
+              <Input
+                value={studentForm.homePhone || ''}
+                placeholder="집 전화번호"
+                onChange={(e) =>
+                  setStudentForm({ ...studentForm, homePhone: e.target.value })
+                }
+              />
+              <Input
+                value={studentForm.studentPhone || ''}
+                placeholder="학생 휴대폰"
+                onChange={(e) =>
+                  setStudentForm({ ...studentForm, studentPhone: e.target.value })
+                }
+              />
+              <Input
+                value={studentForm.email || ''}
+                placeholder="이메일"
+                onChange={(e) =>
+                  setStudentForm({ ...studentForm, email: e.target.value })
+                }
+              />
+              <Input
+                value={studentForm.referrer || ''}
+                placeholder="인도자"
+                onChange={(e) =>
+                  setStudentForm({ ...studentForm, referrer: e.target.value })
+                }
+              />
+              <Input
+                value={studentForm.futureHope || ''}
+                placeholder="장래 희망"
+                onChange={(e) =>
+                  setStudentForm({ ...studentForm, futureHope: e.target.value })
+                }
+              />
+              <Input
+                type="date"
+                value={
+                  studentForm.clubRegisteredDate
+                    ? new Date(studentForm.clubRegisteredDate)
+                        .toISOString()
+                        .split('T')[0]
+                    : ''
+                }
+                onChange={(e) =>
+                  setStudentForm({
+                    ...studentForm,
+                    clubRegisteredDate: e.target.value
+                      ? new Date(e.target.value)
+                      : undefined,
+                  })
+                }
+              />
+              {studentForm.club === Club.SPARKS && (
+                <Select
+                  value={studentForm.sparksAgeBand || 'none'}
+                  onValueChange={(value) =>
+                    setStudentForm({
+                      ...studentForm,
+                      sparksAgeBand:
+                        value === 'none' ? undefined : (value as SparksAgeBand),
+                    })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="출석 칸" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">출석 칸 미정</SelectItem>
+                    <SelectItem value="age7">7세 칸</SelectItem>
+                    <SelectItem value="grade1">1학년 칸</SelectItem>
+                    <SelectItem value="grade2">2학년 칸</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          </details>
 
           <div>
             <label className="text-sm font-medium mb-2 block">심방 내용</label>

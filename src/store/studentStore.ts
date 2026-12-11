@@ -14,6 +14,11 @@ interface StudentState {
     studentId: string,
     studentData: Partial<StudentFormData>,
   ) => Promise<void>
+  setAchievementMark: (
+    studentId: string,
+    key: string,
+    value: string | null,
+  ) => Promise<void>
   deleteStudent: (studentId: string) => Promise<void>
   getStudent: (studentId: string) => Promise<Student | null>
   clearError: () => void
@@ -76,6 +81,19 @@ export const useStudentStore = create<StudentState>((set, get) => ({
       })
       throw error
     }
+  },
+
+  setAchievementMark: async (studentId, key, value) => {
+    await studentService.setAchievementMark(studentId, key, value)
+    set((state) => ({
+      students: state.students.map((student) => {
+        if (student.id !== studentId) return student
+        const marks = { ...(student.achievementMarks || {}) }
+        if (!value) delete marks[key]
+        else marks[key] = value
+        return { ...student, achievementMarks: marks }
+      }),
+    }))
   },
 
   updateStudent: async (

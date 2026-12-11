@@ -9,12 +9,6 @@ import { AttendanceStatus } from '../../models'
 import { Club } from '../../constants'
 import { SparksHandbook, JewelType } from '../../models/SparksHandbookProgress'
 import type { JewelSection } from '../../models/SparksHandbookProgress'
-import {
-  createSparksAchievementCardFilename,
-  downloadPdf,
-  generateSparksAchievementCardPdf,
-} from '../../lib/pdf/generateSparksAchievementCardPdf'
-
 export function useStudentProgressReport() {
   const navigate = useNavigate()
   const { studentId } = useParams<{ studentId: string }>()
@@ -24,8 +18,6 @@ export function useStudentProgressReport() {
 
   const [loading] = useState(false)
   const [selectedStudentId, setSelectedStudentId] = useState(studentId || '')
-  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false)
-  const [pdfError, setPdfError] = useState('')
 
   const student = students?.find((s) => s.id === selectedStudentId)
   const progress = selectedStudentId
@@ -34,20 +26,23 @@ export function useStudentProgressReport() {
   const studentAttendance = attendanceRecords.filter(
     (a) => a.studentId === selectedStudentId,
   )
-  const sparksStudents = useMemo(
-    () => students?.filter((s) => s.club === Club.SPARKS) || [],
+  const reportStudents = useMemo(
+    () =>
+      students?.filter(
+        (s) => s.club === Club.SPARKS || s.club === Club.TNT,
+      ) || [],
     [students],
   )
 
   useEffect(() => {
-    if (!selectedStudentId && sparksStudents.length > 0) {
-      const firstStudent = sparksStudents[0]
+    if (!selectedStudentId && reportStudents.length > 0) {
+      const firstStudent = reportStudents[0]
       setSelectedStudentId(firstStudent.id)
       navigate(`/reports/student-progress/${firstStudent.id}`, {
         replace: true,
       })
     }
-  }, [selectedStudentId, sparksStudents, navigate])
+  }, [selectedStudentId, reportStudents, navigate])
 
   // 특정 섹션의 완료 날짜 가져오기
   const getSectionDate = (
@@ -56,11 +51,12 @@ export function useStudentProgressReport() {
     section: JewelSection,
   ): string => {
     const progressItem = progress.find(
-      (p) =>
-        p.handbook === handbook &&
-        p.jewelType === jewelType &&
-        p.section.major === section.major &&
-        p.section.minor === section.minor,
+      (item) =>
+        item.kind === 'jewel' &&
+        item.handbook === handbook &&
+        item.jewelType === jewelType &&
+        item.section?.major === section.major &&
+        item.section?.minor === section.minor,
     )
 
     if (progressItem) {
@@ -85,49 +81,19 @@ export function useStudentProgressReport() {
     window.print()
   }
 
-  const handleDownloadPdf = async () => {
-    if (!student) {
-      return
-    }
-
-    setIsGeneratingPdf(true)
-    setPdfError('')
-
-    try {
-      const pdfBytes = await generateSparksAchievementCardPdf({
-        student,
-        progress,
-        attendance: studentAttendance,
-      })
-
-      downloadPdf(pdfBytes, createSparksAchievementCardFilename(student.name))
-    } catch (error) {
-      console.error('Sparks 성취기록카드 PDF 생성 실패:', error)
-      setPdfError(
-        error instanceof Error ? error.message : 'PDF 생성에 실패했습니다.',
-      )
-    } finally {
-      setIsGeneratingPdf(false)
-    }
-  }
-
   const handleStudentChange = (newStudentId: string) => {
     setSelectedStudentId(newStudentId)
-    setPdfError('')
     navigate(`/reports/student-progress/${newStudentId}`, { replace: true })
   }
 
   return {
     loading,
     student,
-    sparksStudents,
+    reportStudents,
     selectedStudentId,
-    isGeneratingPdf,
-    pdfError,
     getSectionDate,
     getMonthlyAttendance,
     handlePrint,
-    handleDownloadPdf,
     handleStudentChange,
   }
 }
