@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Download } from 'lucide-react'
+import { ArrowLeft, FileText } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Input } from '../ui/Input'
@@ -42,8 +42,8 @@ export function TntHandbookPanel({ student }: { student: Student }) {
         </Button>
         <h1 className="text-xl font-semibold">{live.name} T&T</h1>
         <Button size="lg" onClick={() => setOpen(true)}>
-          <Download className="mr-2 h-4 w-4" />
-          성취기록카드
+          <FileText className="mr-2 h-4 w-4" />
+          성취기록카드 출력
         </Button>
       </div>
 

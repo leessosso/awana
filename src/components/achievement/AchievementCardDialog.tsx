@@ -221,9 +221,9 @@ export function AchievementCardDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{liveStudent.name} 성취기록카드</DialogTitle>
+          <DialogTitle>{liveStudent.name} 학생의 성취기록카드</DialogTitle>
           <DialogDescription>
-            사이트에 있는 이름, 출석, 핸드북 통과일은 자동으로 들어갑니다. 양식에만 있는 칸은 여기서 적으면 다음에도 남습니다.
+            {liveStudent.name} 학생의 기록으로 채워진 성취기록카드입니다. 이름, 출석, 핸드북 통과일은 저장된 내용이 들어가고, 입단·담당교사·출석상이나 출석 연도·상처럼 직접 적는 칸도 이 학생 카드에 함께 인쇄됩니다.
           </DialogDescription>
         </DialogHeader>
 
@@ -470,7 +470,7 @@ export function AchievementCardDialog({
             </Button>
             <Button type="button" size="lg" onClick={handleDownload} disabled={saving}>
               <Download className="mr-2 h-4 w-4" />
-              {saving ? 'PDF 만드는 중...' : 'PDF 받기'}
+              {saving ? 'PDF 만드는 중...' : 'PDF로 내려받기'}
             </Button>
           </div>
         </div>

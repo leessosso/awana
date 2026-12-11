@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Download } from 'lucide-react'
+import { ArrowLeft, FileText } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Badge } from '../../components/ui/Badge'
@@ -86,8 +86,8 @@ export default function StudentHandbookDetailPage() {
             뒤로
           </Button>
           <Button size="lg" onClick={() => setCardOpen(true)}>
-            <Download className="w-4 h-4 mr-2" />
-            성취기록카드
+            <FileText className="w-4 h-4 mr-2" />
+            성취기록카드 출력
           </Button>
         </div>
       </div>
