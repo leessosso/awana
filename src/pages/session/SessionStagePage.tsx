@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import GameTimeRevealPage from '../game-time/GameTimeRevealPage'
 import { Club } from '../../constants/clubs'
@@ -226,10 +226,12 @@ export default function SessionStagePage() {
     [],
   )
 
-  const go = (next: number) => {
+  const go = useCallback((next: number) => {
     if (total === 0) return
     setIndex(Math.min(total - 1, Math.max(0, next)))
-  }
+  }, [total])
+
+  const closeOrderMenu = () => setMenuOpen(false)
 
   useEffect(() => {
     const onFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement))
@@ -239,6 +241,14 @@ export default function SessionStagePage() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && menuOpen) {
+        event.preventDefault()
+        event.stopPropagation()
+        event.stopImmediatePropagation()
+        setMenuOpen(false)
+        return
+      }
+
       const target = event.target
       if (target instanceof HTMLElement && target.closest('iframe, input, textarea')) return
 
@@ -265,9 +275,9 @@ export default function SessionStagePage() {
       }
     }
 
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [index, total])
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [go, index, menuOpen, total])
 
   return (
     <div
@@ -276,7 +286,7 @@ export default function SessionStagePage() {
     >
       {slide ? <SlideView key={slide.id} slide={slide} /> : null}
 
-      <div className="absolute inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 bg-black/55 px-3 py-2 text-sm text-white backdrop-blur">
+      <div className="absolute inset-x-0 bottom-0 z-50 flex items-center justify-between gap-3 bg-black/55 px-3 py-2 text-sm text-white backdrop-blur">
         <p className="min-w-0 truncate">
           {index + 1} / {total}
           <span className="ml-2 text-white/80">{slide?.label}</span>
@@ -298,7 +308,13 @@ export default function SessionStagePage() {
           >
             다음
           </button>
-          <button type="button" className="rounded-md px-3 py-1.5 hover:bg-white/15" onClick={() => setMenuOpen((open) => !open)}>
+          <button
+            type="button"
+            className="rounded-md px-3 py-1.5 hover:bg-white/15"
+            aria-expanded={menuOpen}
+            aria-controls="session-order-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
             순서
           </button>
           <Link
@@ -329,26 +345,60 @@ export default function SessionStagePage() {
       </div>
 
       {menuOpen ? (
-        <div className="absolute inset-y-0 right-0 z-40 w-72 overflow-y-auto border-l border-white/10 bg-slate-950/95 p-3 pb-16 text-white">
-          <p className="px-2 pb-2 text-xs tracking-wide text-white/60">← → 로도 넘길 수 있습니다</p>
-          <ol className="space-y-1">
-            {slides.map((item, itemIndex) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  className={`w-full rounded-md px-2 py-1.5 text-left text-sm ${
-                    itemIndex === index ? 'bg-white text-slate-950' : 'hover:bg-white/10'
-                  }`}
-                  onClick={() => {
-                    go(itemIndex)
-                    setMenuOpen(false)
-                  }}
-                >
-                  {itemIndex + 1}. {item.label}
-                </button>
-              </li>
-            ))}
-          </ol>
+        <div className="absolute inset-0 z-40">
+          <div
+            className="absolute inset-0 bg-black/50"
+            onPointerDown={(event) => {
+              event.stopPropagation()
+            }}
+            onClick={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              closeOrderMenu()
+            }}
+          />
+          <aside
+            id="session-order-menu"
+            aria-label="순서"
+            className="absolute bottom-14 right-0 top-0 flex w-72 max-w-full flex-col border-l border-white/10 bg-slate-950/95 text-white"
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex shrink-0 items-center gap-2 border-b border-white/10 px-3 py-2">
+              <p className="min-w-0 flex-1 text-xs leading-snug tracking-wide text-white/60">
+                ← → 로도 넘길 수 있습니다
+              </p>
+              <button
+                type="button"
+                aria-label="순서 닫기"
+                className="inline-flex h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-md px-2.5 text-sm text-white hover:bg-white/15"
+                onClick={closeOrderMenu}
+              >
+                <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true" fill="none">
+                  <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+                닫기
+              </button>
+            </div>
+            <ol className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
+              {slides.map((item, itemIndex) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={`w-full rounded-md px-2 py-1.5 text-left text-sm ${
+                      itemIndex === index ? 'bg-white text-slate-950' : 'hover:bg-white/10'
+                    }`}
+                    onClick={() => {
+                      go(itemIndex)
+                      closeOrderMenu()
+                    }}
+                  >
+                    {itemIndex + 1}. {item.label}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </aside>
         </div>
       ) : null}
     </div>
