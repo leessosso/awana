@@ -51,11 +51,12 @@ export function useStudentProgressReport() {
     section: JewelSection,
   ): string => {
     const progressItem = progress.find(
-      (p) =>
-        p.handbook === handbook &&
-        p.jewelType === jewelType &&
-        p.section.major === section.major &&
-        p.section.minor === section.minor,
+      (item) =>
+        item.kind === 'jewel' &&
+        item.handbook === handbook &&
+        item.jewelType === jewelType &&
+        item.section?.major === section.major &&
+        item.section?.minor === section.minor,
     )
 
     if (progressItem) {

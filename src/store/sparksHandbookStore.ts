@@ -2,6 +2,8 @@ import { create } from 'zustand'
 import type {
   JewelSectionProgress,
   JewelSectionProgressFormData,
+  SparksNextStep,
+  SparksProgressWrite,
   StudentHandbookSummary,
 } from '../models/SparksHandbookProgress'
 import * as sparksHandbookService from '../services/sparksHandbookService'
@@ -25,16 +27,15 @@ interface SparksHandbookState {
   createJewelSectionProgress: (
     progressData: JewelSectionProgressFormData,
   ) => Promise<void>
-  // 보석 섹션 통과 기록 업데이트
+  createSparksProgress: (progressData: SparksProgressWrite) => Promise<void>
+  updateSparksProgressDate: (
+    progressId: string,
+    studentId: string,
+    completedDate: Date,
+  ) => Promise<void>
   updateJewelSectionProgress: () => Promise<void>
-  // 보석 섹션 통과 기록 삭제
-  deleteJewelSectionProgress: (progressId: string) => Promise<void>
-  // 다음 완료할 섹션 조회
-  getNextSectionToComplete: (studentId: string) => Promise<{
-    handbook: string
-    jewelType: string
-    section: { major: number; minor: number }
-  } | null>
+  deleteJewelSectionProgress: (progressId: string, studentId: string) => Promise<void>
+  getNextSectionToComplete: (studentId: string) => Promise<SparksNextStep | null>
   clearError: () => void
 }
 
@@ -132,24 +133,66 @@ export const useSparksHandbookStore = create<SparksHandbookState>(
       }
     },
 
-    updateJewelSectionProgress: async () => {
-      // 현재 구현에서는 사용하지 않음
-      set({ isLoading: false })
-    },
+    createSparksProgress: async (progressData: SparksProgressWrite) => {
+      const { user } = useAuthStore.getState()
+      if (!user?.uid) {
+        throw new Error('인증 정보가 없습니다.')
+      }
 
-    deleteJewelSectionProgress: async (progressId: string) => {
       set({ isLoading: true, error: null })
       try {
-        await sparksHandbookService.deleteJewelSectionProgress(progressId)
-        // 모든 학생의 진도 새로고침 (어떤 학생의 진도인지 모르므로)
-        // 실제 구현에서는 특정 학생의 진도만 새로고침하는 것이 좋음
+        await sparksHandbookService.createSparksProgress(progressData, user.uid)
+        await get().fetchStudentSummary(progressData.studentId)
+        await get().fetchStudentProgress(progressData.studentId)
         set({ isLoading: false })
       } catch (error) {
         set({
           error:
             error instanceof Error
               ? error.message
-              : '보석 섹션 진도 삭제에 실패했습니다.',
+              : '핸드북 진도를 등록하는데 실패했습니다.',
+          isLoading: false,
+        })
+        throw error
+      }
+    },
+
+    updateSparksProgressDate: async (progressId, studentId, completedDate) => {
+      set({ isLoading: true, error: null })
+      try {
+        await sparksHandbookService.updateSparksProgressDate(progressId, completedDate)
+        await get().fetchStudentSummary(studentId)
+        await get().fetchStudentProgress(studentId)
+        set({ isLoading: false })
+      } catch (error) {
+        set({
+          error:
+            error instanceof Error
+              ? error.message
+              : '진도 날짜를 수정하는데 실패했습니다.',
+          isLoading: false,
+        })
+        throw error
+      }
+    },
+
+    updateJewelSectionProgress: async () => {
+      set({ isLoading: false })
+    },
+
+    deleteJewelSectionProgress: async (progressId: string, studentId: string) => {
+      set({ isLoading: true, error: null })
+      try {
+        await sparksHandbookService.deleteJewelSectionProgress(progressId)
+        await get().fetchStudentSummary(studentId)
+        await get().fetchStudentProgress(studentId)
+        set({ isLoading: false })
+      } catch (error) {
+        set({
+          error:
+            error instanceof Error
+              ? error.message
+              : '핸드북 진도 삭제에 실패했습니다.',
           isLoading: false,
         })
         throw error

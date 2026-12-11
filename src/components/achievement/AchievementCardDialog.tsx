@@ -135,6 +135,13 @@ export function AchievementCardDialog({
   const manualGroups = useMemo(() => {
     const groups = new Map<string, typeof sparksManualFields>()
     sparksManualFields.forEach((field) => {
+      if (
+        field.group.endsWith('승급') ||
+        field.group.endsWith('복습') ||
+        field.group.endsWith('워크북')
+      ) {
+        return
+      }
       const list = groups.get(field.group) || []
       list.push(field)
       groups.set(field.group, list)
@@ -368,6 +375,9 @@ export function AchievementCardDialog({
 
           {isSparks && (
             <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">
+                승급, 보석, 복습, 워크북 날짜는 핸드북 진도에서 가져옵니다. 진도에 없는 칸만 예전에 적어 둔 날짜를 카드에 남깁니다. 아래는 입단, 담당교사, 출석상처럼 진도가 아닌 칸입니다.
+              </p>
               {manualGroups.map(([group, fields]) => (
                 <details key={group} className="rounded-md border px-3 py-2">
                   <summary className="cursor-pointer text-sm font-medium">{group}</summary>

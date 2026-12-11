@@ -5,468 +5,248 @@ import {
   deleteDoc,
   getDocs,
   query,
+  updateDoc,
   where,
   Timestamp,
+  type DocumentData,
 } from 'firebase/firestore'
 import { db, isFirebaseConfigured } from '../config/firebase'
-import { SparksHandbook, JewelType } from '../models/SparksHandbookProgress'
+import { JewelType, SparksHandbook } from '../models/SparksHandbookProgress'
 import type {
   JewelSectionProgress,
   JewelSectionProgressFormData,
+  SparksProgressWrite,
   StudentHandbookSummary,
 } from '../models/SparksHandbookProgress'
+import { generateJewelSections } from '../constants/sparksHandbooks'
 import {
-  generateJewelSections,
-  compareSections,
-} from '../constants/sparksHandbooks'
+  findMatchingProgress,
+  isJewelProgress,
+  nextSparksStep,
+  parseSparksProgress,
+  summarizeSparksProgress,
+  validateSparksProgressWrite,
+  assertNotFuture,
+} from '../lib/sparks/sparksProgressPlan'
 
-// Firestore 문서 타입 정의
-interface JewelSectionProgressDocument {
-  studentId: string
-  handbook: string // SparksHandbook enum 값
-  jewelType: string // JewelType enum 값
-  sectionMajor: number
-  sectionMinor: number
-  completedDate: Timestamp
-  completedBy: string
+function requireDb() {
+  if (!isFirebaseConfigured() || !db) {
+    throw new Error('Firebase가 설정되지 않았습니다. Firebase 프로젝트를 설정해주세요.')
+  }
+  return db
+}
+
+function readDate(value: unknown) {
+  if (value instanceof Timestamp) return value.toDate()
+  if (value instanceof Date) return value
+  return new Date(value as string)
+}
+
+function fromDocument(id: string, data: DocumentData): JewelSectionProgress | null {
+  return parseSparksProgress({
+    id,
+    studentId: data.studentId,
+    handbook: data.handbook,
+    kind: data.kind,
+    completedDate: readDate(data.completedDate),
+    completedBy: data.completedBy,
+    jewelType: data.jewelType,
+    sectionMajor: data.sectionMajor,
+    sectionMinor: data.sectionMinor,
+    rankIndex: data.rankIndex,
+    reviewIndex: data.reviewIndex,
+    reviewLabel: data.reviewLabel,
+    workbookTrack: data.workbookTrack,
+    workbookIndex: data.workbookIndex,
+  })
+}
+
+function toDocument(data: SparksProgressWrite, completedBy: string) {
+  const document: Record<string, unknown> = {
+    studentId: data.studentId,
+    handbook: data.handbook,
+    kind: data.kind,
+    completedDate: Timestamp.fromDate(data.completedDate),
+    completedBy,
+  }
+  if (data.kind === 'rank') document.rankIndex = data.rankIndex
+  if (data.kind === 'jewel') {
+    document.jewelType = data.jewelType
+    document.sectionMajor = data.section.major
+    document.sectionMinor = data.section.minor
+  }
+  if (data.kind === 'review') document.reviewIndex = data.reviewIndex
+  if (data.kind === 'workbook') {
+    document.workbookTrack = data.workbookTrack
+    document.workbookIndex = data.workbookIndex
+  }
+  return document
+}
+
+export async function createSparksProgress(
+  progressData: SparksProgressWrite,
+  completedBy: string,
+): Promise<JewelSectionProgress> {
+  const database = requireDb()
+  validateSparksProgressWrite(progressData)
+
+  const existingRecords = await getStudentProgress(progressData.studentId)
+  const existing = findMatchingProgress(existingRecords, progressData)
+  if (existing) return existing
+
+  try {
+    const docRef = await addDoc(
+      collection(database, 'sparksHandbookProgress'),
+      toDocument(progressData, completedBy),
+    )
+    const saved = fromDocument(docRef.id, {
+      ...toDocument(progressData, completedBy),
+      completedDate: Timestamp.fromDate(progressData.completedDate),
+    })
+    if (!saved) throw new Error('진도 기록을 저장하지 못했습니다.')
+    return saved
+  } catch (error) {
+    console.error('핸드북 진도 기록 생성 실패:', error)
+    throw error
+  }
 }
 
 export async function createJewelSectionProgress(
-    progressData: JewelSectionProgressFormData,
-    completedBy: string,
-  ): Promise<JewelSectionProgress> {
-    if (!isFirebaseConfigured() || !db) {
-      throw new Error(
-        'Firebase가 설정되지 않았습니다. Firebase 프로젝트를 설정해주세요.',
-      )
-    }
+  progressData: JewelSectionProgressFormData,
+  completedBy: string,
+): Promise<JewelSectionProgress> {
+  return createSparksProgress(
+    {
+      studentId: progressData.studentId,
+      handbook: progressData.handbook,
+      kind: 'jewel',
+      jewelType: progressData.jewelType,
+      section: progressData.section,
+      completedDate: progressData.completedDate,
+    },
+    completedBy,
+  )
+}
 
-    try {
-      const docRef = await addDoc(collection(db, 'sparksHandbookProgress'), {
-        studentId: progressData.studentId,
-        handbook: progressData.handbook,
-        jewelType: progressData.jewelType,
-        sectionMajor: progressData.section.major,
-        sectionMinor: progressData.section.minor,
-        completedDate: Timestamp.fromDate(progressData.completedDate),
-        completedBy,
-      })
-
-      const progress: JewelSectionProgress = {
-        id: docRef.id,
-        studentId: progressData.studentId,
-        handbook: progressData.handbook,
-        jewelType: progressData.jewelType,
-        section: progressData.section,
-        completedDate: progressData.completedDate,
-        completedBy,
-      }
-
-      return progress
-    } catch (error) {
-      console.error('보석 섹션 통과 기록 생성 실패:', error)
-      throw error
-    }
+export async function updateSparksProgressDate(progressId: string, completedDate: Date): Promise<void> {
+  const database = requireDb()
+  assertNotFuture(completedDate)
+  try {
+    await updateDoc(doc(database, 'sparksHandbookProgress', progressId), {
+      completedDate: Timestamp.fromDate(completedDate),
+    })
+  } catch (error) {
+    console.error('핸드북 진도 날짜 수정 실패:', error)
+    throw error
   }
+}
 
-  /**
-   * 보석 섹션 통과 기록 삭제
-   */
 export async function deleteJewelSectionProgress(progressId: string): Promise<void> {
-    if (!isFirebaseConfigured() || !db) {
-      throw new Error(
-        'Firebase가 설정되지 않았습니다. Firebase 프로젝트를 설정해주세요.',
-      )
-    }
-
-    try {
-      await deleteDoc(doc(db, 'sparksHandbookProgress', progressId))
-    } catch (error) {
-      console.error('보석 섹션 통과 기록 삭제 실패:', error)
-      throw error
-    }
+  const database = requireDb()
+  try {
+    await deleteDoc(doc(database, 'sparksHandbookProgress', progressId))
+  } catch (error) {
+    console.error('핸드북 진도 삭제 실패:', error)
+    throw error
   }
+}
 
-  /**
-   * 학생의 핸드북 진도 요약 조회
-   */
-export async function getStudentHandbookSummary(
-    studentId: string,
-  ): Promise<StudentHandbookSummary> {
-    if (!isFirebaseConfigured() || !db) {
-      throw new Error('Firebase가 설정되지 않았습니다.')
-    }
+export async function getStudentProgress(studentId: string): Promise<JewelSectionProgress[]> {
+  if (!isFirebaseConfigured() || !db) return []
 
-    try {
-      // 학생의 모든 진도 기록 조회
-      const q = query(
-        collection(db, 'sparksHandbookProgress'),
-        where('studentId', '==', studentId),
-      )
-
-      const querySnapshot = await getDocs(q)
-      const progresses: JewelSectionProgress[] = []
-
-      querySnapshot.forEach((doc) => {
-        const data = doc.data() as JewelSectionProgressDocument
-        progresses.push({
-          id: doc.id,
-          studentId: data.studentId,
-          handbook: data.handbook as SparksHandbook,
-          jewelType: data.jewelType as JewelType,
-          section: { major: data.sectionMajor, minor: data.sectionMinor },
-          completedDate:
-            data.completedDate instanceof Timestamp
-              ? data.completedDate.toDate()
-              : new Date(data.completedDate),
-          completedBy: data.completedBy,
-        })
-      })
-
-      // 진도 요약 계산
-      return calculateHandbookSummary(studentId, progresses)
-    } catch (error) {
-      console.error('학생 핸드북 진도 요약 조회 실패:', error)
-      throw error
-    }
+  try {
+    const snapshot = await getDocs(
+      query(collection(db, 'sparksHandbookProgress'), where('studentId', '==', studentId)),
+    )
+    const progresses: JewelSectionProgress[] = []
+    snapshot.forEach((item) => {
+      const parsed = fromDocument(item.id, item.data())
+      if (parsed) progresses.push(parsed)
+    })
+    return progresses.sort((left, right) => left.completedDate.getTime() - right.completedDate.getTime())
+  } catch (error) {
+    console.error('학생 상세 진도 조회 실패:', error)
+    throw error
   }
+}
 
-  /**
-   * 학생의 상세 진도 목록 조회
-   */
-export async function getStudentProgress(
-    studentId: string,
-  ): Promise<JewelSectionProgress[]> {
-    if (!isFirebaseConfigured() || !db) {
-      return []
-    }
-
-    try {
-      const q = query(
-        collection(db, 'sparksHandbookProgress'),
-        where('studentId', '==', studentId),
-      )
-
-      const querySnapshot = await getDocs(q)
-      const progresses: JewelSectionProgress[] = []
-
-      querySnapshot.forEach((doc) => {
-        const data = doc.data() as JewelSectionProgressDocument
-        progresses.push({
-          id: doc.id,
-          studentId: data.studentId,
-          handbook: data.handbook as SparksHandbook,
-          jewelType: data.jewelType as JewelType,
-          section: { major: data.sectionMajor, minor: data.sectionMinor },
-          completedDate:
-            data.completedDate instanceof Timestamp
-              ? data.completedDate.toDate()
-              : new Date(data.completedDate),
-          completedBy: data.completedBy,
-        })
-      })
-
-      // 섹션 번호로 정렬
-      return progresses.sort((a, b) => {
-        if (a.handbook !== b.handbook)
-          return a.handbook.localeCompare(b.handbook)
-        if (a.jewelType !== b.jewelType)
-          return a.jewelType.localeCompare(b.jewelType)
-        return compareSections(a.section, b.section)
-      })
-    } catch (error) {
-      console.error('학생 상세 진도 조회 실패:', error)
-      throw error
-    }
+export async function getStudentHandbookSummary(studentId: string): Promise<StudentHandbookSummary> {
+  if (!isFirebaseConfigured() || !db) {
+    throw new Error('Firebase가 설정되지 않았습니다.')
   }
+  try {
+    const progresses = await getStudentProgress(studentId)
+    return summarizeSparksProgress(studentId, progresses)
+  } catch (error) {
+    console.error('학생 핸드북 진도 요약 조회 실패:', error)
+    throw error
+  }
+}
 
-  /**
-   * 진도 요약 계산 헬퍼 함수
-   */
 export function calculateHandbookSummary(
-    studentId: string,
-    progresses: JewelSectionProgress[],
-  ): StudentHandbookSummary {
-    // 각 핸드북별 완료된 섹션 수 계산
-    const handbookStats = new Map<SparksHandbook, Map<JewelType, number>>()
+  studentId: string,
+  progresses: JewelSectionProgress[],
+): StudentHandbookSummary {
+  return summarizeSparksProgress(studentId, progresses)
+}
 
-    progresses.forEach((progress) => {
-      if (!handbookStats.has(progress.handbook)) {
-        handbookStats.set(progress.handbook, new Map())
-      }
-      const handbookMap = handbookStats.get(progress.handbook)!
-      const current = handbookMap.get(progress.jewelType) || 0
-      handbookMap.set(progress.jewelType, current + 1)
+export async function getHandbookCompletionStatus(
+  studentId: string,
+  handbook: SparksHandbook,
+): Promise<Map<string, boolean>> {
+  const completionMap = new Map<string, boolean>()
+  try {
+    const progresses = await getStudentProgress(studentId)
+    const handbookProgresses = progresses.filter((progress) => progress.handbook === handbook)
+    ;[JewelType.RED, JewelType.GREEN].forEach((jewelType) => {
+      generateJewelSections().forEach((section) => {
+        const isCompleted = handbookProgresses.some(
+          (progress) =>
+            isJewelProgress(progress) &&
+            progress.jewelType === jewelType &&
+            progress.section.major === section.major &&
+            progress.section.minor === section.minor,
+        )
+        completionMap.set(`${jewelType}-${section.major}-${section.minor}`, isCompleted)
+      })
+    })
+  } catch (error) {
+    console.error('핸드북 완료 상태 조회 실패:', error)
+  }
+  return completionMap
+}
+
+export async function getNextSectionToComplete(studentId: string) {
+  try {
+    const progresses = await getStudentProgress(studentId)
+    return nextSparksStep(progresses)
+  } catch (error) {
+    console.error('다음 섹션 조회 실패:', error)
+    return null
+  }
+}
+
+export async function getAllStudentSummaries(): Promise<StudentHandbookSummary[]> {
+  if (!isFirebaseConfigured() || !db) return []
+
+  try {
+    const snapshot = await getDocs(collection(db, 'sparksHandbookProgress'))
+    const studentProgressMap = new Map<string, JewelSectionProgress[]>()
+    snapshot.forEach((item) => {
+      const parsed = fromDocument(item.id, item.data())
+      if (!parsed) return
+      const list = studentProgressMap.get(parsed.studentId) || []
+      list.push(parsed)
+      studentProgressMap.set(parsed.studentId, list)
     })
 
-    // 각 핸드북의 진행 상황 계산
-    const hangGliderProgress =
-      handbookStats.get(SparksHandbook.HANG_GLIDER) || new Map()
-    const wingRunnerProgress =
-      handbookStats.get(SparksHandbook.WING_RUNNER) || new Map()
-    const skyStormerProgress =
-      handbookStats.get(SparksHandbook.SKY_STORMER) || new Map()
-
-    // 마지막 완료된 섹션 찾기 (날짜 기준)
-    const sortedProgresses = [...progresses].sort(
-      (a, b) => b.completedDate.getTime() - a.completedDate.getTime(),
-    )
-    const lastProgress = sortedProgresses[0]
-
-    // 현재 진행 중인 핸드북 결정 (가장 최근에 완료한 섹션이 있는 핸드북)
-    const currentHandbook = lastProgress?.handbook || null
-    const lastCompletedSection = lastProgress?.section || null
-    const lastCompletedDate = lastProgress?.completedDate || null
-
-    // 현재 진행 중인 보석 타입 결정 (올바른 순서에 따라)
-    let currentJewelType: JewelType | null = null
-    if (currentHandbook) {
-      const handbookProgress = progresses.filter(
-        (p) => p.handbook === currentHandbook,
-      )
-
-      // 마지막 완료 섹션이 속한 major 버전 찾기
-      const lastMajor = lastCompletedSection?.major || 1
-
-      // 해당 major 버전에서 RED와 GREEN의 완료 상태 확인
-      const redInMajor = handbookProgress.filter(
-        (p) => p.jewelType === JewelType.RED && p.section.major === lastMajor,
-      ).length
-      const greenInMajor = handbookProgress.filter(
-        (p) => p.jewelType === JewelType.GREEN && p.section.major === lastMajor,
-      ).length
-
-      // 해당 major 버전에서 RED가 모두 완료되었는지 확인 (4개)
-      if (redInMajor >= 4) {
-        // RED가 완료되었으면 GREEN 진행 중
-        currentJewelType = JewelType.GREEN
-
-        // GREEN도 모두 완료되었으면 다음 major 버전의 RED로
-        if (greenInMajor >= 4) {
-          // 다음 major 버전으로 넘어가거나 완료
-          if (lastMajor >= 4) {
-            // 모든 major 버전 완료
-            currentJewelType = null
-          } else {
-            // 다음 major 버전의 RED부터 시작
-            currentJewelType = JewelType.RED
-          }
-        }
-      } else {
-        // RED가 아직 완료되지 않았으면 RED 진행 중
-        currentJewelType = JewelType.RED
-      }
+    const summaries: StudentHandbookSummary[] = []
+    for (const [studentId, progresses] of studentProgressMap) {
+      summaries.push(summarizeSparksProgress(studentId, progresses))
     }
-
-    return {
-      studentId,
-      currentHandbook,
-      currentPhase: 'jewel', // 현재는 보석 단계만 지원
-      currentJewelType,
-      lastCompletedSection,
-      lastCompletedDate,
-      hangGliderProgress: {
-        redCompleted: hangGliderProgress.get(JewelType.RED) || 0,
-        greenCompleted: hangGliderProgress.get(JewelType.GREEN) || 0,
-      },
-      wingRunnerProgress: {
-        redCompleted: wingRunnerProgress.get(JewelType.RED) || 0,
-        greenCompleted: wingRunnerProgress.get(JewelType.GREEN) || 0,
-      },
-      skyStormerProgress: {
-        redCompleted: skyStormerProgress.get(JewelType.RED) || 0,
-        greenCompleted: skyStormerProgress.get(JewelType.GREEN) || 0,
-      },
-    }
+    return summaries
+  } catch (error) {
+    console.error('모든 학생 진도 요약 조회 실패:', error)
+    throw error
   }
-
-  /**
-   * 특정 핸드북의 모든 섹션에 대한 완료 상태 조회
-   */
-export async function getHandbookCompletionStatus(
-    studentId: string,
-    handbook: SparksHandbook,
-  ): Promise<Map<string, boolean>> {
-    const completionMap = new Map<string, boolean>()
-
-    try {
-      const progresses = await getStudentProgress(studentId)
-      const handbookProgresses = progresses.filter(
-        (p) => p.handbook === handbook,
-      )
-
-      // 모든 가능한 섹션에 대해 완료 상태 설정
-      const allSections = generateJewelSections()
-      ;[JewelType.RED, JewelType.GREEN].forEach((jewelType) => {
-        allSections.forEach((section) => {
-          const isCompleted = handbookProgresses.some(
-            (p) =>
-              p.jewelType === jewelType &&
-              p.section.major === section.major &&
-              p.section.minor === section.minor,
-          )
-          const key = `${jewelType}-${section.major}-${section.minor}`
-          completionMap.set(key, isCompleted)
-        })
-      })
-    } catch (error) {
-      console.error('핸드북 완료 상태 조회 실패:', error)
-    }
-
-    return completionMap
-  }
-
-  /**
-   * 다음에 완료해야 할 섹션 조회
-   */
-export async function getNextSectionToComplete(studentId: string): Promise<{
-    handbook: SparksHandbook
-    jewelType: JewelType
-    section: { major: number; minor: number }
-  } | null> {
-    try {
-      // 학생의 현재 요약 정보 조회
-      const summary = await getStudentHandbookSummary(studentId)
-
-      if (!summary.currentHandbook || !summary.currentJewelType) {
-        // 아직 시작하지 않은 경우 첫 번째 핸드북의 첫 번째 섹션 추천
-        return {
-          handbook: SparksHandbook.HANG_GLIDER,
-          jewelType: JewelType.RED,
-          section: { major: 1, minor: 1 },
-        }
-      }
-
-      // 현재 진행중인 핸드북의 완료 상태 조회
-      const completionStatus = await getHandbookCompletionStatus(
-        studentId,
-        summary.currentHandbook,
-      )
-
-      // 초록보석 4:4가 완료되었는지 확인
-      const green44Key = `${JewelType.GREEN}-4-4`
-      const isGreen44Completed = completionStatus.get(green44Key) || false
-
-      // 초록보석 4:4가 완료된 경우, 다음 핸드북의 빨강보석 1:1로 이동
-      if (isGreen44Completed) {
-        const handbookOrder = [
-          SparksHandbook.HANG_GLIDER,
-          SparksHandbook.WING_RUNNER,
-          SparksHandbook.SKY_STORMER,
-        ]
-        const currentIndex = handbookOrder.indexOf(summary.currentHandbook)
-
-        if (currentIndex < handbookOrder.length - 1) {
-          // 다음 핸드북이 있는 경우
-          const nextHandbook = handbookOrder[currentIndex + 1]
-          return {
-            handbook: nextHandbook,
-            jewelType: JewelType.RED,
-            section: { major: 1, minor: 1 },
-          }
-        } else {
-          // SKY_STORMER의 초록보석 4:4를 완료한 경우, 모든 핸드북 완료
-          return null
-        }
-      }
-
-      // 다음 완료할 섹션 찾기 (올바른 순서: 각 major마다 RED→GREEN 순서)
-      // 각 major 버전(1~4)마다 RED 1-4, GREEN 1-4 순으로 진행
-      for (let major = 1; major <= 4; major++) {
-        // 각 major 버전에서 RED 보석부터 확인
-        for (let minor = 1; minor <= 4; minor++) {
-          const redKey = `${JewelType.RED}-${major}-${minor}`
-          if (!completionStatus.get(redKey)) {
-            return {
-              handbook: summary.currentHandbook,
-              jewelType: JewelType.RED,
-              section: { major, minor },
-            }
-          }
-        }
-
-        // RED가 모두 완료된 경우, 같은 major 버전의 GREEN 보석 확인
-        for (let minor = 1; minor <= 4; minor++) {
-          const greenKey = `${JewelType.GREEN}-${major}-${minor}`
-          if (!completionStatus.get(greenKey)) {
-            return {
-              handbook: summary.currentHandbook,
-              jewelType: JewelType.GREEN,
-              section: { major, minor },
-            }
-          }
-        }
-      }
-
-      // 현재 핸드북이 모두 완료된 경우, 다음 핸드북으로 넘어감
-      const handbookOrder = [
-        SparksHandbook.HANG_GLIDER,
-        SparksHandbook.WING_RUNNER,
-        SparksHandbook.SKY_STORMER,
-      ]
-      const currentIndex = handbookOrder.indexOf(summary.currentHandbook)
-
-      if (currentIndex < handbookOrder.length - 1) {
-        const nextHandbook = handbookOrder[currentIndex + 1]
-        return {
-          handbook: nextHandbook,
-          jewelType: JewelType.RED,
-          section: { major: 1, minor: 1 },
-        }
-      }
-
-      // 모든 핸드북이 완료된 경우
-      return null
-    } catch (error) {
-      console.error('다음 섹션 조회 실패:', error)
-      return null
-    }
-  }
-
-  /**
-   * 교회 내 모든 SPARKS 학생들의 진도 요약 조회
-   */
-export async function getAllStudentSummaries(): Promise<StudentHandbookSummary[]> {
-    if (!isFirebaseConfigured() || !db) {
-      return []
-    }
-
-    try {
-      const querySnapshot = await getDocs(collection(db, 'sparksHandbookProgress'))
-      const studentProgressMap = new Map<string, JewelSectionProgress[]>()
-
-      // 학생별로 진도 기록 그룹화
-      querySnapshot.forEach((doc) => {
-        const data = doc.data() as JewelSectionProgressDocument
-        if (!studentProgressMap.has(data.studentId)) {
-          studentProgressMap.set(data.studentId, [])
-        }
-        const progresses = studentProgressMap.get(data.studentId)!
-
-        progresses.push({
-          id: doc.id,
-          studentId: data.studentId,
-          handbook: data.handbook as SparksHandbook,
-          jewelType: data.jewelType as JewelType,
-          section: { major: data.sectionMajor, minor: data.sectionMinor },
-          completedDate:
-            data.completedDate instanceof Timestamp
-              ? data.completedDate.toDate()
-              : new Date(data.completedDate),
-          completedBy: data.completedBy,
-        })
-      })
-
-      // 각 학생별로 진도 요약 계산
-      const summaries: StudentHandbookSummary[] = []
-      for (const [studentId, progresses] of studentProgressMap) {
-        summaries.push(calculateHandbookSummary(studentId, progresses))
-      }
-
-      return summaries
-    } catch (error) {
-      console.error('모든 학생 진도 요약 조회 실패:', error)
-      throw error
-    }
-  }
-
+}

@@ -3,6 +3,11 @@ import fontkit from '@pdf-lib/fontkit'
 import { AttendanceStatus, type Attendance } from '../../models/Attendance'
 import type { Student } from '../../models/Student'
 import type { JewelSectionProgress } from '../../models/SparksHandbookProgress'
+import {
+  formatProgressMonthDay,
+  isJewelProgress,
+  progressDateByMarkKey,
+} from '../sparks/sparksProgressPlan'
 import type { SparksAgeBand } from './achievementMarks'
 import { SPARKS_ENTRANCE_DATE_KEY, sparksTeacherKey } from './achievementMarks'
 import { rgb } from 'pdf-lib'
@@ -270,13 +275,15 @@ export async function fillSparksAchievementCard(
     drawAttendance(page, font, attendance, ageBand)
   }
 
-  progress.forEach((item) => {
+  const progressDates = progressDateByMarkKey(progress)
+
+  progress.filter(isJewelProgress).forEach((item) => {
     const box = getSparksJewelCell(item.handbook, item.jewelType, item.section)
     drawInCell({
       page,
       font,
       pageHeight: SPARKS_PAGE_HEIGHT,
-      text: `${item.completedDate.getMonth() + 1}/${item.completedDate.getDate()}`,
+      text: formatProgressMonthDay(item.completedDate),
       box,
       size: 6,
       align: 'center',
@@ -298,9 +305,12 @@ export async function fillSparksAchievementCard(
   sparksManualFields.forEach((field) => {
     if (field.key === SPARKS_ENTRANCE_DATE_KEY) return
     const isTeacher = field.key.startsWith('sparks_teacher_')
+    const progressDate = progressDates.get(field.key)
     const text = isTeacher
       ? markText(marks, field.key) || teacherName || ''
-      : markDateText(marks, field.key)
+      : progressDate
+        ? formatProgressMonthDay(progressDate)
+        : markDateText(marks, field.key)
     if (!text) return
     const isReview = field.group.includes('복습')
     drawInCell({
