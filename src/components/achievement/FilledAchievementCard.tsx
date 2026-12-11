@@ -281,8 +281,8 @@ export function FilledAchievementCard({
 
   const editHint =
     student.club === Club.SPARKS
-      ? '입단, 담당교사, 출석상은 성취기록카드 출력에서 저장하면 이 미리보기에 바로 반영됩니다.'
-      : '출석 연도, 입단, 상은 성취기록카드 출력에서 저장하면 이 미리보기에 바로 반영됩니다.'
+      ? '입단, 담당교사, 출석상은 카드 항목 수정에서 저장하면 이 미리보기에 바로 반영됩니다.'
+      : '출석 연도, 입단, 상은 카드 항목 수정에서 저장하면 이 미리보기에 바로 반영됩니다.'
 
   const handlePrint = () => {
     const win = frameRef.current?.contentWindow
@@ -311,7 +311,7 @@ export function FilledAchievementCard({
         </Button>
         <Button type="button" variant="outline" onClick={onEdit}>
           <FileText className="mr-2 h-4 w-4" />
-          성취기록카드 출력
+          카드 항목 수정
         </Button>
         {inlineBlocked ? null : (
           <Button
