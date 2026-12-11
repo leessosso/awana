@@ -2,17 +2,11 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../../components/ui/select'
 import { useStudentProgressReport } from './useStudentProgressReport'
 import { Club } from '../../constants'
 import { AchievementCardDialog } from '../../components/achievement/AchievementCardDialog'
 import { FilledAchievementCard } from '../../components/achievement/FilledAchievementCard'
+import { StudentNameCombobox } from './StudentNameCombobox'
 
 export default function StudentProgressReportPage() {
   const navigate = useNavigate()
@@ -30,25 +24,15 @@ export default function StudentProgressReportPage() {
           뒤로가기
         </Button>
 
-        <div className="w-full sm:w-56">
-          <Select
-            value={selectedStudentId}
-            onValueChange={(nextId) => {
+        <div className="w-full sm:w-72">
+          <StudentNameCombobox
+            students={reportStudents}
+            selectedStudentId={selectedStudentId}
+            onStudentChange={(nextId) => {
               setCardOpen(false)
               handleStudentChange(nextId)
             }}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="학생 선택" />
-            </SelectTrigger>
-            <SelectContent>
-              {reportStudents.map((item) => (
-                <SelectItem key={item.id} value={item.id}>
-                  {item.name} ({item.club === Club.TNT ? 'T&T' : 'Sparks'})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
         </div>
       </div>
 
