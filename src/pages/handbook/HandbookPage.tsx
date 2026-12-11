@@ -30,7 +30,6 @@ import { useSparksHandbookStore } from '../../store/sparksHandbookStore';
 import { SPARKS_HANDBOOKS } from '../../constants/sparksHandbooks';
 import { SparksHandbook } from '../../models/SparksHandbookProgress';
 import type { StudentHandbookSummary } from '../../models/SparksHandbookProgress';
-import { sparksStepToWrite } from '../../lib/sparks/sparksProgressPlan';
 import { useAttendanceStore } from '../../store/attendanceStore';
 import { AttendanceStatus, type Attendance } from '../../models/Attendance';
 import type { Student } from '../../models/Student';
@@ -55,8 +54,8 @@ export default function HandbookPage() {
     studentProgresses,
     fetchStudentSummary,
     fetchStudentProgress,
-    getNextSectionToComplete: fetchNextSectionToComplete,
-    createSparksProgress,
+    completeNextSection,
+    pendingCounts,
     isLoading: sparksLoading,
     error,
   } = useSparksHandbookStore();
@@ -155,19 +154,13 @@ export default function HandbookPage() {
     if (!user) return;
 
     try {
-      const nextSection = await fetchNextSectionToComplete(student.id);
+      const nextSection = await completeNextSection(student.id);
 
       if (!nextSection) {
         notifyError('완료할 다음 칸이 없습니다.');
         return;
       }
 
-      await createSparksProgress(
-        sparksStepToWrite(student.id, nextSection, new Date()),
-      );
-
-      await fetchStudentSummary(student.id);
-      await fetchStudentProgress(student.id);
       notifySuccess('진도를 완료했습니다.');
     } catch (error) {
       notifyError(errorText(error, '진도를 완료하지 못했습니다.'));
@@ -289,20 +282,24 @@ export default function HandbookPage() {
     ...(selectedClub === Club.SPARKS ? [{
       accessorKey: 'quickComplete',
       header: '빠른 완료',
-      cell: ({ row }: { row: Row<HandbookTableRow> }) => (
+      cell: ({ row }: { row: Row<HandbookTableRow> }) => {
+        const pending = (pendingCounts[row.original.id] || 0) > 0
+        return (
         <Button
           size="sm"
           variant="outline"
+          aria-busy={pending}
           onClick={(e) => {
             e.stopPropagation();
             handleQuickCompleteClick(row.original.quickComplete);
           }}
-          className="text-xs"
+          className={`text-xs${pending ? ' opacity-70' : ''}`}
         >
           <CheckCircle className="w-3 h-3 mr-1" />
           완료
         </Button>
-      ),
+        )
+      },
     }] : []),
     ...(selectedClub === Club.SPARKS ? [{
       accessorKey: 'todayCompleted',
@@ -339,6 +336,12 @@ export default function HandbookPage() {
       ),
     },
   ];
+
+  const showInitialLoading =
+    selectedClub === Club.SPARKS &&
+    sparksLoading &&
+    studentSummaries.size === 0 &&
+    studentProgresses.size === 0
 
   return (
     <div className="space-y-6">
@@ -382,7 +385,7 @@ export default function HandbookPage() {
 
       {/* 모바일: 선생님별 카드 형태 */}
       <div className="block md:hidden">
-        {selectedClub === Club.SPARKS && sparksLoading ? (
+        {showInitialLoading ? (
           <div className="text-center py-8">
             <p>로딩 중...</p>
           </div>
@@ -424,11 +427,12 @@ export default function HandbookPage() {
                               {selectedClub === Club.SPARKS && (
                                 <Button
                                   size="sm"
+                                  aria-busy={(pendingCounts[student.id] || 0) > 0}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleQuickCompleteClick(student);
                                   }}
-                                  className="text-xs px-3 py-1"
+                                  className={`text-xs px-3 py-1${(pendingCounts[student.id] || 0) > 0 ? ' opacity-70' : ''}`}
                                 >
                                   <Play className="w-3 h-3 mr-1" />
                                   완료
@@ -466,7 +470,7 @@ export default function HandbookPage() {
 
       {/* 데스크톱: 테이블 */}
       <div className="hidden md:block">
-        {selectedClub === Club.SPARKS && sparksLoading ? (
+        {showInitialLoading ? (
           <div className="text-center py-8">
             <p>로딩 중...</p>
           </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Calendar, CheckCircle, Lock } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Input } from '../ui/Input'
@@ -71,7 +71,8 @@ export function SparksProgressBoard({
   const bookRecords = records.filter((record) => record.handbook === handbook)
   const [editor, setEditor] = useState<EditorState | null>(null)
   const [dateError, setDateError] = useState('')
-  const [pendingKey, setPendingKey] = useState('')
+  const pendingRef = useRef(new Set<string>())
+  const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string>>(new Set())
   const [lockNotice, setLockNotice] = useState('')
 
   const jewelLock = jewelLockMessage(bookRecords, handbook)
@@ -86,15 +87,17 @@ export function SparksProgressBoard({
     action: () => Promise<void>,
     success: string,
   ) => {
-    if (pendingKey) return
-    setPendingKey(key)
+    if (pendingRef.current.has(key)) return
+    pendingRef.current.add(key)
+    setPendingKeys(new Set(pendingRef.current))
     try {
       await action()
       notifySuccess(success)
     } catch (error) {
       notifyError(errorText(error, '진도를 저장하지 못했습니다.'))
     } finally {
-      setPendingKey('')
+      pendingRef.current.delete(key)
+      setPendingKeys(new Set(pendingRef.current))
     }
   }
 
@@ -118,40 +121,45 @@ export function SparksProgressBoard({
       notifyError('오늘 이후 날짜는 기록할 수 없습니다.')
       return
     }
-    const date = isoToLocalDate(editor.iso)
-    setPendingKey('editor')
-    try {
-      if (editor.recordId) {
-        await onChangeDate(editor.recordId, date)
-        notifySuccess('날짜를 수정했습니다.')
-      } else if (editor.draft) {
-        await onComplete({ ...editor.draft, completedDate: date })
-        notifySuccess('진도를 완료했습니다.')
-      }
-      setEditor(null)
-    } catch (error) {
-      const message = errorText(error, '날짜를 저장하지 못했습니다.')
-      setDateError(message)
-      notifyError(message)
-    } finally {
-      setPendingKey('')
-    }
+    const current = editor
+    const date = isoToLocalDate(current.iso)
+    setEditor(null)
+    await run(
+      'editor',
+      async () => {
+        try {
+          if (current.recordId) {
+            await onChangeDate(current.recordId, date)
+          } else if (current.draft) {
+            await onComplete({ ...current.draft, completedDate: date })
+          }
+        } catch (error) {
+          setDateError(errorText(error, '날짜를 저장하지 못했습니다.'))
+          setEditor(current)
+          throw error
+        }
+      },
+      current.recordId ? '날짜를 수정했습니다.' : '진도를 완료했습니다.',
+    )
   }
 
   const removeCurrent = async () => {
     if (!editor?.recordId) return
-    setPendingKey('editor')
-    try {
-      await onRemove(editor.recordId)
-      setEditor(null)
-      notifySuccess('완료를 취소했습니다.')
-    } catch (error) {
-      const message = errorText(error, '완료를 취소하지 못했습니다.')
-      setDateError(message)
-      notifyError(message)
-    } finally {
-      setPendingKey('')
-    }
+    const current = editor
+    setEditor(null)
+    await run(
+      'editor',
+      async () => {
+        try {
+          await onRemove(current.recordId || '')
+        } catch (error) {
+          setDateError(errorText(error, '완료를 취소하지 못했습니다.'))
+          setEditor(current)
+          throw error
+        }
+      },
+      '완료를 취소했습니다.',
+    )
   }
 
   return (
@@ -183,7 +191,7 @@ export function SparksProgressBoard({
                 key={rankIndex}
                 label={`승급 ${rankIndex}`}
                 dateLabel={record ? formatProgressMonthDay(record.completedDate) : ''}
-                pending={pendingKey === `rank-${rankIndex}`}
+                pending={pendingKeys.has(`rank-${rankIndex}`)}
                 onPress={() => {
                   if (record) {
                     openEditor({
@@ -215,7 +223,7 @@ export function SparksProgressBoard({
         jewelType={JewelType.RED}
         lockedMessage={jewelLock}
         records={bookRecords}
-        pendingKey={pendingKey}
+        pendingKeys={pendingKeys}
         onLocked={setLockNotice}
         onCompleteToday={(section) =>
           completeToday(`red-${section.major}-${section.minor}`, {
@@ -249,7 +257,7 @@ export function SparksProgressBoard({
         jewelType={JewelType.GREEN}
         lockedMessage={jewelLock}
         records={bookRecords}
-        pendingKey={pendingKey}
+        pendingKeys={pendingKeys}
         onLocked={setLockNotice}
         onCompleteToday={(section) =>
           completeToday(`green-${section.major}-${section.minor}`, {
@@ -297,7 +305,7 @@ export function SparksProgressBoard({
                 label={label}
                 dateLabel={record ? formatProgressMonthDay(record.completedDate) : ''}
                 locked={!!reviewLock}
-                pending={pendingKey === `review-${reviewIndex}`}
+                pending={pendingKeys.has(`review-${reviewIndex}`)}
                 onPress={() => {
                   if (reviewLock) {
                     setLockNotice(reviewLock)
@@ -366,7 +374,7 @@ export function SparksProgressBoard({
                     label={String(workbookIndex)}
                     dateLabel={record ? formatProgressMonthDay(record.completedDate) : ''}
                     locked={!!workbookLock}
-                    pending={pendingKey === `${track.id}-${workbookIndex}`}
+                    pending={pendingKeys.has(`${track.id}-${workbookIndex}`)}
                     onPress={() => {
                       if (workbookLock) {
                         setLockNotice(workbookLock)
@@ -425,14 +433,14 @@ export function SparksProgressBoard({
           {dateError ? <p className="text-sm text-destructive">{dateError}</p> : null}
           <div className="flex flex-wrap justify-end gap-2">
             {editor?.recordId ? (
-              <Button variant="destructive" size="sm" onClick={() => void removeCurrent()} disabled={!!pendingKey}>
+              <Button variant="destructive" size="sm" onClick={() => void removeCurrent()} disabled={pendingKeys.has('editor')}>
                 완료 취소
               </Button>
             ) : null}
             <Button variant="outline" size="sm" onClick={() => setEditor(null)}>
               닫기
             </Button>
-            <Button size="sm" onClick={() => void saveEditor()} disabled={!!pendingKey || !editor?.iso}>
+            <Button size="sm" onClick={() => void saveEditor()} disabled={pendingKeys.has('editor') || !editor?.iso}>
               날짜 저장
             </Button>
           </div>
@@ -457,7 +465,7 @@ function JewelBlock({
   jewelType,
   lockedMessage,
   records,
-  pendingKey,
+  pendingKeys,
   onLocked,
   onCompleteToday,
   onEdit,
@@ -467,7 +475,7 @@ function JewelBlock({
   jewelType: JewelType
   lockedMessage: string | null
   records: JewelSectionProgress[]
-  pendingKey: string
+  pendingKeys: ReadonlySet<string>
   onLocked: (message: string) => void
   onCompleteToday: (section: JewelSection) => void
   onEdit: (section: JewelSection, record: JewelSectionProgress | undefined) => void
@@ -497,7 +505,7 @@ function JewelBlock({
               label={sectionToString(section)}
               dateLabel={record ? formatProgressMonthDay(record.completedDate) : ''}
               locked={!!lockedMessage}
-              pending={pendingKey === key}
+              pending={pendingKeys.has(key)}
               onPress={() => {
                 if (lockedMessage) {
                   onLocked(lockedMessage)
