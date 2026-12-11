@@ -6,7 +6,7 @@ export function notifySuccess(message: string) {
   toast({
     title: message,
     variant: 'success',
-    duration: 3200,
+    duration: 2000,
   })
 }
 
@@ -14,7 +14,7 @@ export function notifyError(message: string) {
   toast({
     title: message,
     variant: 'destructive',
-    duration: 5000,
+    duration: 3000,
   })
 }
 
