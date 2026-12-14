@@ -195,68 +195,62 @@ export function Navigation() {
                 <MenuIcon className="h-5 w-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[280px]">
-              <SheetHeader>
-                <SheetTitle>메뉴</SheetTitle>
-              </SheetHeader>
+            <SheetContent
+              side="right"
+              className="flex h-dvh w-[280px] flex-col gap-0 overflow-hidden p-0"
+            >
+              <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+                <SheetHeader>
+                  <SheetTitle>메뉴</SheetTitle>
+                </SheetHeader>
 
-              {/* 사용자 정보 */}
-              {user && (
-                <div className="mt-6 mb-4">
-                  <div className="flex items-center gap-3 px-2 py-3">
-                    <Avatar className="h-10 w-10">
-                      <AvatarFallback className="bg-primary text-primary-foreground">
-                        {getInitials(user.displayName)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <div className="text-sm font-medium">
-                        {accountLabel}
+                {/* 사용자 정보 */}
+                {user && (
+                  <div className="mt-6 mb-4">
+                    <div className="flex items-center gap-3 px-2 py-3">
+                      <Avatar className="h-10 w-10">
+                        <AvatarFallback className="bg-primary text-primary-foreground">
+                          {getInitials(user.displayName)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <div className="text-sm font-medium">
+                          {accountLabel}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* 네비게이션 메뉴 */}
-              <nav className="flex flex-col gap-1 mt-4">
-                {visibleNavItems.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={Boolean(item.end)}
-                    onClick={handleNavClick}
-                    className={({ isActive }) =>
-                      [
-                        'px-3 py-2 rounded-md text-sm font-medium transition-colors',
-                        isActive
-                          ? 'bg-primary text-primary-foreground'
-                          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                      ]
-                        .filter(Boolean)
-                        .join(' ')
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                ))}
-              </nav>
+                {/* 네비게이션 메뉴 */}
+                <nav className="flex flex-col gap-1 mt-4">
+                  {visibleNavItems.map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={Boolean(item.end)}
+                      onClick={handleNavClick}
+                      className={({ isActive }) =>
+                        [
+                          'px-3 py-2 rounded-md text-sm font-medium transition-colors',
+                          isActive
+                            ? 'bg-primary text-primary-foreground'
+                            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                        ]
+                          .filter(Boolean)
+                          .join(' ')
+                      }
+                    >
+                      {item.label}
+                    </NavLink>
+                  ))}
+                </nav>
 
-              {/* 계정 메뉴 */}
-              {user && (
-                <>
-                  <div className="mt-6 pt-6 border-t">
-                    <nav className="flex flex-col gap-1">
-                      <button
-                        onClick={() => {
-                          navigate('/settings')
-                          handleNavClick()
-                        }}
-                        className="px-3 py-2 rounded-md text-sm font-medium text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                      >
-                        {isParentUser ? '내 계정' : '프로필'}
-                      </button>
-                      {isParentUser ? null : (
+                {/* 계정 메뉴 */}
+                {user && (
+                  <>
+                    <div className="mt-6 pt-6 border-t">
+                      <nav className="flex flex-col gap-1">
                         <button
                           onClick={() => {
                             navigate('/settings')
@@ -264,40 +258,51 @@ export function Navigation() {
                           }}
                           className="px-3 py-2 rounded-md text-sm font-medium text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                         >
-                          설정
+                          {isParentUser ? '내 계정' : '프로필'}
                         </button>
-                      )}
-                      <button
-                        onClick={toggleTheme}
-                        className="px-3 py-2 rounded-md text-sm font-medium text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors flex items-center gap-2 justify-between w-full"
-                      >
-                        <span>테마</span>
-                        <div className="flex items-center gap-1.5">
-                          {theme === 'dark' ? (
-                            <>
-                              <Moon className="h-4 w-4" />
-                              <ArrowRight className="h-3 w-3" />
-                              <Sun className="h-4 w-4" />
-                            </>
-                          ) : (
-                            <>
-                              <Sun className="h-4 w-4" />
-                              <ArrowRight className="h-3 w-3" />
-                              <Moon className="h-4 w-4" />
-                            </>
-                          )}
-                        </div>
-                      </button>
-                      <button
-                        onClick={handleLogout}
-                        className="px-3 py-2 rounded-md text-sm font-medium text-left text-destructive hover:bg-muted transition-colors"
-                      >
-                        로그아웃
-                      </button>
-                    </nav>
-                  </div>
-                </>
-              )}
+                        {isParentUser ? null : (
+                          <button
+                            onClick={() => {
+                              navigate('/settings')
+                              handleNavClick()
+                            }}
+                            className="px-3 py-2 rounded-md text-sm font-medium text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                          >
+                            설정
+                          </button>
+                        )}
+                        <button
+                          onClick={toggleTheme}
+                          className="px-3 py-2 rounded-md text-sm font-medium text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors flex items-center gap-2 justify-between w-full"
+                        >
+                          <span>테마</span>
+                          <div className="flex items-center gap-1.5">
+                            {theme === 'dark' ? (
+                              <>
+                                <Moon className="h-4 w-4" />
+                                <ArrowRight className="h-3 w-3" />
+                                <Sun className="h-4 w-4" />
+                              </>
+                            ) : (
+                              <>
+                                <Sun className="h-4 w-4" />
+                                <ArrowRight className="h-3 w-3" />
+                                <Moon className="h-4 w-4" />
+                              </>
+                            )}
+                          </div>
+                        </button>
+                        <button
+                          onClick={handleLogout}
+                          className="px-3 py-2 rounded-md text-sm font-medium text-left text-destructive hover:bg-muted transition-colors"
+                        >
+                          로그아웃
+                        </button>
+                      </nav>
+                    </div>
+                  </>
+                )}
+              </div>
             </SheetContent>
           </Sheet>
         </div>
