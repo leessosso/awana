@@ -15,6 +15,7 @@ import type {
   TeacherPosition,
   TeacherProgram,
   TeacherTeam,
+  OfficerPosition,
 } from '../models/User'
 import {
   TeacherPosition as TeacherPositionEnum,
@@ -120,4 +121,22 @@ export async function updateTeacherAssignment(
       throw error
     }
   }
+
+export async function updateOfficerPosition(
+  userId: string,
+  officerPosition: OfficerPosition | null,
+): Promise<void> {
+  if (!isFirebaseConfigured() || !db) {
+    throw new Error('Firebase가 설정되지 않았습니다.')
+  }
+
+  try {
+    await updateDoc(doc(db, 'users', userId), {
+      officerPosition: officerPosition ?? deleteField(),
+    })
+  } catch (error) {
+    console.error('임원 직책 업데이트 실패:', error)
+    throw error
+  }
+}
 
