@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { Menu as MenuIcon, Moon, Sun, ArrowRight } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
 import { UserRole } from '../../models/User'
+import { canAccessOfficerBoard } from '../../utils/permissions'
 import { useTheme } from '../../contexts/ThemeContext'
 import { Avatar, AvatarFallback } from '../ui/avatar'
 import {
@@ -61,7 +62,11 @@ export function Navigation() {
   }
 
   const isParentUser = user?.role === UserRole.PARENT
-  const visibleNavItems = isParentUser ? parentNavItems : staffNavItems
+  const visibleNavItems = isParentUser
+    ? parentNavItems
+    : canAccessOfficerBoard(user)
+      ? [...staffNavItems, { to: '/officers', label: '임원 게시판' }]
+      : staffNavItems
   const accountLabel = isParentUser
     ? user?.displayName
     : `${user?.displayName || ''}님`
@@ -84,7 +89,7 @@ export function Navigation() {
           </NavLink>
 
           {/* 데스크톱 네비게이션 */}
-          <nav className="hidden gap-6 text-sm font-medium text-muted-foreground md:flex">
+          <nav className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto px-3 text-sm font-medium text-muted-foreground md:flex">
             {visibleNavItems.map((item) => (
               <NavLink
                 key={item.to}
@@ -92,7 +97,7 @@ export function Navigation() {
                 end={Boolean(item.end)}
                 className={({ isActive }) =>
                   [
-                    'transition-colors hover:text-foreground py-2 px-3 rounded-md',
+                    'shrink-0 transition-colors hover:text-foreground py-2 px-2 rounded-md',
                     isActive ? 'text-foreground bg-muted' : undefined,
                   ]
                     .filter(Boolean)

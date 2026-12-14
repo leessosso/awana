@@ -22,6 +22,14 @@ export enum TeacherPosition {
 export type TeacherProgram = 'Sparks' | 'T&T'
 export type TeacherTeam = 'green' | 'yellow' | 'blue' | 'red'
 
+export enum OfficerPosition {
+  ELDER = 'elder', // 담당장로
+  HEAD_DEACON = 'head_deacon', // 부장집사
+  GENERAL_SECRETARY = 'general_secretary', // 총무
+  TREASURER = 'treasurer', // 회계
+  CLERK = 'clerk', // 서기
+}
+
 export interface User {
   uid: string
   email: string
@@ -46,6 +54,8 @@ export interface User {
   dateOfBirth?: string // 생년월일 (YYYY-MM-DD)
   emergencyContact?: string // 비상연락처
   emergencyPhone?: string // 비상연락처 전화번호
+
+  officerPosition?: OfficerPosition // 임원 직책. 없으면 임원 게시판에 들어갈 수 없다
 }
 
 export interface UserProfile extends User {
