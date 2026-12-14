@@ -317,6 +317,9 @@ export default function SessionStagePage() {
           >
             순서
           </button>
+          <Link to="/session/edit" className="rounded-md px-3 py-1.5 hover:bg-white/15">
+            순서 편집
+          </Link>
           <Link
             to="/dashboard"
             className="rounded-md px-3 py-1.5 hover:bg-white/15"

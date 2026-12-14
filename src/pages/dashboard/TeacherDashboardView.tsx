@@ -50,9 +50,18 @@ export function TeacherDashboardView({
 
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-4">
         {view.summary.map((item) => (
-          <div key={item.label} className="bg-card px-4 py-3">
-            <dt className="text-sm text-muted-foreground">{item.label}</dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">{item.value}</dd>
+          <div key={item.label} className="bg-card">
+            {item.to ? (
+              <Link to={item.to} className="block min-h-11 px-4 py-3 hover:bg-muted">
+                <dt className="text-sm text-muted-foreground">{item.label}</dt>
+                <dd className="mt-1 text-2xl font-semibold tabular-nums">{item.value}</dd>
+              </Link>
+            ) : (
+              <div className="px-4 py-3">
+                <dt className="text-sm text-muted-foreground">{item.label}</dt>
+                <dd className="mt-1 text-2xl font-semibold tabular-nums">{item.value}</dd>
+              </div>
+            )}
           </div>
         ))}
       </dl>

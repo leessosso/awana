@@ -9,6 +9,7 @@ import { calculateTotalScores, teamColors, type GameTimeProgram } from '../../mo
 import { useGameTimeStore } from '../../store/gameTimeStore'
 import { notifyError } from '../../lib/notify'
 import { useTeamActivityScoreStore } from '../../store/teamActivityScoreStore'
+import { GameTimeSectionNav } from './GameTimeSectionNav'
 
 type TeamKey = 'green' | 'yellow' | 'blue' | 'red'
 
@@ -150,8 +151,7 @@ export default function GameTimeRevealPage ({
 }: {
   program?: GameTimeProgram
 } = {}) {
-  // @ts-ignore
-  const [searchParams, ] = useSearchParams()
+  const [searchParams] = useSearchParams()
   const [selectedDate, setSelectedDate] = useState(searchParams.get('date') || getKoreanDateString())
   const [selectedProgram, setSelectedProgram] = useState<GameTimeProgram>(
     program ?? parseProgram(searchParams.get('program'))
@@ -272,6 +272,7 @@ export default function GameTimeRevealPage ({
           : 'min-h-[calc(100vh-4rem)] space-y-6 rounded-xl border bg-gradient-to-b from-background via-muted/30 to-muted/60 p-4 text-foreground md:p-8'
       }
     >
+      {program !== undefined || isFullscreen ? null : <GameTimeSectionNav />}
       <div className="flex shrink-0 flex-col gap-4 md:flex-row md:items-center md:justify-end">
         <div className="flex flex-wrap gap-2 items-center">
           <Input

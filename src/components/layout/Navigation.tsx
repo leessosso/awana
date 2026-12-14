@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
-import { Menu as MenuIcon, Moon, Sun, ArrowRight } from 'lucide-react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { ChevronDown, Menu as MenuIcon, Moon, Sun, ArrowRight } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '../../store/authStore'
 import { UserRole } from '../../models/User'
 import { canAccessOfficerBoard } from '../../utils/permissions'
@@ -25,31 +26,41 @@ import {
 
 type NavItem = { to: string; label: string; end?: boolean }
 
-const navItems: NavItem[] = [
-  { to: '/dashboard', label: '대시보드' },
+const primaryNavItems: NavItem[] = [
+  { to: '/dashboard', label: '대시보드', end: true },
   { to: '/attendance', label: '출석 관리' },
   { to: '/handbook', label: '핸드북' },
-  { to: '/game-time', label: '게임시간', end: true },
-  { to: '/team-activity-score', label: '팀활동 점수' },
-  { to: '/game-time/reveal', label: '점수 공개' },
   { to: '/session', label: '모임 진행', end: true },
-  { to: '/session/edit', label: '모임 순서' },
+  { to: '/game-time', label: '게임시간' },
+]
+
+const moreNavItems: NavItem[] = [
   { to: '/students', label: '학생 관리' },
   { to: '/reports', label: '보고서' },
-]
-
-const parentNavItems: NavItem[] = [{ to: '/dashboard', label: '대시보드' }]
-
-const staffNavItems: NavItem[] = [
-  ...navItems,
-  { to: '/parent-links', label: '학부모 승인' },
   { to: '/news', label: '소식·공지' },
+  { to: '/parent-links', label: '학부모 승인' },
 ]
+
+const parentNavItems: NavItem[] = [{ to: '/dashboard', label: '대시보드', end: true }]
+
+function matchesPath(pathname: string, item: NavItem) {
+  if (item.to === '/game-time') {
+    return (
+      pathname === '/game-time' ||
+      pathname.startsWith('/game-time/') ||
+      pathname === '/team-activity-score' ||
+      pathname.startsWith('/team-activity-score/')
+    )
+  }
+  if (item.end) return pathname === item.to
+  return pathname === item.to || pathname.startsWith(`${item.to}/`)
+}
 
 export function Navigation() {
   const { user, signOut } = useAuthStore()
   const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [isOpen, setIsOpen] = useState(false)
 
   const handleLogout = async () => {
@@ -62,11 +73,16 @@ export function Navigation() {
   }
 
   const isParentUser = user?.role === UserRole.PARENT
-  const visibleNavItems = isParentUser
-    ? parentNavItems
+  const visibleNavItems = isParentUser ? parentNavItems : primaryNavItems
+  const visibleMoreItems = isParentUser
+    ? []
     : canAccessOfficerBoard(user)
-      ? [...staffNavItems, { to: '/officers', label: '임원 게시판' }]
-      : staffNavItems
+      ? [...moreNavItems, { to: '/officers', label: '임원 게시판' }]
+      : moreNavItems
+  const moreActive = visibleMoreItems.some((item) => matchesPath(pathname, item))
+  const [moreOverride, setMoreOverride] = useState<{ path: string; open: boolean } | null>(null)
+  const moreExpanded = moreOverride?.path === pathname ? moreOverride.open : moreActive
+
   const accountLabel = isParentUser
     ? user?.displayName
     : `${user?.displayName || ''}님`
@@ -94,19 +110,48 @@ export function Navigation() {
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={Boolean(item.end)}
-                className={({ isActive }) =>
-                  [
-                    'shrink-0 transition-colors hover:text-foreground py-2 px-2 rounded-md',
-                    isActive ? 'text-foreground bg-muted' : undefined,
-                  ]
-                    .filter(Boolean)
-                    .join(' ')
+                end={item.to === '/game-time' ? false : Boolean(item.end)}
+                className={() =>
+                  cn(
+                    'shrink-0 rounded-md px-2 py-2 transition-colors hover:text-foreground',
+                    matchesPath(pathname, item)
+                      ? 'bg-muted text-foreground'
+                      : undefined,
+                  )
                 }
               >
                 {item.label}
               </NavLink>
             ))}
+            {visibleMoreItems.length > 0 ? (
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className={cn(
+                      'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-2 transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring',
+                      moreActive ? 'bg-muted text-foreground' : undefined,
+                    )}
+                  >
+                    더보기
+                    <ChevronDown className="h-4 w-4" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-44">
+                  {visibleMoreItems.map((item) => (
+                    <DropdownMenuItem
+                      key={item.to}
+                      onClick={() => navigate(item.to)}
+                      className={
+                        matchesPath(pathname, item) ? 'bg-muted' : undefined
+                      }
+                    >
+                      {item.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
           </nav>
 
           {/* 데스크톱 사용자 메뉴 - 아바타 + 이름 */}
@@ -138,20 +183,9 @@ export function Navigation() {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {isParentUser ? (
-                  <DropdownMenuItem onClick={() => navigate('/settings')}>
-                    내 계정
-                  </DropdownMenuItem>
-                ) : (
-                  <>
-                    <DropdownMenuItem onClick={() => navigate('/settings')}>
-                      프로필
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => navigate('/settings')}>
-                      설정
-                    </DropdownMenuItem>
-                  </>
-                )}
+                <DropdownMenuItem onClick={() => navigate('/settings')}>
+                  {isParentUser ? '내 계정' : '설정'}
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={toggleTheme}>
                   <div className="flex items-center gap-2 w-full">
                     <span>테마</span>
@@ -195,109 +229,151 @@ export function Navigation() {
                 <MenuIcon className="h-5 w-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[280px]">
-              <SheetHeader>
-                <SheetTitle>메뉴</SheetTitle>
-              </SheetHeader>
+            <SheetContent
+              side="right"
+              className="flex h-dvh w-[280px] flex-col gap-0 overflow-hidden p-0"
+            >
+              <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+                <SheetHeader>
+                  <SheetTitle>메뉴</SheetTitle>
+                </SheetHeader>
 
-              {/* 사용자 정보 */}
-              {user && (
-                <div className="mt-6 mb-4">
-                  <div className="flex items-center gap-3 px-2 py-3">
-                    <Avatar className="h-10 w-10">
-                      <AvatarFallback className="bg-primary text-primary-foreground">
-                        {getInitials(user.displayName)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <div className="text-sm font-medium">
-                        {accountLabel}
+                {/* 사용자 정보 */}
+                {user && (
+                  <div className="mt-6 mb-4">
+                    <div className="flex items-center gap-3 px-2 py-3">
+                      <Avatar className="h-10 w-10">
+                        <AvatarFallback className="bg-primary text-primary-foreground">
+                          {getInitials(user.displayName)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <div className="text-sm font-medium">
+                          {accountLabel}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* 네비게이션 메뉴 */}
-              <nav className="flex flex-col gap-1 mt-4">
-                {visibleNavItems.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={Boolean(item.end)}
-                    onClick={handleNavClick}
-                    className={({ isActive }) =>
-                      [
-                        'px-3 py-2 rounded-md text-sm font-medium transition-colors',
-                        isActive
-                          ? 'bg-primary text-primary-foreground'
-                          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                      ]
-                        .filter(Boolean)
-                        .join(' ')
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                ))}
-              </nav>
+                {/* 네비게이션 메뉴 */}
+                <nav className="mt-4 flex flex-col gap-1">
+                  {visibleNavItems.map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.to === '/game-time' ? false : Boolean(item.end)}
+                      onClick={handleNavClick}
+                      className={() =>
+                        cn(
+                          'rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                          matchesPath(pathname, item)
+                            ? 'bg-primary text-primary-foreground'
+                            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                        )
+                      }
+                    >
+                      {item.label}
+                    </NavLink>
+                  ))}
+                </nav>
 
-              {/* 계정 메뉴 */}
-              {user && (
-                <>
-                  <div className="mt-6 pt-6 border-t">
-                    <nav className="flex flex-col gap-1">
-                      <button
-                        onClick={() => {
-                          navigate('/settings')
-                          handleNavClick()
-                        }}
-                        className="px-3 py-2 rounded-md text-sm font-medium text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                      >
-                        {isParentUser ? '내 계정' : '프로필'}
-                      </button>
-                      {isParentUser ? null : (
+                {visibleMoreItems.length > 0 ? (
+                  <div className="mt-4">
+                    <button
+                      type="button"
+                      aria-expanded={moreExpanded}
+                      aria-controls="mobile-more-nav"
+                      onClick={() =>
+                        setMoreOverride({ path: pathname, open: !moreExpanded })
+                      }
+                      className={cn(
+                        'flex min-h-11 w-full items-center justify-between rounded-md px-3 text-left text-sm font-medium',
+                        moreActive
+                          ? 'bg-muted text-foreground'
+                          : 'text-muted-foreground',
+                      )}
+                    >
+                      더보기
+                      <ChevronDown
+                        className={cn(
+                          'h-4 w-4 shrink-0 transition-transform',
+                          moreExpanded ? 'rotate-180' : undefined,
+                        )}
+                        aria-hidden
+                      />
+                    </button>
+                    {moreExpanded ? (
+                      <nav id="mobile-more-nav" className="mt-1 flex flex-col gap-1">
+                        {visibleMoreItems.map((item) => (
+                          <NavLink
+                            key={item.to}
+                            to={item.to}
+                            onClick={handleNavClick}
+                            className={() =>
+                              cn(
+                                'flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors',
+                                matchesPath(pathname, item)
+                                  ? 'bg-primary text-primary-foreground'
+                                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                              )
+                            }
+                          >
+                            {item.label}
+                          </NavLink>
+                        ))}
+                      </nav>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {/* 계정 메뉴 */}
+                {user && (
+                  <>
+                    <div className="mt-6 pt-6 border-t">
+                      <nav className="flex flex-col gap-1">
                         <button
+                          type="button"
                           onClick={() => {
                             navigate('/settings')
                             handleNavClick()
                           }}
-                          className="px-3 py-2 rounded-md text-sm font-medium text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                          className="rounded-md px-3 py-2 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                         >
-                          설정
+                          {isParentUser ? '내 계정' : '설정'}
                         </button>
-                      )}
-                      <button
-                        onClick={toggleTheme}
-                        className="px-3 py-2 rounded-md text-sm font-medium text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors flex items-center gap-2 justify-between w-full"
-                      >
-                        <span>테마</span>
-                        <div className="flex items-center gap-1.5">
-                          {theme === 'dark' ? (
-                            <>
-                              <Moon className="h-4 w-4" />
-                              <ArrowRight className="h-3 w-3" />
-                              <Sun className="h-4 w-4" />
-                            </>
-                          ) : (
-                            <>
-                              <Sun className="h-4 w-4" />
-                              <ArrowRight className="h-3 w-3" />
-                              <Moon className="h-4 w-4" />
-                            </>
-                          )}
-                        </div>
-                      </button>
-                      <button
-                        onClick={handleLogout}
-                        className="px-3 py-2 rounded-md text-sm font-medium text-left text-destructive hover:bg-muted transition-colors"
-                      >
-                        로그아웃
-                      </button>
-                    </nav>
-                  </div>
-                </>
-              )}
+                        <button
+                          onClick={toggleTheme}
+                          className="px-3 py-2 rounded-md text-sm font-medium text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors flex items-center gap-2 justify-between w-full"
+                        >
+                          <span>테마</span>
+                          <div className="flex items-center gap-1.5">
+                            {theme === 'dark' ? (
+                              <>
+                                <Moon className="h-4 w-4" />
+                                <ArrowRight className="h-3 w-3" />
+                                <Sun className="h-4 w-4" />
+                              </>
+                            ) : (
+                              <>
+                                <Sun className="h-4 w-4" />
+                                <ArrowRight className="h-3 w-3" />
+                                <Moon className="h-4 w-4" />
+                              </>
+                            )}
+                          </div>
+                        </button>
+                        <button
+                          onClick={handleLogout}
+                          className="px-3 py-2 rounded-md text-sm font-medium text-left text-destructive hover:bg-muted transition-colors"
+                        >
+                          로그아웃
+                        </button>
+                      </nav>
+                    </div>
+                  </>
+                )}
+              </div>
             </SheetContent>
           </Sheet>
         </div>
