@@ -23,6 +23,7 @@ import { createTeacherAccount } from '../services/teacherAccountService'
 import { updateCurrentUserPassword } from '../services/authService'
 import type { User } from '../models/User'
 import {
+  OfficerPosition,
   TeacherPosition,
   type TeacherProgram,
   type TeacherTeam,
@@ -37,7 +38,12 @@ import {
   getTeacherProgramLabel,
   getTeacherTeamLabel,
 } from '../constants/teacherAssignment'
-import { canManageUsers } from '../utils/permissions'
+import { canManageUsers, isAdmin } from '../utils/permissions'
+import {
+  NO_OFFICER_POSITION,
+  OFFICER_POSITIONS,
+  getOfficerPositionLabel,
+} from '../constants/officerPositions'
 import { normalizeLoginInput } from '../utils/loginIdentity'
 import { errorText, notifyError, notifySuccess } from '../lib/notify'
 
@@ -46,7 +52,7 @@ const DEFAULT_TEACHER_PROGRAM: TeacherProgram = 'Sparks'
 const DEFAULT_TEACHER_TEAM: TeacherTeam = 'yellow'
 
 export default function SettingsPage() {
-  const { user } = useAuthStore()
+  const { user, updateUser } = useAuthStore()
   const [teachers, setTeachers] = useState<User[]>([])
   const [isLoadingTeachers, setIsLoadingTeachers] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
@@ -70,6 +76,8 @@ export default function SettingsPage() {
   const [isSavingTeacherId, setIsSavingTeacherId] = useState<string | null>(
     null,
   )
+  const [officerDrafts, setOfficerDrafts] = useState<Record<string, string>>({})
+  const [savingOfficerId, setSavingOfficerId] = useState<string | null>(null)
   const [editingAssignments, setEditingAssignments] = useState<
     Record<
       string,
@@ -86,6 +94,7 @@ export default function SettingsPage() {
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
 
   const isUserManager = canManageUsers(user)
+  const isSiteAdmin = isAdmin(user)
   const canRenderTeacherSettings = isUserManager
   const previewLoginId = normalizeLoginInput(displayName)
   const headTeacherOptions = teachers.filter(
@@ -101,6 +110,15 @@ export default function SettingsPage() {
     try {
       const teacherList = await userService.getTeachers()
       setTeachers(teacherList)
+      setOfficerDrafts(
+        teacherList.reduce(
+          (acc, teacher) => ({
+            ...acc,
+            [teacher.uid]: teacher.officerPosition || NO_OFFICER_POSITION,
+          }),
+          {} as Record<string, string>,
+        ),
+      )
       setEditingAssignments(
         teacherList.reduce(
           (acc, teacher) => ({
@@ -223,6 +241,35 @@ export default function SettingsPage() {
       notifyError(message)
     } finally {
       setIsSavingTeacherId(null)
+    }
+  }
+
+  const handleSaveOfficerPosition = async (teacher: User) => {
+    const draft = officerDrafts[teacher.uid] || NO_OFFICER_POSITION
+    const next =
+      draft === NO_OFFICER_POSITION ? null : (draft as OfficerPosition)
+
+    setError(null)
+    setSuccessMessage(null)
+    setSavingOfficerId(teacher.uid)
+    try {
+      await userService.updateOfficerPosition(teacher.uid, next)
+      if (user?.uid === teacher.uid) {
+        updateUser({ officerPosition: next ?? undefined })
+      }
+      setSuccessMessage(
+        next
+          ? `${teacher.displayName} 님의 임원 직책을 저장했습니다.`
+          : `${teacher.displayName} 님의 임원 직책을 해제했습니다.`,
+      )
+      notifySuccess(next ? '임원 직책을 저장했습니다.' : '임원 직책을 해제했습니다.')
+      await loadTeachers()
+    } catch (updateError) {
+      const message = errorText(updateError, '임원 직책을 저장하지 못했습니다.')
+      setError(message)
+      notifyError(message)
+    } finally {
+      setSavingOfficerId(null)
     }
   }
 
@@ -534,6 +581,9 @@ export default function SettingsPage() {
                             teacher.headTeacherId
                               ? ` / 소속 담임: ${teachers.find((t) => t.uid === teacher.headTeacherId)?.displayName || '알 수 없음'}`
                               : ''}
+                            {' / 임원: '}
+                            {getOfficerPositionLabel(teacher.officerPosition) ||
+                              '없음'}
                           </p>
                         </div>
                         <Button
@@ -728,6 +778,55 @@ export default function SettingsPage() {
                           </SelectContent>
                         </Select>
                       </div>
+                      {isSiteAdmin ? (
+                        <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end">
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <label className="text-sm font-medium">
+                              임원 직책
+                            </label>
+                            <Select
+                              value={
+                                officerDrafts[teacher.uid] ||
+                                NO_OFFICER_POSITION
+                              }
+                              onValueChange={(value) =>
+                                setOfficerDrafts((prev) => ({
+                                  ...prev,
+                                  [teacher.uid]: value,
+                                }))
+                              }
+                            >
+                              <SelectTrigger aria-label="임원 직책">
+                                <SelectValue placeholder="임원 직책" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value={NO_OFFICER_POSITION}>
+                                  없음
+                                </SelectItem>
+                                {OFFICER_POSITIONS.map((item) => (
+                                  <SelectItem
+                                    key={item.value}
+                                    value={item.value}
+                                  >
+                                    {item.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={savingOfficerId === teacher.uid}
+                            onClick={() => handleSaveOfficerPosition(teacher)}
+                          >
+                            {savingOfficerId === teacher.uid
+                              ? '저장 중...'
+                              : '임원 직책 저장'}
+                          </Button>
+                        </div>
+                      ) : null}
                     </div>
                   ))}
                 </div>

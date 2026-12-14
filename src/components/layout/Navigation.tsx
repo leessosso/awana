@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Menu as MenuIcon, Moon, Sun, ArrowRight } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
+import { canAccessOfficerBoard } from '../../utils/permissions'
 import { useTheme } from '../../contexts/ThemeContext'
 import { Avatar, AvatarFallback } from '../ui/avatar'
 import {
@@ -36,6 +37,9 @@ const navItems = [
 
 export function Navigation() {
   const { user, signOut } = useAuthStore()
+  const visibleNavItems = canAccessOfficerBoard(user)
+    ? [...navItems, { to: '/officers', label: '임원 게시판' }]
+    : navItems
   const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
@@ -67,15 +71,15 @@ export function Navigation() {
           </NavLink>
 
           {/* 데스크톱 네비게이션 */}
-          <nav className="hidden gap-6 text-sm font-medium text-muted-foreground md:flex">
-            {navItems.map((item) => (
+          <nav className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto px-3 text-sm font-medium text-muted-foreground md:flex">
+            {visibleNavItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={Boolean(item.end)}
                 className={({ isActive }) =>
                   [
-                    'transition-colors hover:text-foreground py-2 px-3 rounded-md',
+                    'shrink-0 transition-colors hover:text-foreground py-2 px-2 rounded-md',
                     isActive ? 'text-foreground bg-muted' : undefined,
                   ]
                     .filter(Boolean)
@@ -190,7 +194,7 @@ export function Navigation() {
 
               {/* 네비게이션 메뉴 */}
               <nav className="flex flex-col gap-1 mt-4">
-                {navItems.map((item) => (
+                {visibleNavItems.map((item) => (
                   <NavLink
                     key={item.to}
                     to={item.to}

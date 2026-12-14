@@ -175,3 +175,29 @@ export function getScopedTeacherId(user: User | null): string | undefined {
   }
   return user.uid
 }
+
+const OFFICER_POSITIONS = new Set<string>([
+  'elder',
+  'head_deacon',
+  'general_secretary',
+  'treasurer',
+  'clerk',
+])
+
+export function isOfficer(user: User | null): boolean {
+  return Boolean(
+    user?.officerPosition && OFFICER_POSITIONS.has(user.officerPosition),
+  )
+}
+
+export function canAccessOfficerBoard(user: User | null): boolean {
+  return isAdmin(user) || isOfficer(user)
+}
+
+export function canManageOfficerPost(
+  user: User | null,
+  authorId: string,
+): boolean {
+  if (!user) return false
+  return isAdmin(user) || user.uid === authorId
+}

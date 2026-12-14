@@ -14,10 +14,76 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
+    function isOfficerPosition(position) {
+      return position in [
+        'elder',
+        'head_deacon',
+        'general_secretary',
+        'treasurer',
+        'clerk'
+      ];
+    }
+
+    // 임원 게시판은 관리자이거나 임원 직책이 있는 계정만 연다.
+    function isOfficer() {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && isOfficerPosition(
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('officerPosition', '')
+        );
+    }
+
+    function canUseOfficerBoard() {
+      return isAdmin() || isOfficer();
+    }
+
+    function validOfficerPost(data) {
+      return data.category in ['accounting', 'materials', 'general']
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 120
+        && data.body is string
+        && data.body.size() > 0
+        && data.body.size() <= 20000
+        && data.driveLinks is list
+        && data.driveLinks.size() <= 10
+        && data.pinned is bool
+        && data.authorId is string
+        && data.authorName is string
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (
+          !data.keys().hasAny(['authorOfficerPosition'])
+          || isOfficerPosition(data.authorOfficerPosition)
+        );
+    }
+
+    function sameOfficerPosition() {
+      return request.resource.data.get('officerPosition', '')
+        == resource.data.get('officerPosition', '');
+    }
+
+    function sameRole() {
+      return request.resource.data.get('role', '')
+        == resource.data.get('role', '');
+    }
+
     // 사용자 컬렉션
     match /users/{userId} {
-      // 인증된 사용자는 모두 읽기/쓰기 가능 (권한 체크는 애플리케이션 레벨에서 처리)
-      allow read, write: if isAuthenticated();
+      // 인증된 사용자는 읽고 쓴다. 역할과 임원 직책은 관리자만 바꾼다.
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isAdmin();
+      allow create: if isAuthenticated()
+        && !request.resource.data.keys().hasAny(['officerPosition'])
+        && request.resource.data.get('role', '') != 'admin';
+      allow delete: if isAuthenticated();
+      allow update: if isAuthenticated() && sameOfficerPosition() && sameRole();
+      allow update: if isAuthenticated()
+        && request.auth.uid == userId
+        && resource.data.role == 'admin';
+      allow update: if isAuthenticated()
+        && request.auth.uid != userId
+        && isAdmin();
     }
 
     // 로그인 인덱스 컬렉션 (로그인 전 이름 -> 이메일 매핑용)
@@ -92,6 +158,24 @@ service cloud.firestore {
     // 모임 진행 순서. 말씀·찬양처럼 매주 바뀌는 슬라이드를 같이 봅니다.
     match /sessionPlans/{planId} {
       allow read, write: if isAuthenticated();
+    }
+
+    // 임원 게시판. 파일은 없고 드라이브 링크만 저장한다.
+    match /officerPosts/{postId} {
+      allow read: if canUseOfficerBoard();
+      allow create: if canUseOfficerBoard()
+        && validOfficerPost(request.resource.data)
+        && request.resource.data.authorId == request.auth.uid;
+      allow update: if canUseOfficerBoard()
+        && validOfficerPost(request.resource.data)
+        && request.resource.data.authorId == resource.data.authorId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (
+          isAdmin()
+          || resource.data.authorId == request.auth.uid
+        );
+      allow delete: if isAdmin()
+        || (isOfficer() && resource.data.authorId == request.auth.uid);
     }
   }
 }

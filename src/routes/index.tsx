@@ -18,6 +18,10 @@ import GameTimePage from '../pages/game-time/GameTimePage'
 import GameTimeRevealPage from '../pages/game-time/GameTimeRevealPage'
 import TeamActivityScorePage from '../pages/team-activity/TeamActivityScorePage'
 import SettingsPage from '../pages/SettingsPage'
+import OfficerBoardGuard from '../pages/officers/OfficerBoardGuard'
+import OfficerBoardPage from '../pages/officers/OfficerBoardPage'
+import OfficerPostPage from '../pages/officers/OfficerPostPage'
+import OfficerPostFormPage from '../pages/officers/OfficerPostFormPage'
 import SessionStagePage from '../pages/session/SessionStagePage'
 import SessionEditorPage from '../pages/session/SessionEditorPage'
 import NotFoundPage from '../pages/NotFoundPage'
@@ -132,6 +136,16 @@ export const router = createBrowserRouter(
         {
           path: 'settings',
           element: <SettingsPage />,
+        },
+        {
+          path: 'officers',
+          element: <OfficerBoardGuard />,
+          children: [
+            { index: true, element: <OfficerBoardPage /> },
+            { path: 'new', element: <OfficerPostFormPage /> },
+            { path: ':postId/edit', element: <OfficerPostFormPage /> },
+            { path: ':postId', element: <OfficerPostPage /> },
+          ],
         },
         {
           path: 'session',
