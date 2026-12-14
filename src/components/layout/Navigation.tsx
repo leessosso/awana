@@ -32,10 +32,10 @@ const primaryNavItems: NavItem[] = [
   { to: '/handbook', label: '핸드북' },
   { to: '/session', label: '모임 진행', end: true },
   { to: '/game-time', label: '게임시간' },
-  { to: '/students', label: '학생 관리' },
 ]
 
 const moreNavItems: NavItem[] = [
+  { to: '/students', label: '학생 관리' },
   { to: '/reports', label: '보고서' },
   { to: '/news', label: '소식·공지' },
   { to: '/parent-links', label: '학부모 승인' },
@@ -80,6 +80,9 @@ export function Navigation() {
       ? [...moreNavItems, { to: '/officers', label: '임원 게시판' }]
       : moreNavItems
   const moreActive = visibleMoreItems.some((item) => matchesPath(pathname, item))
+  const [moreOverride, setMoreOverride] = useState<{ path: string; open: boolean } | null>(null)
+  const moreExpanded = moreOverride?.path === pathname ? moreOverride.open : moreActive
+
   const accountLabel = isParentUser
     ? user?.displayName
     : `${user?.displayName || ''}님`
@@ -277,35 +280,50 @@ export function Navigation() {
 
                 {visibleMoreItems.length > 0 ? (
                   <div className="mt-4">
-                    <p
+                    <button
+                      type="button"
+                      aria-expanded={moreExpanded}
+                      aria-controls="mobile-more-nav"
+                      onClick={() =>
+                        setMoreOverride({ path: pathname, open: !moreExpanded })
+                      }
                       className={cn(
-                        'rounded-md px-3 py-2 text-sm font-medium',
+                        'flex min-h-11 w-full items-center justify-between rounded-md px-3 text-left text-sm font-medium',
                         moreActive
                           ? 'bg-muted text-foreground'
                           : 'text-muted-foreground',
                       )}
                     >
                       더보기
-                    </p>
-                    <nav className="mt-1 flex flex-col gap-1">
-                      {visibleMoreItems.map((item) => (
-                        <NavLink
-                          key={item.to}
-                          to={item.to}
-                          onClick={handleNavClick}
-                          className={() =>
-                            cn(
-                              'rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                              matchesPath(pathname, item)
-                                ? 'bg-primary text-primary-foreground'
-                                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                            )
-                          }
-                        >
-                          {item.label}
-                        </NavLink>
-                      ))}
-                    </nav>
+                      <ChevronDown
+                        className={cn(
+                          'h-4 w-4 shrink-0 transition-transform',
+                          moreExpanded ? 'rotate-180' : undefined,
+                        )}
+                        aria-hidden
+                      />
+                    </button>
+                    {moreExpanded ? (
+                      <nav id="mobile-more-nav" className="mt-1 flex flex-col gap-1">
+                        {visibleMoreItems.map((item) => (
+                          <NavLink
+                            key={item.to}
+                            to={item.to}
+                            onClick={handleNavClick}
+                            className={() =>
+                              cn(
+                                'flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors',
+                                matchesPath(pathname, item)
+                                  ? 'bg-primary text-primary-foreground'
+                                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                              )
+                            }
+                          >
+                            {item.label}
+                          </NavLink>
+                        ))}
+                      </nav>
+                    ) : null}
                   </div>
                 ) : null}
 

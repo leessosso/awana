@@ -64,6 +64,7 @@ export interface DashboardNewsRow {
 export interface SummaryStat {
   label: string
   value: string
+  to?: string
 }
 
 export interface TeacherDashboardView {
@@ -461,7 +462,9 @@ function summaryStats(args: {
   meeting: MeetingInfo
   presentToday: number
 }): SummaryStat[] {
-  const stats: SummaryStat[] = [{ label: '학생', value: String(args.studentCount) }]
+  const stats: SummaryStat[] = [
+    { label: '학생', value: String(args.studentCount), to: '/students' },
+  ]
   if (args.meeting.isToday) {
     stats.push({
       label: '오늘 출석',
