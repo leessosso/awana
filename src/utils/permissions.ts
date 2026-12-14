@@ -43,6 +43,9 @@ export function getPermissionLevel(user: User | null): PermissionLevel {
           return PermissionLevel.ASSISTANT
       }
 
+    case UserRole.PARENT:
+      return PermissionLevel.NONE
+
     default:
       return PermissionLevel.NONE
   }
@@ -77,6 +80,27 @@ export function isLeader(user: User | null): boolean {
  */
 export function isTeacher(user: User | null): boolean {
   return user?.role === UserRole.TEACHER
+}
+
+/**
+ * 학부모 권한 확인
+ */
+export function isParent(user: User | null): boolean {
+  return user?.role === UserRole.PARENT
+}
+
+/**
+ * 학부모 자녀 연결 승인 (선생님 이상)
+ */
+export function canReviewParentLinks(user: User | null): boolean {
+  return hasPermission(user, PermissionLevel.ASSISTANT)
+}
+
+/**
+ * 소식·공지 작성 (선생님 이상)
+ */
+export function canManageNews(user: User | null): boolean {
+  return canReviewParentLinks(user)
 }
 
 /**

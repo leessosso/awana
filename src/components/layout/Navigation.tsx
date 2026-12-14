@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Menu as MenuIcon, Moon, Sun, ArrowRight } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
+import { UserRole } from '../../models/User'
 import { useTheme } from '../../contexts/ThemeContext'
 import { Avatar, AvatarFallback } from '../ui/avatar'
 import {
@@ -21,7 +22,9 @@ import {
   SheetTrigger,
 } from '../ui/sheet'
 
-const navItems = [
+type NavItem = { to: string; label: string; end?: boolean }
+
+const navItems: NavItem[] = [
   { to: '/dashboard', label: '대시보드' },
   { to: '/attendance', label: '출석 관리' },
   { to: '/handbook', label: '핸드북' },
@@ -32,6 +35,14 @@ const navItems = [
   { to: '/session/edit', label: '모임 순서' },
   { to: '/students', label: '학생 관리' },
   { to: '/reports', label: '보고서' },
+]
+
+const parentNavItems: NavItem[] = [{ to: '/dashboard', label: '대시보드' }]
+
+const staffNavItems: NavItem[] = [
+  ...navItems,
+  { to: '/parent-links', label: '학부모 승인' },
+  { to: '/news', label: '소식·공지' },
 ]
 
 export function Navigation() {
@@ -49,7 +60,13 @@ export function Navigation() {
     setIsOpen(false)
   }
 
-  // 사용자 이름의 첫 글자로 아바타 초기 설정
+  const isParentUser = user?.role === UserRole.PARENT
+  const visibleNavItems = isParentUser ? parentNavItems : staffNavItems
+  const accountLabel = isParentUser
+    ? user?.displayName
+    : `${user?.displayName || ''}님`
+  const homePath = isParentUser ? '/dashboard' : '/handbook'
+
   const getInitials = (name?: string) => {
     if (!name) return 'U'
     return name.charAt(0).toUpperCase()
@@ -60,7 +77,7 @@ export function Navigation() {
       <header className="sticky top-0 z-40 border-b border-border/5 bg-background/90 backdrop-blur">
         <div className="container mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-[1280px] flex h-16 items-center justify-between">
           <NavLink
-            to="/handbook"
+            to={homePath}
             className="text-lg font-semibold text-foreground"
           >
             AWANA LMS
@@ -68,7 +85,7 @@ export function Navigation() {
 
           {/* 데스크톱 네비게이션 */}
           <nav className="hidden gap-6 text-sm font-medium text-muted-foreground md:flex">
-            {navItems.map((item) => (
+            {visibleNavItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -99,7 +116,7 @@ export function Navigation() {
                   </Avatar>
                   <div className="text-left">
                     <div className="text-sm font-medium text-foreground">
-                      {user?.displayName}님
+                      {accountLabel}
                     </div>
                   </div>
                 </button>
@@ -116,12 +133,20 @@ export function Navigation() {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => navigate('/settings')}>
-                  프로필
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate('/settings')}>
-                  설정
-                </DropdownMenuItem>
+                {isParentUser ? (
+                  <DropdownMenuItem onClick={() => navigate('/settings')}>
+                    내 계정
+                  </DropdownMenuItem>
+                ) : (
+                  <>
+                    <DropdownMenuItem onClick={() => navigate('/settings')}>
+                      프로필
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/settings')}>
+                      설정
+                    </DropdownMenuItem>
+                  </>
+                )}
                 <DropdownMenuItem onClick={toggleTheme}>
                   <div className="flex items-center gap-2 w-full">
                     <span>테마</span>
@@ -181,7 +206,7 @@ export function Navigation() {
                     </Avatar>
                     <div>
                       <div className="text-sm font-medium">
-                        {user.displayName}님
+                        {accountLabel}
                       </div>
                     </div>
                   </div>
@@ -190,7 +215,7 @@ export function Navigation() {
 
               {/* 네비게이션 메뉴 */}
               <nav className="flex flex-col gap-1 mt-4">
-                {navItems.map((item) => (
+                {visibleNavItems.map((item) => (
                   <NavLink
                     key={item.to}
                     to={item.to}
@@ -224,17 +249,19 @@ export function Navigation() {
                         }}
                         className="px-3 py-2 rounded-md text-sm font-medium text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                       >
-                        프로필
+                        {isParentUser ? '내 계정' : '프로필'}
                       </button>
-                      <button
-                        onClick={() => {
-                          navigate('/settings')
-                          handleNavClick()
-                        }}
-                        className="px-3 py-2 rounded-md text-sm font-medium text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                      >
-                        설정
-                      </button>
+                      {isParentUser ? null : (
+                        <button
+                          onClick={() => {
+                            navigate('/settings')
+                            handleNavClick()
+                          }}
+                          className="px-3 py-2 rounded-md text-sm font-medium text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                        >
+                          설정
+                        </button>
+                      )}
                       <button
                         onClick={toggleTheme}
                         className="px-3 py-2 rounded-md text-sm font-medium text-left text-muted-foreground hover:bg-muted hover:text-foreground transition-colors flex items-center gap-2 justify-between w-full"

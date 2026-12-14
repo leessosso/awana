@@ -2,96 +2,159 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // 헬퍼 함수: 인증된 사용자인지 확인
-    function isAuthenticated() {
+    function signedIn() {
       return request.auth != null;
     }
 
-    // 헬퍼 함수: 관리자 권한인지 확인
+    function userPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function userData() {
+      return get(userPath()).data;
+    }
+
+    // 학부모가 아닌 로그인 사용자. 임원 등 이후 역할도 기존 선생님 화면을 유지한다.
+    function isStaff() {
+      return signedIn()
+        && exists(userPath())
+        && userData().role != 'parent';
+    }
+
+    function isParent() {
+      return signedIn()
+        && exists(userPath())
+        && userData().role == 'parent';
+    }
+
     function isAdmin() {
-      return isAuthenticated()
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return signedIn()
+        && exists(userPath())
+        && userData().role == 'admin';
     }
 
-    // 사용자 컬렉션
+    function canReadChild(studentId) {
+      return isParent()
+        && studentId in userData().get('linkedStudentIds', []);
+    }
+
+    function parentCanUpdateSelf(userId) {
+      return signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.get('linkedStudentIds', [])
+            == resource.data.get('linkedStudentIds', []);
+    }
+
+    function parentCreatesSelf(userId) {
+      return signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.role == 'parent'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.email.matches('^[0-9]+@parent[.]awana[.]local$')
+        && !request.resource.data.keys().hasAny(['linkedStudentIds']);
+    }
+
     match /users/{userId} {
-      // 인증된 사용자는 모두 읽기/쓰기 가능 (권한 체크는 애플리케이션 레벨에서 처리)
-      allow read, write: if isAuthenticated();
+      allow get: if isStaff() || (signedIn() && request.auth.uid == userId);
+      allow list: if isStaff();
+      allow create: if isStaff() || parentCreatesSelf(userId);
+      allow update: if isStaff() || parentCanUpdateSelf(userId);
+      allow delete: if isStaff();
     }
 
-    // 로그인 인덱스 컬렉션 (로그인 전 이름 -> 이메일 매핑용)
+    // 로그인 전 이름 또는 휴대폰 번호 -> 이메일
     match /loginIndex/{loginKey} {
-      // 로그인 화면에서 문서 단건 조회(get)만 허용
       allow get: if true;
-      // 목록 조회는 금지
       allow list: if false;
-      // 생성/수정은 인증 사용자만 가능
-      allow create, update, delete: if isAuthenticated();
+      allow create, update: if isStaff()
+        || (
+          signedIn()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.email == request.auth.token.email
+          && request.resource.data.email.matches('^[0-9]+@parent[.]awana[.]local$')
+          && loginKey == request.resource.data.email.split('@')[0]
+        );
+      allow delete: if isStaff();
     }
 
-    // 학생 컬렉션
     match /students/{studentId} {
-      allow read, write: if isAuthenticated();
+      allow get: if isStaff() || canReadChild(studentId);
+      allow list: if isStaff();
+      allow create, update, delete: if isStaff();
     }
 
-    // 출결 컬렉션
     match /attendance/{attendanceId} {
-      allow read, write: if isAuthenticated();
+      allow read: if isStaff() || canReadChild(resource.data.studentId);
+      allow write: if isStaff();
     }
 
-    // 핸드북 진도 컬렉션
+    match /handbookProgress/{progressId} {
+      allow read: if isStaff() || canReadChild(resource.data.studentId);
+      allow write: if isStaff();
+    }
+
     match /handbook-progress/{progressId} {
-      allow read, write: if isAuthenticated();
+      allow read: if isStaff() || canReadChild(resource.data.studentId);
+      allow write: if isStaff();
     }
 
-    // SPARKS 핸드북 진도 컬렉션
+    // 이전에는 비로그인 포함 전체 공개였다. 학부모는 승인된 자녀만 읽는다.
     match /sparksHandbookProgress/{progressId} {
-      // allow read, write: if isAuthenticated(); // 임시로 모든 권한 허용 (테스트용)
-      allow read, write: if true;
+      allow read: if isStaff() || canReadChild(resource.data.studentId);
+      allow write: if isStaff();
     }
 
-    // 게임시간 세션 컬렉션 (기존)
     match /gameTimeSessions/{sessionId} {
-      allow read, write: if isAuthenticated();
+      allow read, write: if isStaff();
     }
-    // 게임시간 세션 컬렉션 쿼리 허용
     match /gameTimeSessions {
-      allow list: if isAuthenticated();
+      allow list: if isStaff();
     }
 
-    // SPARKS 게임시간 세션 컬렉션
     match /sparksGameTimeSessions/{sessionId} {
-      allow read, write: if isAuthenticated();
+      allow read, write: if isStaff();
     }
-    // SPARKS 게임시간 세션 컬렉션 쿼리 허용
     match /sparksGameTimeSessions {
-      allow list: if isAuthenticated();
+      allow list: if isStaff();
     }
 
-    // T&T 게임시간 세션 컬렉션
     match /tntGameTimeSessions/{sessionId} {
-      allow read, write: if isAuthenticated();
+      allow read, write: if isStaff();
     }
-    // T&T 게임시간 세션 컬렉션 쿼리 허용
     match /tntGameTimeSessions {
-      allow list: if isAuthenticated();
+      allow list: if isStaff();
     }
 
-    // 팀 활동 점수 컬렉션
     match /teamActivityScores/{sessionId} {
-      allow read: if isAuthenticated();
-      allow create, update: if isAuthenticated();
+      allow read: if isStaff();
+      allow create, update: if isStaff();
       allow delete: if isAdmin();
     }
-    // 팀 활동 점수 컬렉션 쿼리 허용
     match /teamActivityScores {
-      allow list: if isAuthenticated();
+      allow list: if isStaff();
     }
 
-    // 모임 진행 순서. 말씀·찬양처럼 매주 바뀌는 슬라이드를 같이 봅니다.
     match /sessionPlans/{planId} {
-      allow read, write: if isAuthenticated();
+      allow read, write: if isStaff();
+    }
+
+    match /parentLinks/{linkId} {
+      allow read: if isStaff()
+        || (signedIn() && resource.data.parentUid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.parentUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && !request.resource.data.keys().hasAny(['studentId', 'reviewedBy', 'reviewedAt']);
+      allow update, delete: if isStaff();
+    }
+
+    match /news/{newsId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isStaff();
     }
   }
 }

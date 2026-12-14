@@ -6,6 +6,7 @@ import { ProductPage } from '../templates/product/ProductPage'
 import { ServicePage } from '../templates/service/ServicePage'
 import AnalyticsPage from '../templates/analytics/AnalyticsPage'
 import LoginPage from '../pages/auth/LoginPage'
+import ParentSignupPage from '../pages/auth/ParentSignupPage'
 import DashboardPage from '../pages/DashboardPage'
 import StudentsPage from '../pages/students/StudentsPage'
 import AttendancePage from '../pages/attendance/AttendancePage'
@@ -18,6 +19,8 @@ import GameTimePage from '../pages/game-time/GameTimePage'
 import GameTimeRevealPage from '../pages/game-time/GameTimeRevealPage'
 import TeamActivityScorePage from '../pages/team-activity/TeamActivityScorePage'
 import SettingsPage from '../pages/SettingsPage'
+import ParentLinksPage from '../pages/parents/ParentLinksPage'
+import NewsPage from '../pages/news/NewsPage'
 import SessionStagePage from '../pages/session/SessionStagePage'
 import SessionEditorPage from '../pages/session/SessionEditorPage'
 import NotFoundPage from '../pages/NotFoundPage'
@@ -43,6 +46,10 @@ export const router = createBrowserRouter(
     {
       path: '/login',
       element: <LoginPage />,
+    },
+    {
+      path: '/parent-signup',
+      element: <ParentSignupPage />,
     },
     {
       path: '/',
@@ -132,6 +139,14 @@ export const router = createBrowserRouter(
         {
           path: 'settings',
           element: <SettingsPage />,
+        },
+        {
+          path: 'parent-links',
+          element: <ParentLinksPage />,
+        },
+        {
+          path: 'news',
+          element: <NewsPage />,
         },
         {
           path: 'session',

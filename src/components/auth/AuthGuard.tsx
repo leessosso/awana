@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
 import { UserRole } from '../../models/User'
+import { isParent } from '../../utils/permissions'
 
 interface AuthGuardProps {
   children: React.ReactNode
@@ -17,10 +18,19 @@ export default function AuthGuard({ children }: AuthGuardProps) {
     initializeAuth()
   }, [initializeAuth])
 
-  // 루트 경로 접근 시 역할에 따른 리다이렉트
   useEffect(() => {
-    if (!isLoading && isAuthenticated && user && location.pathname === '/') {
-      // 관리자는 게임타임으로, 다른 선생님들은 팀활동점수로
+    if (isLoading || !isAuthenticated || !user) return
+
+    if (isParent(user)) {
+      const allowed =
+        location.pathname === '/dashboard' || location.pathname === '/settings'
+      if (!allowed) {
+        navigate('/dashboard', { replace: true })
+      }
+      return
+    }
+
+    if (location.pathname === '/') {
       const redirectPath =
         user.role === UserRole.ADMIN ? '/game-time' : '/team-activity-score'
       navigate(redirectPath, { replace: true })

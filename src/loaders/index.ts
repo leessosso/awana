@@ -6,7 +6,7 @@ import * as attendanceService from '../services/attendanceService'
 import * as sparksHandbookService from '../services/sparksHandbookService'
 import * as gameTimeService from '../services/gameTimeService'
 import * as teamActivityScoreService from '../services/teamActivityScoreService'
-import { canManageChurchData, getScopedTeacherId, canManageHandbook } from '../utils/permissions'
+import { canManageChurchData, getScopedTeacherId, canManageHandbook, isParent } from '../utils/permissions'
 import { useStudentStore } from '../store/studentStore'
 import { useAttendanceStore } from '../store/attendanceStore'
 import { useSparksHandbookStore } from '../store/sparksHandbookStore'
@@ -44,7 +44,9 @@ export async function studentsLoader() {
 
 export async function dashboardLoader() {
   const user = await getAuthUser()
-  if (!user) return { students: [], attendances: [], studentSummaries: [] }
+  if (!user || isParent(user)) {
+    return { students: [], attendances: [], studentSummaries: [] }
+  }
 
   const today = getKoreanDateString()
 
