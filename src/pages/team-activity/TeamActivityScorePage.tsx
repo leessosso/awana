@@ -56,6 +56,7 @@ import {
 import { useMobile } from '../../hooks/useMobile'
 import type { User } from '../../models/User'
 import type { Student } from '../../models/Student'
+import { GameTimeSectionNav } from '../game-time/GameTimeSectionNav'
 
 const teamOrder: TeamKey[] = ['green', 'yellow', 'blue', 'red']
 const metricOrder: Array<{
@@ -504,6 +505,7 @@ export default function TeamActivityScorePage() {
 
   return (
     <div className="container mx-auto p-4 space-y-6">
+      <GameTimeSectionNav />
       <Card>
         <CardContent className="py-3 px-4">
           <div className="flex flex-col gap-3">
