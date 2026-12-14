@@ -6,7 +6,7 @@ import * as attendanceService from '../services/attendanceService'
 import * as sparksHandbookService from '../services/sparksHandbookService'
 import * as gameTimeService from '../services/gameTimeService'
 import * as teamActivityScoreService from '../services/teamActivityScoreService'
-import { canManageChurchData, getScopedTeacherId, canManageHandbook, isParent } from '../utils/permissions'
+import { canManageChurchData, getScopedTeacherId, canManageHandbook } from '../utils/permissions'
 import { useStudentStore } from '../store/studentStore'
 import { useAttendanceStore } from '../store/attendanceStore'
 import { useSparksHandbookStore } from '../store/sparksHandbookStore'
@@ -42,35 +42,8 @@ export async function studentsLoader() {
   }
 }
 
-export async function dashboardLoader() {
-  const user = await getAuthUser()
-  if (!user || isParent(user)) {
-    return { students: [], attendances: [], studentSummaries: [] }
-  }
-
-  const today = getKoreanDateString()
-
-  try {
-    const [students, attendances, studentSummariesList] = await Promise.all([
-      studentService.getStudents(),
-      attendanceService.getAttendanceByDate(new Date(today)),
-      sparksHandbookService.getAllStudentSummaries()
-    ])
-
-    const summariesMap = new Map<string, (typeof studentSummariesList)[number]>()
-    studentSummariesList.forEach((summary) => {
-      summariesMap.set(summary.studentId, summary)
-    })
-
-    useStudentStore.setState({ students })
-    useAttendanceStore.setState({ attendances })
-    useSparksHandbookStore.setState({ studentSummaries: summariesMap })
-
-    return { students, attendances, studentSummaries: studentSummariesList }
-  } catch (error) {
-    console.error('dashboardLoader 오류:', error)
-    return { students: [], attendances: [], studentSummaries: [] }
-  }
+export function dashboardLoader() {
+  return null
 }
 
 export async function attendanceLoader() {

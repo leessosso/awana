@@ -1,0 +1,193 @@
+import { Link } from 'react-router-dom'
+import { Button } from '../../components/ui/Button'
+import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card'
+import { cn } from '../../lib/utils'
+import type { TeacherDashboardView } from './teacherDashboardModel'
+
+interface TeacherDashboardViewProps {
+  view: TeacherDashboardView
+  showAll: boolean
+  onToggleScope: (showAll: boolean) => void
+  notices: string[]
+}
+
+export function TeacherDashboardView({
+  view,
+  showAll,
+  onToggleScope,
+  notices,
+}: TeacherDashboardViewProps) {
+  return (
+    <div className="space-y-6 py-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold sm:text-3xl">{view.greeting}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{view.subtitle}</p>
+        </div>
+        {view.canToggleScope ? (
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <button
+              type="button"
+              className={scopeButtonClass(!showAll)}
+              onClick={() => onToggleScope(false)}
+            >
+              내 담당
+            </button>
+            <button
+              type="button"
+              className={scopeButtonClass(showAll)}
+              onClick={() => onToggleScope(true)}
+            >
+              전체
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      {notices.length > 0 ? (
+        <p className="text-sm text-muted-foreground">{notices.join(' ')}</p>
+      ) : null}
+
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-4">
+        {view.summary.map((item) => (
+          <div key={item.label} className="bg-card px-4 py-3">
+            <dt className="text-sm text-muted-foreground">{item.label}</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums">{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <section className="space-y-3">
+        <h2 className="text-xl font-semibold">할 일</h2>
+        <Card>
+          <CardContent className="p-4 sm:p-6">
+            {view.tasks.length === 0 ? (
+              <p className="text-sm text-muted-foreground">지금 처리할 일이 없습니다.</p>
+            ) : (
+              <ul>
+                {view.tasks.map((task) => (
+                  <li
+                    key={task.id}
+                    className="flex flex-col gap-2 border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div>
+                      <p className="font-medium">{task.title}</p>
+                      <p className="text-sm text-muted-foreground">{task.detail}</p>
+                    </div>
+                    <Link
+                      to={task.to}
+                      className="inline-flex h-11 shrink-0 items-center text-sm font-medium underline-offset-4 hover:underline"
+                    >
+                      {task.action}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-xl font-semibold">이번 모임</h2>
+        <Card>
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="text-lg">{view.meetingTitle}</CardTitle>
+            <p className="text-sm text-muted-foreground">{view.meetingDetail}</p>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-2 p-4 pt-0 sm:grid-cols-3 sm:p-6 sm:pt-0">
+            {view.meetingLinks.map((link) => (
+              <Button key={link.label} variant="outline" asChild className="h-11">
+                <Link to={link.to}>{link.label}</Link>
+              </Button>
+            ))}
+          </CardContent>
+        </Card>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-xl font-semibold">챙겨야 할 아이</h2>
+        <p className="text-sm text-muted-foreground">{view.watchNote}</p>
+        {view.watchStudents.length === 0 ? (
+          <Card>
+            <CardContent className="p-4 text-sm text-muted-foreground sm:p-6">
+              이 기준에 해당하는 아이가 없습니다.
+            </CardContent>
+          </Card>
+        ) : (
+          <ul className="space-y-3">
+            {view.watchStudents.map((student) => (
+              <li key={student.id}>
+                <Card>
+                  <CardContent className="space-y-2 p-4 sm:p-6">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <Link
+                        to={student.to}
+                        className="text-base font-medium underline-offset-4 hover:underline"
+                      >
+                        {student.name}
+                      </Link>
+                      <span className="text-sm text-muted-foreground">{student.meta}</span>
+                    </div>
+                    <ul className="space-y-1 text-sm">
+                      {student.reasons.map((reason) => (
+                        <li key={reason}>{reason}</li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+        {view.watchHiddenCount > 0 ? (
+          <p className="text-sm text-muted-foreground">외 {view.watchHiddenCount}명</p>
+        ) : null}
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold">최근 소식·공지</h2>
+          <Link
+            to="/news"
+            className="inline-flex h-11 items-center text-sm font-medium underline-offset-4 hover:underline"
+          >
+            전체 보기
+          </Link>
+        </div>
+        {view.news.length === 0 ? (
+          <Card>
+            <CardContent className="p-4 text-sm text-muted-foreground sm:p-6">
+              등록된 소식이 없습니다.
+            </CardContent>
+          </Card>
+        ) : (
+          view.news.map((item) => (
+            <Card key={item.id}>
+              <CardHeader className="p-4 sm:p-6">
+                <p className="text-xs text-muted-foreground">{item.date}</p>
+                <CardTitle className="text-lg">
+                  <Link to={item.to} className="underline-offset-4 hover:underline">
+                    {item.title}
+                  </Link>
+                </CardTitle>
+              </CardHeader>
+              {item.excerpt ? (
+                <CardContent className="p-4 pt-0 text-sm sm:p-6 sm:pt-0">
+                  {item.excerpt}
+                </CardContent>
+              ) : null}
+            </Card>
+          ))
+        )}
+      </section>
+    </div>
+  )
+}
+
+function scopeButtonClass(selected: boolean) {
+  return cn(
+    'h-11 rounded-md border px-4 text-sm font-medium',
+    selected ? 'border-primary bg-primary text-primary-foreground' : 'bg-background',
+  )
+}
