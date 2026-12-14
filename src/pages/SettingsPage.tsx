@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import {
   Card,
   CardContent,
@@ -25,6 +26,7 @@ import type { User } from '../models/User'
 import {
   OfficerPosition,
   TeacherPosition,
+  UserRole,
   type TeacherProgram,
   type TeacherTeam,
 } from '../models/User'
@@ -38,7 +40,7 @@ import {
   getTeacherProgramLabel,
   getTeacherTeamLabel,
 } from '../constants/teacherAssignment'
-import { canManageUsers, isAdmin } from '../utils/permissions'
+import { canManageUsers, canReviewParentLinks, isAdmin } from '../utils/permissions'
 import {
   NO_OFFICER_POSITION,
   OFFICER_POSITIONS,
@@ -94,6 +96,7 @@ export default function SettingsPage() {
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
 
   const isUserManager = canManageUsers(user)
+  const canReviewParents = canReviewParentLinks(user)
   const isSiteAdmin = isAdmin(user)
   const canRenderTeacherSettings = isUserManager
   const previewLoginId = normalizeLoginInput(displayName)
@@ -108,7 +111,9 @@ export default function SettingsPage() {
 
     setIsLoadingTeachers(true)
     try {
-      const teacherList = await userService.getTeachers()
+      const teacherList = (await userService.getTeachers()).filter(
+        (teacher) => teacher.role !== UserRole.PARENT,
+      )
       setTeachers(teacherList)
       setOfficerDrafts(
         teacherList.reduce(
@@ -315,6 +320,25 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
+      {canReviewParents ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>학부모와 소식</CardTitle>
+            <CardDescription>
+              자녀 연결을 승인하고, 학부모에게 보일 소식을 올립니다.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2 sm:flex-row">
+            <Button asChild variant="outline" className="w-full sm:w-auto">
+              <Link to="/parent-links">학부모 승인</Link>
+            </Button>
+            <Button asChild variant="outline" className="w-full sm:w-auto">
+              <Link to="/news">소식·공지</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card>
         <CardHeader>
           <CardTitle>테마 설정</CardTitle>
@@ -331,7 +355,7 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle>내 비밀번호 변경</CardTitle>
           <CardDescription>
-            선생님은 로그인 후 언제든지 본인 비밀번호를 변경할 수 있습니다.
+            로그인 후 언제든지 본인 비밀번호를 변경할 수 있습니다.
           </CardDescription>
         </CardHeader>
         <CardContent>

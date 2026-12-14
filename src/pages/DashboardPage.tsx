@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Users, CheckCircle2, Book } from 'lucide-react'
 import { useAuthStore } from '../store/authStore'
+import { UserRole } from '../models/User'
+import ParentDashboard from './parents/ParentDashboard'
 import { useStudentStore } from '../store/studentStore'
 import { useAttendanceStore } from '../store/attendanceStore'
 import { useSparksHandbookStore } from '../store/sparksHandbookStore'
@@ -74,7 +76,9 @@ export default function DashboardPage() {
     setCompletedHandbooks(completedCount)
   }, [studentSummaries])
 
-  return (
+  return user?.role === UserRole.PARENT ? (
+    <ParentDashboard />
+  ) : (
     <div className="space-y-6">
       {/* 모바일 우선 환영 메시지 */}
       <div className="text-center sm:text-left">

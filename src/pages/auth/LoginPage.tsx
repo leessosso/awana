@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
 import { UserRole } from '../../models/User'
@@ -27,7 +27,11 @@ export default function LoginPage() {
     if (isAuthenticated && user) {
       // 관리자는 게임타임으로, 다른 선생님들은 팀활동점수로
       const redirectPath =
-        user.role === UserRole.ADMIN ? '/game-time' : '/team-activity-score'
+        user.role === UserRole.PARENT
+          ? '/dashboard'
+          : user.role === UserRole.ADMIN
+            ? '/game-time'
+            : '/team-activity-score'
       navigate(redirectPath, { replace: true })
     }
   }, [isAuthenticated, user, navigate])
@@ -53,7 +57,7 @@ export default function LoginPage() {
         <CardHeader className="text-center">
           <CardTitle className="text-3xl">AWANA LMS</CardTitle>
           <CardDescription>
-            선생님은 이름, 관리자는 이메일로 로그인하세요
+            선생님은 이름, 관리자는 이메일, 학부모는 휴대폰 번호로 로그인하세요
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -73,7 +77,7 @@ export default function LoginPage() {
               <Input
                 id="loginId"
                 type="text"
-                placeholder="선생님 이름 또는 이메일"
+                placeholder="선생님 이름, 이메일, 휴대폰 번호"
                 value={loginId}
                 onChange={(e) => setLoginId(e.target.value)}
                 disabled={isLoading}
@@ -81,7 +85,7 @@ export default function LoginPage() {
                 autoFocus
               />
               <p className="text-xs text-muted-foreground">
-                선생님 계정은 등록된 이름으로 로그인합니다.
+                선생님은 등록된 이름, 학부모는 가입한 휴대폰 번호로 로그인합니다.
               </p>
             </div>
 
@@ -136,6 +140,15 @@ export default function LoginPage() {
               {isLoading ? '로그인 중...' : '로그인'}
             </Button>
 
+            <p className="text-center text-sm">
+              <Link
+                to="/parent-signup"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                학부모 가입
+              </Link>
+            </p>
+
             <p className="text-center text-xs text-muted-foreground">
               로그인 문제가 있으면 관리자에게 이름 표기(예: 김민수A)와 초기
               비밀번호를 확인하세요.
@@ -151,6 +164,7 @@ export default function LoginPage() {
                 <li>초기 비밀번호는 123456입니다.</li>
                 <li>로그인 후 설정에서 비밀번호를 변경하세요.</li>
                 <li>실패 시 관리자에게 이름 표기 확인을 요청하세요.</li>
+                <li>학부모는 가입한 휴대폰 번호로 로그인합니다.</li>
               </ul>
             </details>
           </form>

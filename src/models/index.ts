@@ -1,4 +1,6 @@
 export * from './User'
+export * from './ParentLink'
+export * from './NewsItem'
 export * from './OfficerPost'
 export * from './Student'
 export * from './Attendance'

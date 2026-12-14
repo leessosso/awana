@@ -7,7 +7,10 @@ export enum UserRole {
   ADMIN = 'admin', // 사이트 전체 관리자
   LEADER = 'leader', // 전체 운영 리더
   TEACHER = 'teacher', // 선생님 (학생 관리 담당)
+  PARENT = 'parent', // 학부모
 }
+
+export type ParentGuardian = 'mother' | 'father'
 
 export enum TeacherPosition {
   HEAD_TEACHER = 'head_teacher', // 담임 선생님
@@ -44,6 +47,9 @@ export interface User {
 
   // 개인정보 (선택적)
   phoneNumber?: string // 전화번호
+  guardianName?: string // 학부모 본인 이름
+  parentGuardian?: ParentGuardian // 엄마/아빠
+  linkedStudentIds?: string[] // 승인된 자녀 학생 ID
   address?: string // 집주소
   dateOfBirth?: string // 생년월일 (YYYY-MM-DD)
   emergencyContact?: string // 비상연락처

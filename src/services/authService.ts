@@ -16,6 +16,7 @@ import {
   toLoginEmail,
   toLoginIndexKey,
 } from '../utils/loginIdentity'
+import { isParentPhone, normalizeParentPhone, toParentLoginEmail } from '../utils/parentIdentity'
 
 // Firebase 에러 타입 정의
 interface FirebaseError {
@@ -43,22 +44,31 @@ async function resolveLoginEmail(loginInput: string): Promise<string> {
   }
 
   if (!db) {
-    return toLoginEmail(loginInput)
+    return isParentPhone(loginInput)
+      ? toParentLoginEmail(loginInput)
+      : toLoginEmail(loginInput)
   }
 
   const loginIndexDoc = await getDoc(
     doc(db, 'loginIndex', toLoginIndexKey(normalized)),
   )
-  if (!loginIndexDoc.exists()) {
-    return toLoginEmail(loginInput)
+  if (loginIndexDoc.exists()) {
+    const data = loginIndexDoc.data() as { email?: string }
+    if (data.email) return data.email
   }
 
-  const data = loginIndexDoc.data() as { email?: string }
-  if (!data.email) {
-    return toLoginEmail(loginInput)
+  if (isParentPhone(loginInput)) {
+    const parentIndexDoc = await getDoc(
+      doc(db, 'loginIndex', normalizeParentPhone(loginInput)),
+    )
+    if (parentIndexDoc.exists()) {
+      const data = parentIndexDoc.data() as { email?: string }
+      if (data.email) return data.email
+    }
+    return toParentLoginEmail(loginInput)
   }
 
-  return data.email
+  return toLoginEmail(loginInput)
 }
 
 export async function signIn(email: string, password: string): Promise<User> {
