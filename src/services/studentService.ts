@@ -195,6 +195,7 @@ export async function processStudentData(docId: string, data: any): Promise<Stud
       address: data.address || undefined,
       visitNote: data.visitNote || undefined,
       specialNote: data.specialNote || undefined,
+      isActive: typeof data.isActive === 'boolean' ? data.isActive : undefined,
       ...readCardProfile(data),
     } as Student
   }

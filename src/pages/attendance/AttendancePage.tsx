@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useLoaderData, useRevalidator } from 'react-router-dom'
+import { useLoaderData, useRevalidator, useSearchParams } from 'react-router-dom'
 import {
   User as UserIcon,
   CheckCircle2,
@@ -83,7 +83,13 @@ export default function AttendancePage() {
     return koreanTime.toISOString().split('T')[0]
   }
 
-  const [selectedDate, setSelectedDate] = useState(getKoreanDateString())
+  const [searchParams] = useSearchParams()
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const requested = searchParams.get('date')
+    return requested && /^\d{4}-\d{2}-\d{2}$/.test(requested)
+      ? requested
+      : getKoreanDateString()
+  })
   const [searchTerm, setSearchTerm] = useState('')
   const [studentDialogOpen, setStudentDialogOpen] = useState(false)
   const studentIdSet = new Set((students || []).map((student) => student.id))
