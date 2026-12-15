@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuthStore } from '../../store/authStore'
-import { UserRole } from '../../models/User'
+import { UserRole, type User } from '../../models/User'
 import type { NewsItem } from '../../models/NewsItem'
 import type { ParentLink } from '../../models/ParentLink'
 import type { StudentHandbookSummary } from '../../models/SparksHandbookProgress'
 import type { HandbookProgress } from '../../models/HandbookProgress'
 import { getStudents } from '../../services/studentService'
+import { getTeachers } from '../../services/userService'
 import { getAllAttendance } from '../../services/attendanceService'
 import { getAllStudentSummaries } from '../../services/sparksHandbookService'
 import { getHandbookProgresses } from '../../services/handbookService'
@@ -33,6 +34,7 @@ interface LoadedData {
   pendingParentLinks: ParentLink[]
   teamScores: TeamScoreSnapshot[]
   teamScoresLoaded: boolean
+  teachers: User[]
 }
 
 async function capture<T>(
@@ -63,7 +65,7 @@ export default function TeacherDashboard() {
     async function load() {
       setIsLoading(true)
       setLoadError('')
-      const [students, attendances, sparks, handbook, news, links] = await Promise.all([
+      const [students, attendances, sparks, handbook, news, links, teachers] = await Promise.all([
         capture(getStudents, null, '학생 목록을 불러오지 못했습니다.'),
         capture(getAllAttendance, null, '출석을 불러오지 못했습니다.'),
         capture(
@@ -84,6 +86,7 @@ export default function TeacherDashboard() {
               '학부모 승인 대기를 불러오지 못했습니다.',
             )
           : Promise.resolve({ value: [] as ParentLink[], error: '' }),
+        capture(getTeachers, [] as User[], '선생님 목록을 불러오지 못했습니다.'),
       ])
 
       if (cancelled) return
@@ -96,7 +99,9 @@ export default function TeacherDashboard() {
         return
       }
 
-      const partial = [sparks.error, handbook.error, news.error, links.error].filter(Boolean)
+      const partial = [sparks.error, handbook.error, news.error, links.error, teachers.error].filter(
+        Boolean,
+      )
       let teamScores: TeamScoreSnapshot[] = []
       let teamScoresLoaded = false
       const meeting = inferMeeting(attendances.value)
@@ -130,6 +135,7 @@ export default function TeacherDashboard() {
         pendingParentLinks: links.value,
         teamScores,
         teamScoresLoaded,
+        teachers: teachers.value,
       })
       setIsLoading(false)
     }
