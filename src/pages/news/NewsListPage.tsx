@@ -13,7 +13,7 @@ import { errorText, notifyError, notifySuccess } from '../../lib/notify'
 import type { NewsItem } from '../../models/NewsItem'
 import { listNews, setNewsPinned, sortNewsItems } from '../../services/newsService'
 import { useAuthStore } from '../../store/authStore'
-import { canManageNews } from '../../utils/permissions'
+import { canManageNews, canManageNewsPost } from '../../utils/permissions'
 
 export default function NewsListPage() {
   const user = useAuthStore((state) => state.user)
@@ -61,9 +61,14 @@ export default function NewsListPage() {
   }, [isLoading, page, view.page, setPage])
 
   const rows: BoardListItem[] = [
-    ...view.pinned.map((item) => toRow(item, null, canWrite, listQuery)),
+    ...view.pinned.map((item) => toRow(item, null, user, listQuery)),
     ...view.pageItems.map((item, index) =>
-      toRow(item, boardNumber(view.regularCount, view.start, index), canWrite, listQuery),
+      toRow(
+        item,
+        boardNumber(view.regularCount, view.start, index),
+        user,
+        listQuery,
+      ),
     ),
   ]
 
@@ -115,7 +120,7 @@ export default function NewsListPage() {
 function toRow(
   item: NewsItem,
   number: number | null,
-  canWrite: boolean,
+  user: Parameters<typeof canManageNewsPost>[0],
   listQuery: string,
 ): BoardListItem {
   return {
@@ -128,6 +133,6 @@ function toRow(
     author: item.authorName || '선생님',
     dateLabel: formatBoardDay(item.date || item.createdAt),
     isNew: isRecentPost(item.createdAt),
-    canPin: canWrite,
+    canPin: canManageNewsPost(user, item.createdBy),
   }
 }

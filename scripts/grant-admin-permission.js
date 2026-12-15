@@ -38,7 +38,8 @@ async function grantAdminPermission(email) {
         // 관리자 권한 부여
         const userRef = doc(db, 'users', userDoc.id);
         await updateDoc(userRef, {
-            role: 'admin'
+            isAdmin: true,
+            role: 'teacher',
         });
 
         console.log(`${email} 사용자에게 관리자 권한이 성공적으로 부여되었습니다!`);
@@ -46,7 +47,8 @@ async function grantAdminPermission(email) {
             uid: userDoc.id,
             email: userData.email,
             displayName: userData.displayName,
-            role: 'admin'
+            role: 'teacher',
+            isAdmin: true,
         });
 
         return true;

@@ -16,52 +16,57 @@ import type {
   TeacherProgram,
   TeacherTeam,
   OfficerPosition,
+  UserRoleValue,
 } from '../models/User'
 import {
   TeacherPosition as TeacherPositionEnum,
   UserRole,
 } from '../models/User'
+import { isAccountActive, isParent } from '../utils/permissions'
 
-export async function getTeachers(): Promise<User[]> {
-    if (!isFirebaseConfigured() || !db) {
-      return []
-    }
+function mapUser(id: string, data: Record<string, unknown>): User {
+  const createdAt = data.createdAt
+  return {
+    uid: id,
+    ...data,
+    createdAt:
+      createdAt instanceof Timestamp
+        ? createdAt.toDate()
+        : new Date(createdAt as string),
+  } as User
+}
 
-    try {
-      const teacherQuery = query(
-        collection(db, 'users'),
-        where('role', '==', UserRole.TEACHER),
-      )
-      const adminQuery = query(
-        collection(db, 'users'),
-        where('role', '==', UserRole.ADMIN),
-      )
-
-      const [teacherSnapshot, adminSnapshot] = await Promise.all([
-        getDocs(teacherQuery),
-        getDocs(adminQuery),
-      ])
-      const queryDocs = [...teacherSnapshot.docs, ...adminSnapshot.docs]
-      const uniqueDocs = Array.from(
-        new Map(queryDocs.map((item) => [item.id, item])).values(),
-      )
-
-      return uniqueDocs.map((doc) => {
-        const data = doc.data()
-        return {
-          uid: doc.id,
-          ...data,
-          createdAt:
-            data.createdAt instanceof Timestamp
-              ? data.createdAt.toDate()
-              : new Date(data.createdAt),
-        } as User
-      })
-    } catch (error) {
-      console.error('선생님 목록 가져오기 실패:', error)
-      throw error
-    }
+async function fetchUsersByRoles(roles: UserRoleValue[]): Promise<User[]> {
+  if (!isFirebaseConfigured() || !db) {
+    return []
   }
+
+  const snapshot = await getDocs(
+    query(collection(db, 'users'), where('role', 'in', roles)),
+  )
+  return snapshot.docs.map((item) => mapUser(item.id, item.data()))
+}
+
+/** 배정·선택 목록. 비활성 선생님은 빼되, 이전 role admin 문서는 포함한다. */
+export async function getTeachers(): Promise<User[]> {
+  try {
+    const users = await fetchUsersByRoles([UserRole.TEACHER, 'admin'])
+    return users.filter((user) => isAccountActive(user) && !isParent(user))
+  } catch (error) {
+    console.error('선생님 목록 가져오기 실패:', error)
+    throw error
+  }
+}
+
+/** 설정 사용자 관리. 선생님, 학부모, 비활성 계정을 함께 본다. */
+export async function getManagedUsers(): Promise<User[]> {
+  try {
+    return await fetchUsersByRoles([UserRole.TEACHER, UserRole.PARENT, 'admin'])
+  } catch (error) {
+    console.error('사용자 목록 가져오기 실패:', error)
+    throw error
+  }
+}
 
 export async function updateUserTheme(
     userId: string,
@@ -121,6 +126,41 @@ export async function updateTeacherAssignment(
       throw error
     }
   }
+
+export async function updateUserAdminAccess(
+  userId: string,
+  isAdmin: boolean,
+): Promise<void> {
+  if (!isFirebaseConfigured() || !db) {
+    throw new Error('Firebase가 설정되지 않았습니다.')
+  }
+
+  try {
+    await updateDoc(doc(db, 'users', userId), {
+      isAdmin,
+      role: UserRole.TEACHER,
+    })
+  } catch (error) {
+    console.error('관리자 권한 업데이트 실패:', error)
+    throw error
+  }
+}
+
+export async function updateUserActive(
+  userId: string,
+  isActive: boolean,
+): Promise<void> {
+  if (!isFirebaseConfigured() || !db) {
+    throw new Error('Firebase가 설정되지 않았습니다.')
+  }
+
+  try {
+    await updateDoc(doc(db, 'users', userId), { isActive })
+  } catch (error) {
+    console.error('계정 활성 상태 업데이트 실패:', error)
+    throw error
+  }
+}
 
 export async function updateOfficerPosition(
   userId: string,

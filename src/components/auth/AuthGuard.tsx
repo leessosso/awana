@@ -1,25 +1,26 @@
 import { useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
-import { UserRole } from '../../models/User'
-import { isParent } from '../../utils/permissions'
+import { Button } from '../ui/Button'
+import { isAccountActive, isAdmin, isParent } from '../../utils/permissions'
 
 interface AuthGuardProps {
   children: React.ReactNode
 }
 
 export default function AuthGuard({ children }: AuthGuardProps) {
-  const { isAuthenticated, isLoading, initializeAuth, user } = useAuthStore()
+  const { isAuthenticated, isLoading, initializeAuth, user, signOut } =
+    useAuthStore()
   const navigate = useNavigate()
   const location = useLocation()
 
   useEffect(() => {
-    // 인증 상태 초기화
     initializeAuth()
   }, [initializeAuth])
 
   useEffect(() => {
     if (isLoading || !isAuthenticated || !user) return
+    if (!isAccountActive(user)) return
 
     if (isParent(user)) {
       const newsRead =
@@ -40,8 +41,7 @@ export default function AuthGuard({ children }: AuthGuardProps) {
     }
 
     if (location.pathname === '/') {
-      const redirectPath =
-        user.role === UserRole.ADMIN ? '/game-time' : '/team-activity-score'
+      const redirectPath = isAdmin(user) ? '/game-time' : '/team-activity-score'
       navigate(redirectPath, { replace: true })
     }
   }, [isAuthenticated, isLoading, user, location.pathname, navigate])
@@ -69,6 +69,19 @@ export default function AuthGuard({ children }: AuthGuardProps) {
   // 인증되지 않은 경우 null 반환 (useEffect에서 리다이렉트 처리)
   if (!isAuthenticated) {
     return null
+  }
+
+  if (user && !isAccountActive(user)) {
+    return (
+      <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-4 text-center">
+        <p className="text-lg font-medium">
+          비활성화된 계정입니다. 관리자에게 문의해 주세요.
+        </p>
+        <Button type="button" variant="outline" onClick={() => void signOut()}>
+          로그아웃
+        </Button>
+      </div>
+    )
   }
 
   return <>{children}</>

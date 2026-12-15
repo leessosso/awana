@@ -6,21 +6,25 @@ import { Navigation } from './components/layout/Navigation'
 import { ThemeProvider } from './contexts/ThemeContext'
 import AuthGuard from './components/auth/AuthGuard'
 import { useAuthStore } from './store/authStore'
+import { isAccountActive } from './utils/permissions'
 
 // 인증이 필요하지 않은 경로들
 const PUBLIC_ROUTES = ['/login']
 
 function App() {
   const location = useLocation()
-  const { isAuthenticated } = useAuthStore()
+  const { isAuthenticated, user } = useAuthStore()
 
   const isPublicRoute = PUBLIC_ROUTES.includes(location.pathname)
   const isPresenter = location.pathname === '/session'
+  const inactive = isAuthenticated && !!user && !isAccountActive(user)
 
   return (
     <ThemeProvider>
       <div className={isPresenter ? 'h-dvh' : 'flex min-h-screen flex-col'}>
-        {isAuthenticated && !isPublicRoute && !isPresenter ? <Navigation /> : null}
+        {isAuthenticated && !isPublicRoute && !isPresenter && !inactive ? (
+          <Navigation />
+        ) : null}
         <main
           className={
             isPresenter

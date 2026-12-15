@@ -25,7 +25,6 @@ import type { User } from '../models/User'
 import {
   OfficerPosition,
   TeacherPosition,
-  UserRole,
   type TeacherProgram,
   type TeacherTeam,
 } from '../models/User'
@@ -39,7 +38,17 @@ import {
   getTeacherProgramLabel,
   getTeacherTeamLabel,
 } from '../constants/teacherAssignment'
-import { canManageUsers, canReviewParentLinks, isAdmin } from '../utils/permissions'
+import {
+  canAssignAdmin,
+  canChangeUserActive,
+  canCreateTeacherAccount,
+  canManageUsers,
+  canReviewParentLinks,
+  isAccountActive,
+  isActiveAdmin,
+  isAdmin,
+  isParent,
+} from '../utils/permissions'
 import {
   NO_OFFICER_POSITION,
   OFFICER_POSITIONS,
@@ -52,6 +61,46 @@ import { ParentLinksSection } from './parents/ParentLinksPage'
 const INITIAL_TEACHER_PASSWORD = '123456'
 const DEFAULT_TEACHER_PROGRAM: TeacherProgram = 'Sparks'
 const DEFAULT_TEACHER_TEAM: TeacherTeam = 'yellow'
+
+type AccountFilter = 'all' | 'teacher' | 'parent' | 'inactive'
+
+const ACCOUNT_FILTERS: { value: AccountFilter; label: string }[] = [
+  { value: 'all', label: '전체' },
+  { value: 'teacher', label: '선생님' },
+  { value: 'parent', label: '학부모' },
+  { value: 'inactive', label: '비활성' },
+]
+
+function FlagToggle({
+  label,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string
+  checked: boolean
+  disabled?: boolean
+  onChange: (next: boolean) => void
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
+      <span className="text-sm font-medium">{label}</span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        className={`relative h-6 w-11 shrink-0 rounded-full ${checked ? 'bg-primary' : 'bg-muted-foreground/30'} disabled:opacity-40`}
+      >
+        <span
+          className={`absolute top-0.5 h-5 w-5 rounded-full bg-background shadow ${checked ? 'left-5' : 'left-0.5'}`}
+        />
+      </button>
+    </div>
+  )
+}
 
 export default function SettingsPage() {
   const { user, updateUser } = useAuthStore()
@@ -67,6 +116,11 @@ export default function SettingsPage() {
   >(null)
 
   const [displayName, setDisplayName] = useState('')
+  const [initialPassword, setInitialPassword] = useState(INITIAL_TEACHER_PASSWORD)
+  const [createOfficer, setCreateOfficer] = useState(NO_OFFICER_POSITION)
+  const [accountFilter, setAccountFilter] = useState<AccountFilter>('all')
+  const [savingFlagId, setSavingFlagId] = useState<string | null>(null)
+  const [headTeachers, setHeadTeachers] = useState<User[]>([])
   const [position, setPosition] = useState<TeacherPosition>(
     TeacherPosition.ASSISTANT,
   )
@@ -98,11 +152,17 @@ export default function SettingsPage() {
   const isUserManager = canManageUsers(user)
   const canReviewParents = canReviewParentLinks(user)
   const isSiteAdmin = isAdmin(user)
-  const canRenderTeacherSettings = isUserManager
+  const canCreateTeacher = canCreateTeacherAccount(user)
+  const canRenderTeacherSettings = isUserManager || canCreateTeacher
   const previewLoginId = normalizeLoginInput(displayName)
-  const headTeacherOptions = teachers.filter(
-    (teacher) => teacher.position === TeacherPosition.HEAD_TEACHER,
-  )
+  const headTeacherOptions = headTeachers
+  const visibleAccounts = teachers.filter((account) => {
+    if (accountFilter === 'inactive') return !isAccountActive(account)
+    if (accountFilter === 'parent') return isParent(account)
+    if (accountFilter === 'teacher') return !isParent(account)
+    return true
+  })
+  const activeAdminCount = teachers.filter((account) => isActiveAdmin(account)).length
 
   const loadTeachers = useCallback(async () => {
     if (!canRenderTeacherSettings) {
@@ -111,8 +171,14 @@ export default function SettingsPage() {
 
     setIsLoadingTeachers(true)
     try {
-      const teacherList = (await userService.getTeachers()).filter(
-        (teacher) => teacher.role !== UserRole.PARENT,
+      const [teacherList, selectableTeachers] = await Promise.all([
+        isUserManager ? userService.getManagedUsers() : Promise.resolve([]),
+        userService.getTeachers(),
+      ])
+      setHeadTeachers(
+        selectableTeachers.filter(
+          (teacher) => teacher.position === TeacherPosition.HEAD_TEACHER,
+        ),
       )
       setTeachers(teacherList)
       setOfficerDrafts(
@@ -147,13 +213,13 @@ export default function SettingsPage() {
         ),
       )
     } catch (loadError) {
-      const message = errorText(loadError, '선생님 목록을 불러오지 못했습니다.')
+      const message = errorText(loadError, '사용자 목록을 불러오지 못했습니다.')
       setError(message)
       notifyError(message)
     } finally {
       setIsLoadingTeachers(false)
     }
-  }, [canRenderTeacherSettings])
+  }, [canRenderTeacherSettings, isUserManager])
 
   useEffect(() => {
     void loadTeachers()
@@ -169,9 +235,16 @@ export default function SettingsPage() {
     setError(null)
     setSuccessMessage(null)
 
-    if (!canRenderTeacherSettings) {
-      setError('관리자 권한이 필요합니다.')
-      notifyError('관리자 권한이 필요합니다.')
+    if (!canCreateTeacher) {
+      setError('선생님 계정은 관리자나 임원만 만들 수 있습니다.')
+      notifyError('선생님 계정은 관리자나 임원만 만들 수 있습니다.')
+      return
+    }
+
+    if (initialPassword.trim().length < 6) {
+      const message = '초기 비밀번호는 6자 이상이어야 합니다.'
+      setError(message)
+      notifyError(message)
       return
     }
 
@@ -199,22 +272,29 @@ export default function SettingsPage() {
 
     setIsCreating(true)
     try {
+      const officerPosition =
+        isSiteAdmin && createOfficer !== NO_OFFICER_POSITION
+          ? (createOfficer as OfficerPosition)
+          : undefined
       const createdTeacher = await createTeacherAccount({
         displayName: normalizedName,
         loginId: normalizedName,
-        password: INITIAL_TEACHER_PASSWORD,
+        password: initialPassword.trim(),
         position,
         program: normalizedProgram,
         team: normalizedTeam,
         headTeacherId: normalizedHeadTeacherId,
+        officerPosition,
       })
       setDisplayName('')
+      setInitialPassword(INITIAL_TEACHER_PASSWORD)
+      setCreateOfficer(NO_OFFICER_POSITION)
       setPosition(TeacherPosition.ASSISTANT)
       setProgram(DEFAULT_TEACHER_PROGRAM)
       setTeam(DEFAULT_TEACHER_TEAM)
       setHeadTeacherId('')
       setSuccessMessage(
-        `${createdTeacher.displayName} 선생님 계정을 생성했습니다. 로그인 아이디는 ${createdTeacher.loginId}이고, 초기 비밀번호는 ${INITIAL_TEACHER_PASSWORD} 입니다.`,
+        `${createdTeacher.displayName} 선생님 계정을 생성했습니다. 로그인 아이디는 ${createdTeacher.loginId}이고, 초기 비밀번호는 ${initialPassword.trim()} 입니다.`,
       )
       notifySuccess('선생님 계정을 생성했습니다.')
       await loadTeachers()
@@ -280,6 +360,62 @@ export default function SettingsPage() {
       notifyError(message)
     } finally {
       setSavingOfficerId(null)
+    }
+  }
+
+  const handleToggleAdmin = async (account: User, next: boolean) => {
+    if (!user || !canAssignAdmin(user, account)) {
+      notifyError('관리자 권한은 다른 선생님 계정에만 관리자가 바꿀 수 있습니다.')
+      return
+    }
+    if (!next && isActiveAdmin(account) && activeAdminCount <= 1) {
+      notifyError('마지막 활성 관리자의 권한은 해제할 수 없습니다.')
+      return
+    }
+
+    setSavingFlagId(account.uid)
+    setError(null)
+    setSuccessMessage(null)
+    try {
+      await userService.updateUserAdminAccess(account.uid, next)
+      notifySuccess(next ? '관리자 권한을 부여했습니다.' : '관리자 권한을 해제했습니다.')
+      await loadTeachers()
+    } catch (updateError) {
+      const message = errorText(updateError, '관리자 권한을 바꾸지 못했습니다.')
+      setError(message)
+      notifyError(message)
+    } finally {
+      setSavingFlagId(null)
+    }
+  }
+
+  const handleToggleActive = async (account: User, next: boolean) => {
+    if (!user || !canChangeUserActive(user, account)) {
+      notifyError(
+        user?.uid === account.uid
+          ? '본인의 활성 상태는 바꿀 수 없습니다.'
+          : '이 계정의 활성 상태는 바꿀 수 없습니다.',
+      )
+      return
+    }
+    if (!next && isActiveAdmin(account) && activeAdminCount <= 1) {
+      notifyError('마지막 활성 관리자는 비활성화할 수 없습니다.')
+      return
+    }
+
+    setSavingFlagId(account.uid)
+    setError(null)
+    setSuccessMessage(null)
+    try {
+      await userService.updateUserActive(account.uid, next)
+      notifySuccess(next ? '계정을 활성화했습니다.' : '계정을 비활성화했습니다.')
+      await loadTeachers()
+    } catch (updateError) {
+      const message = errorText(updateError, '활성 상태를 바꾸지 못했습니다.')
+      setError(message)
+      notifyError(message)
+    } finally {
+      setSavingFlagId(null)
     }
   }
 
@@ -404,12 +540,13 @@ export default function SettingsPage() {
             </Alert>
           )}
 
+          {canCreateTeacher ? (
           <Card>
             <CardHeader>
-              <CardTitle>선생님 계정 등록</CardTitle>
+              <CardTitle>선생님 추가</CardTitle>
               <CardDescription>
-                이름을 입력하면 로그인 아이디가 자동으로 생성되고, 초기
-                비밀번호는 고정값으로 설정됩니다.
+                이름과 초기 비밀번호로 선생님 계정을 만듭니다. 임원 직책은
+                관리자만 지정합니다.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -430,9 +567,35 @@ export default function SettingsPage() {
                 <div className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
                   로그인 아이디: {previewLoginId || '이름 입력 후 자동 생성'}
                 </div>
-                <div className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
-                  초기 비밀번호: {INITIAL_TEACHER_PASSWORD}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">초기 비밀번호</label>
+                  <Input
+                    type="text"
+                    value={initialPassword}
+                    onChange={(event) => setInitialPassword(event.target.value)}
+                    disabled={isCreating}
+                    required
+                    minLength={6}
+                  />
                 </div>
+                {isSiteAdmin ? (
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">임원 직책</label>
+                    <Select value={createOfficer} onValueChange={setCreateOfficer}>
+                      <SelectTrigger aria-label="추가할 임원 직책">
+                        <SelectValue placeholder="임원 직책" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NO_OFFICER_POSITION}>없음</SelectItem>
+                        {OFFICER_POSITIONS.map((item) => (
+                          <SelectItem key={item.value} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : null}
                 <Select
                   value={position}
                   onValueChange={(value) => {
@@ -522,7 +685,7 @@ export default function SettingsPage() {
                 </Select>
                 <div className="md:col-span-2">
                   <Button type="submit" disabled={isCreating}>
-                    {isCreating ? '생성 중...' : '선생님 계정 생성'}
+                    {isCreating ? '생성 중...' : '선생님 추가'}
                   </Button>
                 </div>
                 <div className="md:col-span-2 rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
@@ -532,6 +695,7 @@ export default function SettingsPage() {
               </form>
             </CardContent>
           </Card>
+          ) : null}
 
           <Card>
             <CardHeader>
@@ -555,49 +719,83 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
+          {isUserManager ? (
           <Card>
             <CardHeader>
-              <CardTitle>등록된 선생님 계정</CardTitle>
+              <CardTitle>사용자</CardTitle>
               <CardDescription>
-                등록된 선생님 계정 목록입니다.
+                선생님과 학부모 계정입니다. 비활성 계정은 목록에 남고, 배정
+                목록에서는 빠집니다.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                {ACCOUNT_FILTERS.map((filter) => (
+                  <Button
+                    key={filter.value}
+                    type="button"
+                    size="sm"
+                    variant={accountFilter === filter.value ? 'default' : 'outline'}
+                    onClick={() => setAccountFilter(filter.value)}
+                  >
+                    {filter.label}
+                  </Button>
+                ))}
+              </div>
               {isLoadingTeachers ? (
                 <p className="text-sm text-muted-foreground">불러오는 중...</p>
-              ) : teachers.length === 0 ? (
+              ) : visibleAccounts.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  등록된 선생님 계정이 없습니다.
+                  표시할 계정이 없습니다.
                 </p>
               ) : (
                 <div className="space-y-2">
-                  {teachers.map((teacher) => (
+                  {visibleAccounts.map((teacher) => {
+                    const parentAccount = isParent(teacher)
+                    const inactive = !isAccountActive(teacher)
+                    const flagBusy = savingFlagId === teacher.uid
+                    return (
                     <div
                       key={teacher.uid}
-                      className="rounded-md border p-3 space-y-3"
+                      className={`rounded-md border p-3 space-y-3 ${inactive ? 'opacity-60' : ''}`}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <p className="font-medium">{teacher.displayName}</p>
+                          <p className="font-medium">
+                            {teacher.displayName}{' '}
+                            {inactive ? (
+                              <span className="ml-1 rounded border px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
+                                비활성
+                              </span>
+                            ) : null}
+                          </p>
                           <p className="text-sm text-muted-foreground">
                             로그인 아이디: {teacher.loginId || teacher.email}
                           </p>
                           <p className="text-xs text-muted-foreground mt-1">
-                            현재:{' '}
-                            {teacher.position
-                              ? getPositionLabel(teacher.position)
-                              : '직책 미지정'}{' '}
-                            / {getTeacherProgramLabel(teacher.program)} /{' '}
-                            {getTeacherTeamLabel(teacher.team)}
-                            {teacher.position === TeacherPosition.ASSISTANT &&
-                            teacher.headTeacherId
-                              ? ` / 소속 담임: ${teachers.find((t) => t.uid === teacher.headTeacherId)?.displayName || '알 수 없음'}`
-                              : ''}
-                            {' / 임원: '}
-                            {getOfficerPositionLabel(teacher.officerPosition) ||
-                              '없음'}
+                            {parentAccount ? (
+                              <>학부모{teacher.phoneNumber ? ` / ${teacher.phoneNumber}` : ''}</>
+                            ) : (
+                              <>
+                                현재:{' '}
+                                {teacher.position
+                                  ? getPositionLabel(teacher.position)
+                                  : '직책 미지정'}{' '}
+                                / {getTeacherProgramLabel(teacher.program)} /{' '}
+                                {getTeacherTeamLabel(teacher.team)}
+                                {teacher.position === TeacherPosition.ASSISTANT &&
+                                teacher.headTeacherId
+                                  ? ` / 소속 담임: ${teachers.find((t) => t.uid === teacher.headTeacherId)?.displayName || '알 수 없음'}`
+                                  : ''}
+                                {' / 임원: '}
+                                {getOfficerPositionLabel(teacher.officerPosition) ||
+                                  '없음'}
+                                {isAdmin(teacher) ? ' / 관리자' : ''}
+                              </>
+                            )}
                           </p>
                         </div>
+                        {parentAccount ? null : (
                         <Button
                           type="button"
                           size="sm"
@@ -608,7 +806,9 @@ export default function SettingsPage() {
                             ? '저장 중...'
                             : '정보 저장'}
                         </Button>
+                        )}
                       </div>
+                      {parentAccount ? null : (
                       <div className="grid gap-2 md:grid-cols-3">
                         <Select
                           value={
@@ -790,7 +990,28 @@ export default function SettingsPage() {
                           </SelectContent>
                         </Select>
                       </div>
-                      {isSiteAdmin ? (
+                      )}
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {isSiteAdmin && !parentAccount ? (
+                          <FlagToggle
+                            label="관리자 권한"
+                            checked={isAdmin(teacher)}
+                            disabled={
+                              flagBusy || !user || !canAssignAdmin(user, teacher)
+                            }
+                            onChange={(next) => void handleToggleAdmin(teacher, next)}
+                          />
+                        ) : null}
+                        <FlagToggle
+                          label="활성"
+                          checked={!inactive}
+                          disabled={
+                            flagBusy || !user || !canChangeUserActive(user, teacher)
+                          }
+                          onChange={(next) => void handleToggleActive(teacher, next)}
+                        />
+                      </div>
+                      {isSiteAdmin && !parentAccount ? (
                         <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end">
                           <div className="min-w-0 flex-1 space-y-1">
                             <label className="text-sm font-medium">
@@ -840,11 +1061,13 @@ export default function SettingsPage() {
                         </div>
                       ) : null}
                     </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
             </CardContent>
           </Card>
+          ) : null}
         </>
       )}
 

@@ -1,4 +1,4 @@
-import type { OfficerPosition, UserRole } from './User'
+import type { OfficerPosition, UserRoleValue } from './User'
 
 export enum OfficerPostCategory {
   ACCOUNTING = 'accounting',
@@ -33,7 +33,7 @@ export interface OfficerPost {
   pinned: boolean
   authorId: string
   authorName: string
-  authorRole?: UserRole
+  authorRole?: UserRoleValue
   authorOfficerPosition?: OfficerPosition
   createdAt: Date
   updatedAt: Date

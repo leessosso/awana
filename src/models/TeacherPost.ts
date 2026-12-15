@@ -1,4 +1,4 @@
-import type { OfficerPosition, UserRole } from './User'
+import type { OfficerPosition, UserRoleValue } from './User'
 
 export interface TeacherPost {
   id: string
@@ -8,7 +8,7 @@ export interface TeacherPost {
   pinned: boolean
   authorId: string
   authorName: string
-  authorRole?: UserRole
+  authorRole?: UserRoleValue
   authorOfficerPosition?: OfficerPosition
   createdAt: Date
   updatedAt: Date

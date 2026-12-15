@@ -14,23 +14,36 @@ service cloud.firestore {
       return get(userPath()).data;
     }
 
-    // 학부모가 아닌 로그인 사용자. 임원 직책이 있어도 역할이 학부모면 교직원이 아니다.
-    function isStaff() {
+    // 없으면 활성. 비활성 계정은 자기 사용자 문서 읽기만 허용한다.
+    function isActiveUser() {
       return signedIn()
         && exists(userPath())
+        && userData().get('isActive', true) == true;
+    }
+
+    // 학부모가 아닌 활성 사용자. 임원 직책이 있어도 역할이 학부모면 교직원이 아니다.
+    function isStaff() {
+      return isActiveUser()
         && userData().role != 'parent';
     }
 
     function isParent() {
-      return signedIn()
-        && exists(userPath())
+      return isActiveUser()
         && userData().role == 'parent';
     }
 
     function isAdmin() {
-      return signedIn()
-        && exists(userPath())
-        && userData().role == 'admin';
+      return isActiveUser()
+        && userData().role != 'parent'
+        && (
+          userData().get('isAdmin', false) == true
+          || userData().role == 'admin'
+        );
+    }
+
+    function isOperationsTeacher() {
+      return isStaff()
+        && userData().get('position', '') == 'operations_teacher';
     }
 
     function isOfficerPosition(position) {
@@ -49,16 +62,18 @@ service cloud.firestore {
         && isOfficerPosition(userData().get('officerPosition', ''));
     }
 
-    function canUseOfficerBoard() {
+    function canModerateBoards() {
       return isAdmin() || isOfficer();
     }
 
+    function canUseOfficerBoard() {
+      return canModerateBoards();
+    }
+
     // 선생님 게시판. 학부모는 역할이 parent라 교직원이 아니므로 막힌다.
-    // 선생님·리더·임원·관리자만 연다.
     function canUseTeacherBoard() {
       return isStaff() && (
         isAdmin()
-        || userData().role == 'leader'
         || userData().role == 'teacher'
         || isOfficer()
       );
@@ -100,11 +115,35 @@ service cloud.firestore {
         == resource.data.get('role', '');
     }
 
+    function sameIsAdmin() {
+      return request.resource.data.get('isAdmin', false)
+        == resource.data.get('isAdmin', false);
+    }
+
+    function sameIsActive() {
+      return request.resource.data.get('isActive', true)
+        == resource.data.get('isActive', true);
+    }
+
+    // 학부모에게 관리자 권한을 붙이지 못한다. 이전 role admin 문서는 유지할 수 있다.
+    function adminFlagMatchesRole() {
+      return request.resource.data.get('isAdmin', false) == false
+        || request.resource.data.get('role', '') == 'teacher'
+        || request.resource.data.get('role', '') == 'admin';
+    }
+
+    function targetIsAdmin() {
+      return resource.data.get('isAdmin', false) == true
+        || resource.data.get('role', '') == 'admin';
+    }
+
     function parentCanUpdateSelf(userId) {
       return isParent()
         && request.auth.uid == userId
         && sameRole()
         && sameOfficerPosition()
+        && sameIsAdmin()
+        && sameIsActive()
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.email == resource.data.email
         && request.resource.data.get('linkedStudentIds', [])
@@ -118,7 +157,31 @@ service cloud.firestore {
         && request.resource.data.role == 'parent'
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.email.matches('^[0-9]+@parent[.]awana[.]local$')
-        && !request.resource.data.keys().hasAny(['linkedStudentIds', 'officerPosition']);
+        && request.resource.data.get('isActive', true) == true
+        && !request.resource.data.keys().hasAny([
+          'linkedStudentIds',
+          'officerPosition',
+          'position',
+          'isAdmin'
+        ]);
+    }
+
+    // 다른 사람의 선생님 문서는 관리자 또는 임원만 만든다.
+    // 생성 시점에는 isAdmin을 넣지 않는다. 임원 직책은 관리자만 넣는다.
+    function canCreateOtherTeacher(userId) {
+      return isActiveUser()
+        && request.auth.uid != userId
+        && request.resource.data.uid == userId
+        && request.resource.data.role == 'teacher'
+        && request.resource.data.get('isActive', true) == true
+        && !request.resource.data.keys().hasAny(['isAdmin'])
+        && (
+          isAdmin()
+          || (
+            isOfficer()
+            && !request.resource.data.keys().hasAny(['officerPosition'])
+          )
+        );
     }
 
     function validOfficerPost(data) {
@@ -145,18 +208,32 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isStaff() || (signedIn() && request.auth.uid == userId);
       allow list: if isStaff();
-      allow create: if isAdmin()
-        || parentCreatesSelf(userId)
+      allow create: if canCreateOtherTeacher(userId) || parentCreatesSelf(userId);
+      // 자기 isAdmin/isActive는 아무도 못 바꾼다.
+      // 다른 사람의 역할·관리자 권한·임원 직책은 관리자만 바꾼다.
+      // 운영 선생님은 관리자가 아닌 계정의 활성 상태만 추가로 바꿀 수 있다.
+      allow update: if adminFlagMatchesRole() && (
+        parentCanUpdateSelf(userId)
+        || (
+          isAdmin()
+          && (request.auth.uid != userId || (sameIsAdmin() && sameIsActive()))
+        )
         || (
           isStaff()
-          && !request.resource.data.keys().hasAny(['officerPosition'])
-          && request.resource.data.get('role', '') != 'admin'
-          && request.resource.data.get('role', '') != 'parent'
-        );
-      // 역할과 임원 직책은 관리자만 바꾼다. 학부모는 연결 학생 목록도 못 바꾼다.
-      allow update: if parentCanUpdateSelf(userId)
-        || (isStaff() && !isParent() && sameRole() && sameOfficerPosition())
-        || isAdmin();
+          && sameRole()
+          && sameOfficerPosition()
+          && sameIsAdmin()
+          && sameIsActive()
+        )
+        || (
+          isOperationsTeacher()
+          && request.auth.uid != userId
+          && !targetIsAdmin()
+          && sameRole()
+          && sameOfficerPosition()
+          && sameIsAdmin()
+        )
+      );
       allow delete: if isStaff();
     }
 
@@ -166,7 +243,7 @@ service cloud.firestore {
       allow list: if false;
       allow create, update: if isStaff()
         || (
-          signedIn()
+          isActiveUser()
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.email == request.auth.token.email
           && request.resource.data.email.matches('^[0-9]+@parent[.]awana[.]local$')
@@ -238,8 +315,8 @@ service cloud.firestore {
 
     match /parentLinks/{linkId} {
       allow read: if isStaff()
-        || (signedIn() && resource.data.parentUid == request.auth.uid);
-      allow create: if signedIn()
+        || (isActiveUser() && resource.data.parentUid == request.auth.uid);
+      allow create: if isActiveUser()
         && request.resource.data.parentUid == request.auth.uid
         && request.resource.data.status == 'pending'
         && !request.resource.data.keys().hasAny(['studentId', 'reviewedBy', 'reviewedAt']);
@@ -247,12 +324,15 @@ service cloud.firestore {
     }
 
     match /news/{newsId} {
-      allow read: if signedIn();
-      allow create, update, delete: if isStaff();
+      allow read: if isActiveUser();
+      allow create: if isStaff();
+      allow update, delete: if canModerateBoards()
+        || (isStaff() && resource.data.createdBy == request.auth.uid);
     }
 
     // 선생님 게시판. 파일은 없고 드라이브 링크만 저장한다.
     // 고정만 바꾸는 갱신은 게시판을 쓰는 선생님 누구나 할 수 있다.
+    // 다른 사람 글을 고치거나 지우는 일은 관리자와 임원, 작성자다.
     match /teacherPosts/{postId} {
       allow read: if canUseTeacherBoard();
       allow create: if canUseTeacherBoard()
@@ -264,14 +344,15 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt
         && (
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned'])
-          || isAdmin()
+          || canModerateBoards()
           || resource.data.authorId == request.auth.uid
         );
-      allow delete: if isAdmin()
+      allow delete: if canModerateBoards()
         || (canUseTeacherBoard() && resource.data.authorId == request.auth.uid);
     }
 
     // 임원 게시판. 파일은 없고 드라이브 링크만 저장한다.
+    // 관리자와 임원은 다른 사람 글을 고치고, 지우고, 고정할 수 있다.
     match /officerPosts/{postId} {
       allow read: if canUseOfficerBoard();
       allow create: if canUseOfficerBoard()
@@ -280,13 +361,8 @@ service cloud.firestore {
       allow update: if canUseOfficerBoard()
         && validOfficerPost(request.resource.data)
         && request.resource.data.authorId == resource.data.authorId
-        && request.resource.data.createdAt == resource.data.createdAt
-        && (
-          isAdmin()
-          || resource.data.authorId == request.auth.uid
-        );
-      allow delete: if isAdmin()
-        || (isOfficer() && resource.data.authorId == request.auth.uid);
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if canUseOfficerBoard();
     }
   }
 }

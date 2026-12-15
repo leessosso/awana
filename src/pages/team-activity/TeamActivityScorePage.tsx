@@ -44,15 +44,16 @@ import { useTeamActivityScoreStore } from '../../store/teamActivityScoreStore'
 import { useAuthStore } from '../../store/authStore'
 import { useAttendanceStore } from '../../store/attendanceStore'
 import { errorText, notifyError, notifyQuiet, notifySuccess } from '../../lib/notify'
-import { TeacherPosition, UserRole } from '../../models/User'
-import * as userService from '../../services/userService'
-import * as studentService from '../../services/studentService'
-import { AttendanceStatus } from '../../models/Attendance'
 import {
   canManageChurchData,
   canViewReports,
   getScopedTeacherId,
+  isAdmin,
+  isTeacher,
 } from '../../utils/permissions'
+import * as userService from '../../services/userService'
+import * as studentService from '../../services/studentService'
+import { AttendanceStatus } from '../../models/Attendance'
 import { useMobile } from '../../hooks/useMobile'
 import type { User } from '../../models/User'
 import type { Student } from '../../models/Student'
@@ -153,13 +154,10 @@ export default function TeamActivityScorePage() {
   const { attendances, fetchAttendances, createAttendance, updateAttendance } =
     useAttendanceStore()
 
-  const isTeacher = user?.role === UserRole.TEACHER
-  const isOperationsTeacher =
-    isTeacher &&
-    (user?.position === TeacherPosition.OPERATIONS_TEACHER ||
-      (user?.position as string | undefined) === 'admin_teacher')
-  const isScopedTeacher = isTeacher && !isOperationsTeacher
-  const isAdminUser = user?.role === UserRole.ADMIN
+  const teacherAccount = isTeacher(user)
+  const churchWide = canManageChurchData(user)
+  const isScopedTeacher = teacherAccount && !churchWide
+  const isAdminUser = isAdmin(user)
   const teacherProgram = user?.program
   const teacherTeam = user?.team
   const canViewTeacherBreakdown = canViewReports(user)
@@ -569,7 +567,7 @@ export default function TeamActivityScorePage() {
       )}
 
       <div className="flex flex-col gap-4">
-        {!isTeacher && (
+        {(churchWide || isAdminUser) && (
           <Card className="bg-muted/50">
             <CardHeader className="pb-2">
               <CardTitle className="text-base">팀 활동 점수 합계</CardTitle>

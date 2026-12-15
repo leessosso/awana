@@ -4,11 +4,14 @@ import type { Theme } from '../contexts/ThemeContext'
 export type { Theme }
 
 export enum UserRole {
-  ADMIN = 'admin', // 사이트 전체 관리자
-  LEADER = 'leader', // 전체 운영 리더
   TEACHER = 'teacher', // 선생님 (학생 관리 담당)
   PARENT = 'parent', // 학부모
 }
+
+/** 이전 문서에 남아 있을 수 있는 역할. 새로 저장하지 않는다. */
+export type LegacyAdminRole = 'admin'
+
+export type UserRoleValue = UserRole | LegacyAdminRole
 
 export type ParentGuardian = 'mother' | 'father'
 
@@ -16,7 +19,6 @@ export enum TeacherPosition {
   HEAD_TEACHER = 'head_teacher', // 담임 선생님
   ASSISTANT = 'assistant', // 보조 선생님
   OPERATIONS_TEACHER = 'operations_teacher', // 운영 선생님
-  CLUB_LEADER = 'club_leader', // 레거시 값 (호환성 유지)
 }
 
 export type TeacherProgram = 'Sparks' | 'T&T'
@@ -35,7 +37,7 @@ export interface User {
   email: string
   loginId?: string
   displayName: string
-  role: UserRole
+  role: UserRoleValue
   position?: TeacherPosition // 선생님일 경우 직책 (선택적)
   headTeacherId?: string // 보조 선생님의 소속 담임 ID
   program?: TeacherProgram // 선생님 소속 클럽
@@ -56,6 +58,8 @@ export interface User {
   emergencyPhone?: string // 비상연락처 전화번호
 
   officerPosition?: OfficerPosition // 임원 직책. 없으면 임원 게시판에 들어갈 수 없다
+  isAdmin?: boolean // 관리자가 설정에서 부여하는 권한. 역할과 별개다.
+  isActive?: boolean // 없으면 활성. false면 로그인은 되어도 앱을 쓰지 못한다.
 }
 
 export interface UserProfile extends User {
