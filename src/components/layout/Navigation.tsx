@@ -37,8 +37,10 @@ const primaryNavItems: NavItem[] = [
 const moreNavItems: NavItem[] = [
   { to: '/students', label: '학생 관리' },
   { to: '/reports', label: '보고서' },
-  { to: '/news', label: '소식·공지' },
+  { to: '/teachers-board', label: '선생님 게시판' },
 ]
+
+const newsNavItem: NavItem = { to: '/news', label: '소식·공지' }
 
 const parentNavItems: NavItem[] = [{ to: '/dashboard', label: '대시보드', end: true }]
 
@@ -78,9 +80,13 @@ export function Navigation() {
   const visibleNavItems = isParentUser ? parentNavItems : primaryNavItems
   const visibleMoreItems = isParentUser
     ? []
-    : canAccessOfficerBoard(user)
-      ? [...moreNavItems, { to: '/officers', label: '임원 게시판' }]
-      : moreNavItems
+    : [
+        ...moreNavItems,
+        ...(canAccessOfficerBoard(user)
+          ? [{ to: '/officers', label: '임원 게시판' }]
+          : []),
+        newsNavItem,
+      ]
   const moreActive = visibleMoreItems.some((item) => matchesPath(pathname, item))
   const [moreOverride, setMoreOverride] = useState<{ path: string; open: boolean } | null>(null)
   const moreExpanded = moreOverride?.path === pathname ? moreOverride.open : moreActive

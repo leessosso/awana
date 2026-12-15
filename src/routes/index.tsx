@@ -22,6 +22,10 @@ import SettingsPage from '../pages/SettingsPage'
 import NewsListPage from '../pages/news/NewsListPage'
 import NewsDetailPage from '../pages/news/NewsDetailPage'
 import NewsFormPage from '../pages/news/NewsFormPage'
+import TeacherBoardGuard from '../pages/teachers/TeacherBoardGuard'
+import TeacherBoardPage from '../pages/teachers/TeacherBoardPage'
+import TeacherPostPage from '../pages/teachers/TeacherPostPage'
+import TeacherPostFormPage from '../pages/teachers/TeacherPostFormPage'
 import OfficerBoardGuard from '../pages/officers/OfficerBoardGuard'
 import OfficerBoardPage from '../pages/officers/OfficerBoardPage'
 import OfficerPostPage from '../pages/officers/OfficerPostPage'
@@ -156,6 +160,16 @@ export const router = createBrowserRouter(
             { path: 'new', element: <NewsFormPage /> },
             { path: ':newsId/edit', element: <NewsFormPage /> },
             { path: ':newsId', element: <NewsDetailPage /> },
+          ],
+        },
+        {
+          path: 'teachers-board',
+          element: <TeacherBoardGuard />,
+          children: [
+            { index: true, element: <TeacherBoardPage /> },
+            { path: 'new', element: <TeacherPostFormPage /> },
+            { path: ':postId/edit', element: <TeacherPostFormPage /> },
+            { path: ':postId', element: <TeacherPostPage /> },
           ],
         },
         {
