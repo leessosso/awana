@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { useAuthStore } from '../../store/authStore'
 import { canReviewParentLinks } from '../../utils/permissions'
@@ -122,44 +128,42 @@ export function ParentLinksSection() {
   }
 
   return (
-    <section id="parents" className="scroll-mt-20 space-y-4">
-      <div>
-        <h2 className="text-2xl font-bold">학부모 승인</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
+    <Card id="parents" className="scroll-mt-20">
+      <CardHeader>
+        <CardTitle>학부모 승인</CardTitle>
+        <CardDescription>
           가입할 때 입력한 자녀 이름을 학생 명단과 맞춘 뒤 연결합니다.
-        </p>
-      </div>
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {isLoading ? (
+          <p className="text-sm text-muted-foreground">불러오는 중...</p>
+        ) : null}
 
-      {isLoading ? (
-        <p className="text-sm text-muted-foreground">불러오는 중...</p>
-      ) : null}
-
-      {!isLoading && links.length === 0 ? (
-        <Card>
-          <CardContent className="p-4 text-sm text-muted-foreground sm:p-6">
+        {!isLoading && links.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
             대기 중인 학부모 가입이 없습니다.
-          </CardContent>
-        </Card>
-      ) : null}
+          </p>
+        ) : null}
 
-      {links.map((link) => {
-        const suggestions = suggestStudentMatches(
-          students,
-          link.requestedChildName,
-        ).slice(0, 5)
-        const busy = busyId === link.id
-        return (
-          <Card key={link.id}>
-            <CardHeader className="p-4 sm:p-6">
-              <CardTitle className="text-lg">
-                {link.parentName} {parentGuardianLabel(link.parentGuardian)}
-              </CardTitle>
-              <p className="text-sm text-muted-foreground">
-                {formatParentPhone(link.phoneNumber)} · 입력한 자녀 이름{' '}
-                {link.requestedChildName} · {formatDateShort(link.createdAt)}
-              </p>
-            </CardHeader>
-            <CardContent className="space-y-4 p-4 pt-0 sm:p-6 sm:pt-0">
+        {links.map((link) => {
+          const suggestions = suggestStudentMatches(
+            students,
+            link.requestedChildName,
+          ).slice(0, 5)
+          const busy = busyId === link.id
+          return (
+            <div key={link.id} className="space-y-3 rounded-md border p-3">
+              <div>
+                <p className="font-medium">
+                  {link.parentName} {parentGuardianLabel(link.parentGuardian)}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {formatParentPhone(link.phoneNumber)} · 입력한 자녀 이름{' '}
+                  {link.requestedChildName} · {formatDateShort(link.createdAt)}
+                </p>
+              </div>
+
               {suggestions.length > 0 ? (
                 <div className="space-y-2">
                   <p className="text-sm font-medium">이름과 가까운 학생</p>
@@ -220,10 +224,10 @@ export function ParentLinksSection() {
                   거절
                 </Button>
               </div>
-            </CardContent>
-          </Card>
-        )
-      })}
-    </section>
+            </div>
+          )
+        })}
+      </CardContent>
+    </Card>
   )
 }
