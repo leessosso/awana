@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import {
   Card,
   CardContent,
@@ -48,6 +47,7 @@ import {
 } from '../constants/officerPositions'
 import { normalizeLoginInput } from '../utils/loginIdentity'
 import { errorText, notifyError, notifySuccess } from '../lib/notify'
+import { ParentLinksSection } from './parents/ParentLinksPage'
 
 const INITIAL_TEACHER_PASSWORD = '123456'
 const DEFAULT_TEACHER_PROGRAM: TeacherProgram = 'Sparks'
@@ -158,6 +158,11 @@ export default function SettingsPage() {
   useEffect(() => {
     void loadTeachers()
   }, [loadTeachers])
+
+  useEffect(() => {
+    if (window.location.hash !== '#parents' || !canReviewParents) return
+    document.getElementById('parents')?.scrollIntoView()
+  }, [canReviewParents])
 
   const handleCreateTeacher = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -320,24 +325,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      {canReviewParents ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>학부모와 소식</CardTitle>
-            <CardDescription>
-              자녀 연결을 승인하고, 학부모에게 보일 소식을 올립니다.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2 sm:flex-row">
-            <Button asChild variant="outline" className="w-full sm:w-auto">
-              <Link to="/parent-links">학부모 승인</Link>
-            </Button>
-            <Button asChild variant="outline" className="w-full sm:w-auto">
-              <Link to="/news">소식·공지</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      ) : null}
+      {canReviewParents ? <ParentLinksSection /> : null}
 
       <Card>
         <CardHeader>

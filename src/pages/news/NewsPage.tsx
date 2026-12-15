@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
@@ -26,6 +27,8 @@ const fieldClass =
 
 export default function NewsPage() {
   const user = useAuthStore((state) => state.user)
+  const { hash } = useLocation()
+  const titleRef = useRef<HTMLInputElement>(null)
   const allowed = canManageNews(user)
   const [items, setItems] = useState<NewsItem[]>([])
   const [title, setTitle] = useState('')
@@ -53,6 +56,12 @@ export default function NewsPage() {
     }
     void load()
   }, [allowed])
+
+  useEffect(() => {
+    if (hash !== '#compose' || !allowed) return
+    document.getElementById('compose')?.scrollIntoView()
+    titleRef.current?.focus()
+  }, [hash, allowed])
 
   const resetForm = () => {
     setTitle('')
@@ -117,7 +126,7 @@ export default function NewsPage() {
         </p>
       </div>
 
-      <Card>
+      <Card id="compose" className="scroll-mt-20">
         <CardHeader>
           <CardTitle className="text-xl">
             {editingId ? '소식 수정' : '새 소식'}
@@ -126,6 +135,7 @@ export default function NewsPage() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-3">
             <Input
+              ref={titleRef}
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="제목"

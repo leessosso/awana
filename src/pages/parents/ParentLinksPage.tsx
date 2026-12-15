@@ -20,7 +20,7 @@ import { errorText, notifyError, notifySuccess } from '../../lib/notify'
 import { StudentNameCombobox } from '../reports/StudentNameCombobox'
 import { formatDateShort } from '../../utils/date'
 
-export default function ParentLinksPage() {
+export function ParentLinksSection() {
   const user = useAuthStore((state) => state.user)
   const allowed = canReviewParentLinks(user)
   const [links, setLinks] = useState<ParentLink[]>([])
@@ -122,9 +122,9 @@ export default function ParentLinksPage() {
   }
 
   return (
-    <div className="space-y-4 py-4">
+    <section id="parents" className="scroll-mt-20 space-y-4">
       <div>
-        <h1 className="text-2xl font-bold sm:text-3xl">학부모 승인</h1>
+        <h2 className="text-2xl font-bold">학부모 승인</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           가입할 때 입력한 자녀 이름을 학생 명단과 맞춘 뒤 연결합니다.
         </p>
@@ -224,6 +224,6 @@ export default function ParentLinksPage() {
           </Card>
         )
       })}
-    </div>
+    </section>
   )
 }

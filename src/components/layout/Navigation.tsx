@@ -37,8 +37,6 @@ const primaryNavItems: NavItem[] = [
 const moreNavItems: NavItem[] = [
   { to: '/students', label: '학생 관리' },
   { to: '/reports', label: '보고서' },
-  { to: '/news', label: '소식·공지' },
-  { to: '/parent-links', label: '학부모 승인' },
 ]
 
 const parentNavItems: NavItem[] = [{ to: '/dashboard', label: '대시보드', end: true }]

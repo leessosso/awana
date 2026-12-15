@@ -260,7 +260,7 @@ function buildTasks(args: {
       id: 'parent-links',
       title: pending.length > 0 ? `학부모 연결 ${pending.length}건` : '학부모 연결 승인',
       detail: nameText,
-      to: '/parent-links',
+      to: '/settings#parents',
       action: pending.length > 0 ? '승인하기' : '목록 보기',
     })
   }

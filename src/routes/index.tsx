@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
 
 import App from '../App'
 import { PortfolioPage } from '../templates/portfolio/PortfolioPage'
@@ -19,7 +19,6 @@ import GameTimePage from '../pages/game-time/GameTimePage'
 import GameTimeRevealPage from '../pages/game-time/GameTimeRevealPage'
 import TeamActivityScorePage from '../pages/team-activity/TeamActivityScorePage'
 import SettingsPage from '../pages/SettingsPage'
-import ParentLinksPage from '../pages/parents/ParentLinksPage'
 import NewsPage from '../pages/news/NewsPage'
 import OfficerBoardGuard from '../pages/officers/OfficerBoardGuard'
 import OfficerBoardPage from '../pages/officers/OfficerBoardPage'
@@ -146,7 +145,7 @@ export const router = createBrowserRouter(
         },
         {
           path: 'parent-links',
-          element: <ParentLinksPage />,
+          element: <Navigate to="/settings#parents" replace />,
         },
         {
           path: 'news',
