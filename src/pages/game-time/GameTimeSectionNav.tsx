@@ -3,7 +3,6 @@ import { cn } from '@/lib/utils'
 
 const sections = [
   { to: '/game-time', label: '게임시간', end: true },
-  { to: '/team-activity-score', label: '팀활동 점수', end: false },
   { to: '/game-time/reveal', label: '점수 공개', end: false },
 ] as const
 

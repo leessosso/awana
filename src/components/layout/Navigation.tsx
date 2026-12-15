@@ -44,13 +44,16 @@ const moreNavItems: NavItem[] = [
 const parentNavItems: NavItem[] = [{ to: '/dashboard', label: '대시보드', end: true }]
 
 function matchesPath(pathname: string, item: NavItem) {
-  if (item.to === '/game-time') {
+  if (item.to === '/handbook') {
     return (
-      pathname === '/game-time' ||
-      pathname.startsWith('/game-time/') ||
+      pathname === '/handbook' ||
+      pathname.startsWith('/handbook/') ||
       pathname === '/team-activity-score' ||
       pathname.startsWith('/team-activity-score/')
     )
+  }
+  if (item.to === '/game-time') {
+    return pathname === '/game-time' || pathname.startsWith('/game-time/')
   }
   if (item.end) return pathname === item.to
   return pathname === item.to || pathname.startsWith(`${item.to}/`)
