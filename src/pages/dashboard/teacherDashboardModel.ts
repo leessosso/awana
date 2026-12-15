@@ -11,6 +11,11 @@ import type { Student } from '../../models/Student'
 import type { TeamActivitySession } from '../../models/TeamActivityScore'
 import type { TeacherProgram, TeacherTeam, User } from '../../models/User'
 import { canReviewParentLinks } from '../../utils/permissions'
+import {
+  isAssignedToTeacher,
+  resolveStudentTeam,
+  type TeacherTeamSource,
+} from '../../utils/studentTeam'
 
 /** 최근 모임부터 결석이 이어서 이 횟수 이상이면 챙긴다. */
 export const ABSENCE_STREAK = 2
@@ -35,6 +40,8 @@ export interface TeacherDashboardInput {
   pendingParentLinks: ParentLink[]
   teamScores: TeamScoreSnapshot[]
   teamScoresLoaded: boolean
+  /** 학생 team이 비어 있을 때 담당 선생님 팀으로 실제 팀을 정한다. */
+  teachers: readonly TeacherTeamSource[]
   showAll: boolean
   now?: Date
 }
@@ -157,11 +164,14 @@ export function inferMeeting(attendances: Attendance[], now = new Date()): Meeti
 
 export function buildTeacherDashboard(input: TeacherDashboardInput): TeacherDashboardView {
   const now = input.now ?? new Date()
+  const teachers = teachersForTeam(input.user, input.teachers)
   const meeting = inferMeeting(input.attendances, now)
   const canReview = canReviewParentLinks(input.user)
   const canToggleScope = Boolean(input.user.program || input.user.team)
   const active = input.students.filter(isActiveStudent)
-  const scoped = active.filter((student) => inScope(student, input.user, input.showAll))
+  const scoped = active.filter((student) =>
+    inScope(student, input.user, teachers, input.showAll, now),
+  )
   const sparksByStudent = new Map(input.sparksSummaries.map((item) => [item.studentId, item]))
   const handbookByStudent = groupBy(input.handbookProgress, (item) => item.studentId)
   const sessionDates = sessionDateKeys(input.attendances, koreanTodayKey(now))
@@ -177,6 +187,8 @@ export function buildTeacherDashboard(input: TeacherDashboardInput): TeacherDash
         attendanceByStudentDate,
         sparksByStudent,
         handbookByStudent,
+        teachers,
+        now,
         today: koreanTodayKey(now),
       }),
     )
@@ -200,6 +212,8 @@ export function buildTeacherDashboard(input: TeacherDashboardInput): TeacherDash
     attendanceByStudentDate,
     canReview,
     presentToday,
+    teachers,
+    now,
   })
 
   const scoreProgram = input.user.program || 'Sparks'
@@ -249,8 +263,10 @@ function buildTasks(args: {
   attendanceByStudentDate: Map<string, Attendance[]>
   canReview: boolean
   presentToday: number
+  teachers: readonly TeacherTeamSource[]
+  now: Date
 }): DashboardTask[] {
-  const { input, meeting, scoped, attendanceByStudentDate, canReview } = args
+  const { input, meeting, scoped, attendanceByStudentDate, canReview, teachers, now } = args
   const tasks: DashboardTask[] = []
 
   if (canReview) {
@@ -305,7 +321,7 @@ function buildTasks(args: {
     }
   }
 
-  const unassigned = unassignedStudents(input.students, input.user)
+  const unassigned = unassignedStudents(input.students, input.user, teachers, now)
   if (unassigned.length > 0) {
     const clubLabel = input.user.program ? getTeacherProgramLabel(input.user.program) : ''
     tasks.push({
@@ -332,6 +348,8 @@ function watchStudent(
     attendanceByStudentDate: Map<string, Attendance[]>
     sparksByStudent: Map<string, StudentHandbookSummary>
     handbookByStudent: Map<string, HandbookProgress[]>
+    teachers: readonly TeacherTeamSource[]
+    now: Date
     today: string
   },
 ): (WatchStudentRow & { rank: number }) | null {
@@ -363,11 +381,12 @@ function watchStudent(
   }
 
   if (reasons.length === 0) return null
-  const team = student.team ? getTeacherTeamLabel(student.team) : ''
+  const team = resolveStudentTeam(student, context.teachers, context.now)
+  const teamLabel = team ? getTeacherTeamLabel(team) : ''
   return {
     id: student.id,
     name: student.name,
-    meta: team ? `${student.club} · ${team}` : student.club,
+    meta: teamLabel ? `${student.club} · ${teamLabel}` : student.club,
     reasons,
     to: `/handbook/${student.id}`,
     rank,
@@ -429,20 +448,41 @@ function sessionDateKeys(attendances: Attendance[], today: string): string[] {
   ].sort((left, right) => right.localeCompare(left))
 }
 
-function unassignedStudents(students: Student[], user: User): Student[] {
+function unassignedStudents(
+  students: Student[],
+  user: User,
+  teachers: readonly TeacherTeamSource[],
+  now: Date,
+): Student[] {
   if (user.team && !user.program) return []
   return students.filter((student) => {
-    if (!isActiveStudent(student) || student.team) return false
+    if (!isActiveStudent(student)) return false
+    if (resolveStudentTeam(student, teachers, now)) return false
     if (user.program && student.club !== user.program) return false
     return true
   })
 }
 
-function inScope(student: Student, user: User, showAll: boolean): boolean {
+function inScope(
+  student: Student,
+  user: User,
+  teachers: readonly TeacherTeamSource[],
+  showAll: boolean,
+  now: Date,
+): boolean {
   if (showAll || (!user.program && !user.team)) return true
+  if (user.uid && isAssignedToTeacher(student, user.uid)) return true
   if (user.program && student.club !== user.program) return false
-  if (user.team && student.team !== user.team) return false
+  if (user.team && resolveStudentTeam(student, teachers, now) !== user.team) return false
   return true
+}
+
+function teachersForTeam(
+  user: User,
+  teachers: readonly TeacherTeamSource[],
+): readonly TeacherTeamSource[] {
+  if (teachers.some((teacher) => teacher.uid === user.uid)) return teachers
+  return [...teachers, user]
 }
 
 function isActiveStudent(student: Student): boolean {

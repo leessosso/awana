@@ -15,6 +15,7 @@ import { useAuthStore } from '../../store/authStore'
 import { AttendanceStatus } from '../../models/Attendance'
 import { Club } from '../../constants/clubs'
 import { getTeacherTeamLabel } from '../../constants/teacherAssignment'
+import { getCurrentTeacherId, resolveStudentTeam } from '../../utils/studentTeam'
 import { teamColors } from '../../models/GameTimeScore'
 import type { TeacherTeam, User } from '../../models/User'
 import type { Student } from '../../models/Student'
@@ -159,32 +160,8 @@ export default function AttendancePage() {
     return clubMap[club] || club
   }
 
-  // 학생의 현재 담당 선생님 ID를 가져오는 함수
-  const getCurrentTeacherId = (student: {
-    tempAssignedTeacherId?: string
-    tempAssignedUntil?: Date | string
-    assignedTeacherId?: string
-  }) => {
-    // 임시 담당 선생님이 있고, 임시 담당 종료일이 아직 지나지 않은 경우
-    if (student.tempAssignedTeacherId && student.tempAssignedUntil) {
-      const now = new Date()
-      const tempUntil =
-        student.tempAssignedUntil instanceof Date
-          ? student.tempAssignedUntil
-          : new Date(student.tempAssignedUntil)
-      if (tempUntil >= now) {
-        return student.tempAssignedTeacherId
-      }
-    }
-    // 기본 담당 선생님
-    return student.assignedTeacherId
-  }
-
-  const getStudentTeam = (student: Student): TeacherTeam | undefined => {
-    if (student.team) return student.team
-    const teacherId = getCurrentTeacherId(student)
-    return teachers.find((teacher) => teacher.uid === teacherId)?.team
-  }
+  const getStudentTeam = (student: Student): TeacherTeam | undefined =>
+    resolveStudentTeam(student, teachers)
 
   const getAttendanceStats = () => {
     if (!attendances) return { present: 0, absent: 0, total: 0 }

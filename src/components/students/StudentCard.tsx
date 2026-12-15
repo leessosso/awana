@@ -13,6 +13,7 @@ import { Checkbox } from '../ui/checkbox'
 import { useStudentStore } from '../../store/studentStore'
 import { teamColors } from '../../models/GameTimeScore'
 import { getTeacherTeamLabel } from '../../constants/teacherAssignment'
+import { getCurrentTeacherId, resolveStudentTeam } from '../../utils/studentTeam'
 import { errorText, notifyError, notifySuccess } from '../../lib/notify'
 
 interface StudentCardProps {
@@ -79,25 +80,12 @@ export function StudentCard({
     }
   }
 
-  const hasTempAssignment = (() => {
-    if (!student.tempAssignedTeacherId || !student.tempAssignedUntil) {
-      return false
-    }
-    const now = new Date()
-    const tempUntil =
-      student.tempAssignedUntil instanceof Date
-        ? student.tempAssignedUntil
-        : new Date(student.tempAssignedUntil)
-    return tempUntil >= now
-  })()
-
-  const currentTeacherId = hasTempAssignment
-    ? student.tempAssignedTeacherId
-    : student.assignedTeacherId
-  const currentTeacher = teachers.find(
-    (teacher) => teacher.uid === currentTeacherId,
+  const currentTeacherId = getCurrentTeacherId(student)
+  const hasTempAssignment = Boolean(
+    student.tempAssignedTeacherId &&
+      currentTeacherId === student.tempAssignedTeacherId,
   )
-  const team = student.team || currentTeacher?.team
+  const team = resolveStudentTeam(student, teachers)
 
   return (
     <Card

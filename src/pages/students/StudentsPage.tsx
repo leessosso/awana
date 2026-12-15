@@ -13,6 +13,7 @@ import { Badge } from '../../components/ui/Badge'
 import { useStudentStore } from '../../store/studentStore'
 import { useAuthStore } from '../../store/authStore'
 import { canManageChurchData } from '../../utils/permissions'
+import { getCurrentTeacherId } from '../../utils/studentTeam'
 import { Club } from '../../constants'
 import type { Student, StudentFormData } from '../../models/Student'
 import type { User } from '../../models/User'
@@ -77,27 +78,6 @@ export default function StudentsPage() {
     if (!teacherId) return '미배정'
     const teacher = teachers.find((t) => t.uid === teacherId)
     return teacher?.displayName || '알 수 없음'
-  }
-
-  // 학생의 현재 담당 선생님 ID를 가져오는 함수
-  const getCurrentTeacherId = (student: {
-    tempAssignedTeacherId?: string
-    tempAssignedUntil?: Date | string
-    assignedTeacherId?: string
-  }) => {
-    // 임시 담당 선생님이 있고, 임시 담당 종료일이 아직 지나지 않은 경우
-    if (student.tempAssignedTeacherId && student.tempAssignedUntil) {
-      const now = new Date()
-      const tempUntil =
-        student.tempAssignedUntil instanceof Date
-          ? student.tempAssignedUntil
-          : new Date(student.tempAssignedUntil)
-      if (tempUntil >= now) {
-        return student.tempAssignedTeacherId
-      }
-    }
-    // 기본 담당 선생님
-    return student.assignedTeacherId
   }
 
   useEffect(() => {
