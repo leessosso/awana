@@ -40,10 +40,7 @@ const moreNavItems: NavItem[] = [
   { to: '/news', label: '소식·공지' },
 ]
 
-const parentNavItems: NavItem[] = [
-  { to: '/dashboard', label: '대시보드', end: true },
-  { to: '/news', label: '소식·공지' },
-]
+const parentNavItems: NavItem[] = [{ to: '/dashboard', label: '대시보드', end: true }]
 
 function matchesPath(pathname: string, item: NavItem) {
   if (item.to === '/handbook') {
