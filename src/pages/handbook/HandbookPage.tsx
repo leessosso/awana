@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useLoaderData } from 'react-router-dom';
+import { useNavigate, useLoaderData, useSearchParams } from 'react-router-dom';
 import { useMobile } from '../../hooks/useMobile';
 import { Search, CheckCircle, Play, Calendar } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
@@ -34,6 +34,7 @@ import { useAttendanceStore } from '../../store/attendanceStore';
 import { AttendanceStatus, type Attendance } from '../../models/Attendance';
 import type { Student } from '../../models/Student';
 import { errorText, notifyError, notifySuccess } from '../../lib/notify';
+import { HandbookSectionNav } from './HandbookSectionNav';
 
 type HandbookTableRow = {
   id: string
@@ -48,6 +49,7 @@ type HandbookTableRow = {
 export default function HandbookPage() {
   const { students, teachers, attendances } = useLoaderData() as { students: Student[], teachers: User[], attendances: Attendance[] };
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuthStore();
     const {
     studentSummaries,
@@ -67,12 +69,19 @@ export default function HandbookPage() {
   } = useAttendanceStore();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedClub, setSelectedClub] = useState<Club>(Club.SPARKS);
+  const initialProgram = searchParams.get('program');
+  const [selectedClub, setSelectedClub] = useState<Club>(
+    initialProgram === Club.SPARKS || initialProgram === Club.TNT || initialProgram === Club.TREK
+      ? initialProgram
+      : Club.SPARKS,
+  );
   const [filteredStudents, setFilteredStudents] = useState<Student[]>([]);
   const [studentsByTeacher, setStudentsByTeacher] = useState<Map<string, Student[]>>(new Map());
     const isMobile = useMobile();
   const [attendanceDialogOpen, setAttendanceDialogOpen] = useState(false);
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(
+    searchParams.get('date') || new Date().toISOString().split('T')[0],
+  );
   const [selectedAttendances, setSelectedAttendances] = useState<Set<string>>(new Set());
 
         // 선택된 클럽 학생들의 진도 요약 가져오기
@@ -345,6 +354,7 @@ export default function HandbookPage() {
 
   return (
     <div className="space-y-6">
+      <HandbookSectionNav program={selectedClub} date={selectedDate} />
       {/* 클럽 선택 */}
       <div className="flex items-center gap-4">
         <label className="text-sm font-medium">클럽 선택:</label>
