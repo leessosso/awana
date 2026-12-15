@@ -22,10 +22,19 @@ export default function AuthGuard({ children }: AuthGuardProps) {
     if (isLoading || !isAuthenticated || !user) return
 
     if (isParent(user)) {
+      const newsRead =
+        location.pathname === '/news' ||
+        (location.pathname.startsWith('/news/') &&
+          location.pathname !== '/news/new' &&
+          !location.pathname.endsWith('/edit'))
       const allowed =
-        location.pathname === '/dashboard' || location.pathname === '/settings'
+        location.pathname === '/dashboard' ||
+        location.pathname === '/settings' ||
+        newsRead
       if (!allowed) {
-        navigate('/dashboard', { replace: true })
+        navigate(location.pathname.startsWith('/news') ? '/news' : '/dashboard', {
+          replace: true,
+        })
       }
       return
     }

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { RecentNewsList } from '../../components/board/RecentNewsList'
 import { Button } from '../../components/ui/Button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card'
 import { cn } from '../../lib/utils'
@@ -159,7 +160,7 @@ export function TeacherDashboardView({
           <h2 className="text-xl font-semibold">최근 소식·공지</h2>
           <div className="flex items-center gap-3">
             <Button asChild className="h-11">
-              <Link to="/news#compose">새 소식 쓰기</Link>
+              <Link to="/news/new">새 소식 쓰기</Link>
             </Button>
             <Link
               to="/news"
@@ -169,31 +170,7 @@ export function TeacherDashboardView({
             </Link>
           </div>
         </div>
-        {view.news.length === 0 ? (
-          <Card>
-            <CardContent className="p-4 text-sm text-muted-foreground sm:p-6">
-              등록된 소식이 없습니다.
-            </CardContent>
-          </Card>
-        ) : (
-          view.news.map((item) => (
-            <Card key={item.id}>
-              <CardHeader className="p-4 sm:p-6">
-                <p className="text-xs text-muted-foreground">{item.date}</p>
-                <CardTitle className="text-lg">
-                  <Link to={item.to} className="underline-offset-4 hover:underline">
-                    {item.title}
-                  </Link>
-                </CardTitle>
-              </CardHeader>
-              {item.excerpt ? (
-                <CardContent className="p-4 pt-0 text-sm sm:p-6 sm:pt-0">
-                  {item.excerpt}
-                </CardContent>
-              ) : null}
-            </Card>
-          ))
-        )}
+        <RecentNewsList items={view.news} />
       </section>
     </div>
   )

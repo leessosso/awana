@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   Timestamp,
   updateDoc,
@@ -32,42 +33,64 @@ function toNewsItem(id: string, data: Record<string, unknown>): NewsItem {
     date: String(data.date || ''),
     createdBy: String(data.createdBy || ''),
     authorName: String(data.authorName || ''),
+    pinned: data.pinned === true,
     createdAt: toDate(data.createdAt),
     updatedAt: data.updatedAt ? toDate(data.updatedAt) : undefined,
   }
 }
 
-function sortNews(items: NewsItem[]) {
-  return items.sort((left, right) => {
+export function sortNewsItems(items: NewsItem[]): NewsItem[] {
+  return [...items].sort((left, right) => {
+    if (left.pinned !== right.pinned) return left.pinned ? -1 : 1
     if (left.date !== right.date) return right.date.localeCompare(left.date)
     return right.createdAt.getTime() - left.createdAt.getTime()
   })
 }
 
-export async function listNews(): Promise<NewsItem[]> {
-  const database = requireDb()
-  const snapshot = await getDocs(collection(database, 'news'))
-  return sortNews(snapshot.docs.map((item) => toNewsItem(item.id, item.data())))
-}
-
-export async function createNews(
-  input: NewsItemInput,
-  createdBy: string,
-): Promise<void> {
-  const database = requireDb()
+function normalizeNewsInput(input: NewsItemInput) {
   const title = input.title.trim()
   const body = input.body.trim()
   if (!title || !body || !input.date) {
     throw new Error('제목, 내용, 날짜를 모두 입력해주세요.')
   }
-  await addDoc(collection(database, 'news'), {
+  return {
     title,
     body,
     date: input.date,
-    createdBy,
     authorName: input.authorName.trim() || '선생님',
+    pinned: input.pinned === true,
+  }
+}
+
+export async function listNews(): Promise<NewsItem[]> {
+  const database = requireDb()
+  const snapshot = await getDocs(collection(database, 'news'))
+  return sortNewsItems(snapshot.docs.map((item) => toNewsItem(item.id, item.data())))
+}
+
+export async function getNews(newsId: string): Promise<NewsItem | null> {
+  const database = requireDb()
+  const snapshot = await getDoc(doc(database, 'news', newsId))
+  if (!snapshot.exists()) return null
+  return toNewsItem(snapshot.id, snapshot.data())
+}
+
+export async function createNews(
+  input: NewsItemInput,
+  createdBy: string,
+): Promise<string> {
+  const database = requireDb()
+  const normalized = normalizeNewsInput(input)
+  const created = await addDoc(collection(database, 'news'), {
+    title: normalized.title,
+    body: normalized.body,
+    date: normalized.date,
+    pinned: normalized.pinned,
+    createdBy,
+    authorName: normalized.authorName,
     createdAt: Timestamp.now(),
   })
+  return created.id
 }
 
 export async function updateNews(
@@ -75,18 +98,20 @@ export async function updateNews(
   input: NewsItemInput,
 ): Promise<void> {
   const database = requireDb()
-  const title = input.title.trim()
-  const body = input.body.trim()
-  if (!title || !body || !input.date) {
-    throw new Error('제목, 내용, 날짜를 모두 입력해주세요.')
-  }
+  const normalized = normalizeNewsInput(input)
   await updateDoc(doc(database, 'news', newsId), {
-    title,
-    body,
-    date: input.date,
-    authorName: input.authorName.trim() || '선생님',
+    title: normalized.title,
+    body: normalized.body,
+    date: normalized.date,
+    pinned: normalized.pinned,
+    authorName: normalized.authorName,
     updatedAt: Timestamp.now(),
   })
+}
+
+export async function setNewsPinned(newsId: string, pinned: boolean): Promise<void> {
+  const database = requireDb()
+  await updateDoc(doc(database, 'news', newsId), { pinned })
 }
 
 export async function deleteNews(newsId: string): Promise<void> {

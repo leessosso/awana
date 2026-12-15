@@ -226,3 +226,18 @@ export function canManageOfficerPost(
   if (!user) return false
   return isAdmin(user) || user.uid === authorId
 }
+
+/** 선생님 게시판. 학부모만 빼고, 선생님·리더·임원·관리자가 읽고 쓴다. */
+export function canAccessTeacherBoard(user: User | null): boolean {
+  if (!user || isParent(user)) return false
+  return isAdmin(user) || isLeader(user) || isTeacher(user) || isOfficer(user)
+}
+
+/** 글 수정·삭제는 작성자 본인과 관리자만. */
+export function canManageTeacherPost(
+  user: User | null,
+  authorId: string,
+): boolean {
+  if (!user || !canAccessTeacherBoard(user)) return false
+  return isAdmin(user) || user.uid === authorId
+}

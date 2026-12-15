@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Club } from '../../constants'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
@@ -21,7 +22,9 @@ import { getStudent } from '../../services/studentService'
 import { getAttendanceByStudent } from '../../services/attendanceService'
 import { getHandbookProgressByStudent } from '../../services/handbookService'
 import { getStudentHandbookSummary } from '../../services/sparksHandbookService'
-import { listNews } from '../../services/newsService'
+import { RecentNewsList } from '../../components/board/RecentNewsList'
+import { formatBoardDay } from '../../components/board/boardModel'
+import { listNews, sortNewsItems } from '../../services/newsService'
 import {
   createParentLink,
   displayNameFromLinks,
@@ -90,7 +93,7 @@ export default function ParentDashboard() {
         ])
         if (cancelled) return
         setLinks(parentLinks)
-        setNews(newsItems.slice(0, 5))
+        setNews(sortNewsItems(newsItems).slice(0, 5))
 
         if (guardian) {
           const label = displayNameFromLinks(guardian, parentLinks)
@@ -260,28 +263,24 @@ export default function ParentDashboard() {
       ) : null}
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">소식·공지</h2>
-        {news.length === 0 ? (
-          <Card>
-            <CardContent className="p-4 text-sm text-muted-foreground sm:p-6">
-              등록된 소식이 없습니다.
-            </CardContent>
-          </Card>
-        ) : (
-          news.map((item) => (
-            <Card key={item.id}>
-              <CardHeader className="p-4 sm:p-6">
-                <p className="text-xs text-muted-foreground">
-                  {item.date} · {item.authorName}
-                </p>
-                <CardTitle className="text-lg">{item.title}</CardTitle>
-              </CardHeader>
-              <CardContent className="whitespace-pre-wrap p-4 pt-0 text-sm sm:p-6 sm:pt-0">
-                {item.body}
-              </CardContent>
-            </Card>
-          ))
-        )}
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold">소식·공지</h2>
+          <Link
+            to="/news"
+            className="text-sm font-medium underline-offset-4 hover:underline"
+          >
+            전체 보기
+          </Link>
+        </div>
+        <RecentNewsList
+          items={news.map((item) => ({
+            id: item.id,
+            title: item.title,
+            date: formatBoardDay(item.date || item.createdAt),
+            to: `/news/${item.id}`,
+            pinned: item.pinned,
+          }))}
+        />
       </section>
 
       <Card>

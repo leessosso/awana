@@ -37,11 +37,16 @@ const primaryNavItems: NavItem[] = [
 const moreNavItems: NavItem[] = [
   { to: '/students', label: '학생 관리' },
   { to: '/reports', label: '보고서' },
+  { to: '/teachers-board', label: '선생님 게시판' },
 ]
 
 const parentNavItems: NavItem[] = [{ to: '/dashboard', label: '대시보드', end: true }]
 
-function matchesPath(pathname: string, item: NavItem) {
+function isNewsPath(pathname: string) {
+  return pathname === '/news' || pathname.startsWith('/news/')
+}
+
+function matchesPath(pathname: string, item: NavItem, newsUnderDashboard = false) {
   if (item.to === '/handbook') {
     return (
       pathname === '/handbook' ||
@@ -52,6 +57,9 @@ function matchesPath(pathname: string, item: NavItem) {
   }
   if (item.to === '/game-time') {
     return pathname === '/game-time' || pathname.startsWith('/game-time/')
+  }
+  if (item.to === '/dashboard' && newsUnderDashboard && isNewsPath(pathname)) {
+    return true
   }
   if (item.end) return pathname === item.to
   return pathname === item.to || pathname.startsWith(`${item.to}/`)
@@ -77,10 +85,15 @@ export function Navigation() {
   const visibleNavItems = isParentUser ? parentNavItems : primaryNavItems
   const visibleMoreItems = isParentUser
     ? []
-    : canAccessOfficerBoard(user)
-      ? [...moreNavItems, { to: '/officers', label: '임원 게시판' }]
-      : moreNavItems
-  const moreActive = visibleMoreItems.some((item) => matchesPath(pathname, item))
+    : [
+        ...moreNavItems,
+        ...(canAccessOfficerBoard(user)
+          ? [{ to: '/officers', label: '임원 게시판' }]
+          : []),
+      ]
+  const newsUnderDashboard = !isParentUser
+  const itemActive = (item: NavItem) => matchesPath(pathname, item, newsUnderDashboard)
+  const moreActive = visibleMoreItems.some((item) => itemActive(item))
   const [moreOverride, setMoreOverride] = useState<{ path: string; open: boolean } | null>(null)
   const moreExpanded = moreOverride?.path === pathname ? moreOverride.open : moreActive
 
@@ -115,7 +128,7 @@ export function Navigation() {
                 className={() =>
                   cn(
                     'shrink-0 rounded-md px-2 py-2 transition-colors hover:text-foreground',
-                    matchesPath(pathname, item)
+                    itemActive(item)
                       ? 'bg-muted text-foreground'
                       : undefined,
                   )
@@ -144,7 +157,7 @@ export function Navigation() {
                       key={item.to}
                       onClick={() => navigate(item.to)}
                       className={
-                        matchesPath(pathname, item) ? 'bg-muted' : undefined
+                        itemActive(item) ? 'bg-muted' : undefined
                       }
                     >
                       {item.label}
@@ -268,7 +281,7 @@ export function Navigation() {
                       className={() =>
                         cn(
                           'rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                          matchesPath(pathname, item)
+                          itemActive(item)
                             ? 'bg-primary text-primary-foreground'
                             : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                         )
@@ -314,7 +327,7 @@ export function Navigation() {
                             className={() =>
                               cn(
                                 'flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors',
-                                matchesPath(pathname, item)
+                                itemActive(item)
                                   ? 'bg-primary text-primary-foreground'
                                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                               )

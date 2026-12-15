@@ -5,6 +5,7 @@ export interface NewsItem {
   date: string
   createdBy: string
   authorName: string
+  pinned: boolean
   createdAt: Date
   updatedAt?: Date
 }
@@ -14,4 +15,5 @@ export interface NewsItemInput {
   body: string
   date: string
   authorName: string
+  pinned: boolean
 }

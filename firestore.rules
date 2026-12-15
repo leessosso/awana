@@ -53,6 +53,38 @@ service cloud.firestore {
       return isAdmin() || isOfficer();
     }
 
+    // 선생님 게시판. 학부모는 역할이 parent라 교직원이 아니므로 막힌다.
+    // 선생님·리더·임원·관리자만 연다.
+    function canUseTeacherBoard() {
+      return isStaff() && (
+        isAdmin()
+        || userData().role == 'leader'
+        || userData().role == 'teacher'
+        || isOfficer()
+      );
+    }
+
+    function validTeacherPost(data) {
+      return data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 120
+        && data.body is string
+        && data.body.size() > 0
+        && data.body.size() <= 20000
+        && data.driveLinks is list
+        && data.driveLinks.size() <= 10
+        && data.pinned is bool
+        && data.authorId is string
+        && data.authorId.size() > 0
+        && data.authorName is string
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (
+          !data.keys().hasAny(['authorOfficerPosition'])
+          || isOfficerPosition(data.authorOfficerPosition)
+        );
+    }
+
     function canReadChild(studentId) {
       return isParent()
         && studentId in userData().get('linkedStudentIds', []);
@@ -217,6 +249,26 @@ service cloud.firestore {
     match /news/{newsId} {
       allow read: if signedIn();
       allow create, update, delete: if isStaff();
+    }
+
+    // 선생님 게시판. 파일은 없고 드라이브 링크만 저장한다.
+    // 고정만 바꾸는 갱신은 게시판을 쓰는 선생님 누구나 할 수 있다.
+    match /teacherPosts/{postId} {
+      allow read: if canUseTeacherBoard();
+      allow create: if canUseTeacherBoard()
+        && validTeacherPost(request.resource.data)
+        && request.resource.data.authorId == request.auth.uid;
+      allow update: if canUseTeacherBoard()
+        && validTeacherPost(request.resource.data)
+        && request.resource.data.authorId == resource.data.authorId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned'])
+          || isAdmin()
+          || resource.data.authorId == request.auth.uid
+        );
+      allow delete: if isAdmin()
+        || (canUseTeacherBoard() && resource.data.authorId == request.auth.uid);
     }
 
     // 임원 게시판. 파일은 없고 드라이브 링크만 저장한다.

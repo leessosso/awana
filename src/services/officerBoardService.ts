@@ -86,7 +86,7 @@ export function normalizeOfficerPostInput(input: OfficerPostInput): OfficerPostI
 function sortPosts(posts: OfficerPost[]) {
   return [...posts].sort((a, b) => {
     if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
-    return b.updatedAt.getTime() - a.updatedAt.getTime()
+    return b.createdAt.getTime() - a.createdAt.getTime()
   })
 }
 
@@ -144,6 +144,14 @@ export async function updateOfficerPost(
     pinned: normalized.pinned,
     updatedAt: Timestamp.now(),
   })
+}
+
+export async function setOfficerPostPinned(
+  postId: string,
+  pinned: boolean,
+): Promise<void> {
+  const firestore = requireDb()
+  await updateDoc(doc(firestore, COLLECTION, postId), { pinned })
 }
 
 export async function deleteOfficerPost(postId: string): Promise<void> {
