@@ -1,4 +1,4 @@
-import { UserRole, type OfficerPosition } from '../../models/User'
+import type { OfficerPosition, UserRoleValue } from '../../models/User'
 import { getOfficerPositionLabel } from '../../constants/officerPositions'
 
 export function formatOfficerPostDate(date: Date) {
@@ -13,12 +13,12 @@ export function formatOfficerPostDate(date: Date) {
 
 export function officerAuthorLabel(author: {
   authorName: string
-  authorRole?: UserRole
+  authorRole?: UserRoleValue
   authorOfficerPosition?: OfficerPosition
 }) {
   const position = author.authorOfficerPosition
     ? getOfficerPositionLabel(author.authorOfficerPosition)
-    : author.authorRole === UserRole.ADMIN
+    : author.authorRole === 'admin'
       ? '관리자'
       : ''
   return position ? `${author.authorName} · ${position}` : author.authorName

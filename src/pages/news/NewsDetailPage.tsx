@@ -13,7 +13,7 @@ import { errorText, notifyError, notifySuccess } from '../../lib/notify'
 import type { NewsItem } from '../../models/NewsItem'
 import { deleteNews, getNews, listNews } from '../../services/newsService'
 import { useAuthStore } from '../../store/authStore'
-import { canManageNews } from '../../utils/permissions'
+import { canManageNewsPost } from '../../utils/permissions'
 
 export default function NewsDetailPage() {
   const { newsId } = useParams()
@@ -21,11 +21,11 @@ export default function NewsDetailPage() {
   const [params] = useSearchParams()
   const listQuery = boardListQuery(params)
   const user = useAuthStore((state) => state.user)
-  const canWrite = canManageNews(user)
   const [item, setItem] = useState<NewsItem | null>(null)
   const [items, setItems] = useState<NewsItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isDeleting, setIsDeleting] = useState(false)
+  const canManage = item ? canManageNewsPost(user, item.createdBy) : false
 
   useEffect(() => {
     if (!newsId) return
@@ -97,7 +97,7 @@ export default function NewsDetailPage() {
       next={next ? { href: `/news/${next.id}${listQuery}`, title: next.title } : null}
       badges={item.pinned ? <Badge variant="secondary">공지</Badge> : undefined}
       actions={
-        canWrite ? (
+        canManage ? (
           <div className="flex shrink-0 gap-2">
             <Button variant="outline" asChild>
               <Link to={`/news/${item.id}/edit${listQuery}`}>수정</Link>

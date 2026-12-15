@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { useAuthStore } from './authStore'
 import * as teamActivityScoreService from '../services/teamActivityScoreService'
-import { UserRole } from '../models/User'
+import { isAdmin } from '../utils/permissions'
 import type {
   TeamActivityCounts,
   TeamKey,
@@ -167,7 +167,7 @@ export const useTeamActivityScoreStore = create<TeamActivityScoreState>(
 
     deleteTeamActivitySession: async (sessionId: string) => {
       const { user } = useAuthStore.getState()
-      if (user?.role !== UserRole.ADMIN) {
+      if (!isAdmin(user)) {
         const errorMessage = '팀 활동 점수 삭제는 관리자만 가능합니다.'
         set({ error: errorMessage, isLoading: false })
         throw new Error(errorMessage)

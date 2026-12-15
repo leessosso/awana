@@ -14,8 +14,15 @@ import {
   doc,
 } from 'firebase/firestore'
 import { app, db, isFirebaseConfigured } from '../config/firebase'
-import type { TeacherProgram, TeacherTeam, User } from '../models/User'
+import type {
+  OfficerPosition,
+  TeacherProgram,
+  TeacherTeam,
+  User,
+} from '../models/User'
 import { TeacherPosition, UserRole } from '../models/User'
+import { canCreateTeacherAccount, isAdmin } from '../utils/permissions'
+import { useAuthStore } from '../store/authStore'
 import {
   normalizeLoginInput,
   toLoginEmail,
@@ -30,6 +37,7 @@ interface CreateTeacherAccountRequest {
   program?: TeacherProgram
   team?: TeacherTeam
   headTeacherId?: string
+  officerPosition?: OfficerPosition
 }
 
 const SECONDARY_APP_NAME = 'teacher-account-manager'
@@ -40,6 +48,11 @@ export async function createTeacherAccount(
 ): Promise<User> {
   if (!isFirebaseConfigured() || !app || !db) {
     throw new Error('Firebase가 설정되지 않았습니다.')
+  }
+
+  const actor = useAuthStore.getState().user
+  if (!canCreateTeacherAccount(actor)) {
+    throw new Error('선생님 계정은 관리자나 임원만 만들 수 있습니다.')
   }
 
   const loginId = normalizeLoginInput(payload.loginId)
@@ -99,6 +112,7 @@ export async function createTeacherAccount(
     headTeacherId: normalizedHeadTeacherId,
     program: normalizedProgram,
     team: normalizedTeam,
+    officerPosition: isAdmin(actor) ? payload.officerPosition : undefined,
     createdAt: new Date(),
   }
 

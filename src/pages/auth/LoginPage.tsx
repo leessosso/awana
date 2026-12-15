@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
-import { UserRole } from '../../models/User'
+import { isAccountActive, isAdmin, isParent } from '../../utils/permissions'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import {
@@ -26,10 +26,11 @@ export default function LoginPage() {
   useEffect(() => {
     if (isAuthenticated && user) {
       // 관리자는 게임타임으로, 다른 선생님들은 팀활동점수로
-      const redirectPath =
-        user.role === UserRole.PARENT
+      const redirectPath = !isAccountActive(user)
+        ? '/settings'
+        : isParent(user)
           ? '/dashboard'
-          : user.role === UserRole.ADMIN
+          : isAdmin(user)
             ? '/game-time'
             : '/team-activity-score'
       navigate(redirectPath, { replace: true })

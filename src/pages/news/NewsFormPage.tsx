@@ -8,7 +8,7 @@ import { useBoardQuery } from '../../components/board/useBoardQuery'
 import { errorText, notifyError, notifySuccess } from '../../lib/notify'
 import { createNews, getNews, updateNews } from '../../services/newsService'
 import { useAuthStore } from '../../store/authStore'
-import { canManageNews } from '../../utils/permissions'
+import { canManageNews, canManageNewsPost } from '../../utils/permissions'
 
 const textAreaClass =
   'flex min-h-40 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
@@ -63,6 +63,11 @@ export default function NewsFormPage() {
           navigate(`/news${listQuery}`, { replace: true })
           return
         }
+        if (!canManageNewsPost(user, item.createdBy)) {
+          notifyError('이 소식을 수정할 권한이 없습니다.')
+          navigate(`/news/${item.id}${listQuery}`, { replace: true })
+          return
+        }
         const next = {
           title: item.title,
           body: item.body,
@@ -81,7 +86,7 @@ export default function NewsFormPage() {
     return () => {
       cancelled = true
     }
-  }, [newsId, navigate, listQuery])
+  }, [newsId, navigate, listQuery, user])
 
   if (!canManageNews(user)) {
     return <Navigate to="/news" replace />
