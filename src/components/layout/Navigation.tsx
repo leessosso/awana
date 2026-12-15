@@ -37,9 +37,13 @@ const primaryNavItems: NavItem[] = [
 const moreNavItems: NavItem[] = [
   { to: '/students', label: '학생 관리' },
   { to: '/reports', label: '보고서' },
+  { to: '/news', label: '소식·공지' },
 ]
 
-const parentNavItems: NavItem[] = [{ to: '/dashboard', label: '대시보드', end: true }]
+const parentNavItems: NavItem[] = [
+  { to: '/dashboard', label: '대시보드', end: true },
+  { to: '/news', label: '소식·공지' },
+]
 
 function matchesPath(pathname: string, item: NavItem) {
   if (item.to === '/handbook') {

@@ -19,7 +19,9 @@ import GameTimePage from '../pages/game-time/GameTimePage'
 import GameTimeRevealPage from '../pages/game-time/GameTimeRevealPage'
 import TeamActivityScorePage from '../pages/team-activity/TeamActivityScorePage'
 import SettingsPage from '../pages/SettingsPage'
-import NewsPage from '../pages/news/NewsPage'
+import NewsListPage from '../pages/news/NewsListPage'
+import NewsDetailPage from '../pages/news/NewsDetailPage'
+import NewsFormPage from '../pages/news/NewsFormPage'
 import OfficerBoardGuard from '../pages/officers/OfficerBoardGuard'
 import OfficerBoardPage from '../pages/officers/OfficerBoardPage'
 import OfficerPostPage from '../pages/officers/OfficerPostPage'
@@ -149,7 +151,12 @@ export const router = createBrowserRouter(
         },
         {
           path: 'news',
-          element: <NewsPage />,
+          children: [
+            { index: true, element: <NewsListPage /> },
+            { path: 'new', element: <NewsFormPage /> },
+            { path: ':newsId/edit', element: <NewsFormPage /> },
+            { path: ':newsId', element: <NewsDetailPage /> },
+          ],
         },
         {
           path: 'officers',

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { Input } from '../../components/ui/Input'
@@ -10,6 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../components/ui/select'
+import { confirmDiscard } from '../../components/board/boardModel'
+import { useBoardQuery } from '../../components/board/useBoardQuery'
 import { errorText, notifyError, notifySuccess } from '../../lib/notify'
 import {
   OFFICER_POST_CATEGORIES,
@@ -30,6 +32,7 @@ export default function OfficerPostFormPage() {
   const { postId } = useParams()
   const navigate = useNavigate()
   const user = useAuthStore((state) => state.user)
+  const { listQuery } = useBoardQuery()
   const isEdit = Boolean(postId)
   const [category, setCategory] = useState<OfficerPostCategory>(
     OfficerPostCategory.GENERAL,
@@ -38,6 +41,13 @@ export default function OfficerPostFormPage() {
   const [body, setBody] = useState('')
   const [links, setLinks] = useState('')
   const [pinned, setPinned] = useState(false)
+  const [baseline, setBaseline] = useState({
+    category: OfficerPostCategory.GENERAL,
+    title: '',
+    body: '',
+    links: '',
+    pinned: false,
+  })
   const [isLoading, setIsLoading] = useState(isEdit)
   const [isSaving, setIsSaving] = useState(false)
 
@@ -58,11 +68,19 @@ export default function OfficerPostFormPage() {
           navigate(`/officers/${post.id}`, { replace: true })
           return
         }
-        setCategory(post.category)
-        setTitle(post.title)
-        setBody(post.body)
-        setLinks(post.driveLinks.join('\n'))
-        setPinned(post.pinned)
+        const next = {
+          category: post.category,
+          title: post.title,
+          body: post.body,
+          links: post.driveLinks.join('\n'),
+          pinned: post.pinned,
+        }
+        setCategory(next.category)
+        setTitle(next.title)
+        setBody(next.body)
+        setLinks(next.links)
+        setPinned(next.pinned)
+        setBaseline(next)
       })
       .catch((error) => {
         if (!cancelled) notifyError(errorText(error, '글을 불러오지 못했습니다.'))
@@ -94,11 +112,11 @@ export default function OfficerPostFormPage() {
       if (postId) {
         await updateOfficerPost(postId, input)
         notifySuccess('글을 수정했습니다.')
-        navigate(`/officers/${postId}`)
+        navigate(`/officers/${postId}${listQuery}`)
       } else {
         const id = await createOfficerPost(input, user)
         notifySuccess('글을 등록했습니다.')
-        navigate(`/officers/${id}`)
+        navigate(`/officers/${id}${listQuery}`)
       }
     } catch (error) {
       notifyError(errorText(error, '글을 저장하지 못했습니다.'))
@@ -110,11 +128,28 @@ export default function OfficerPostFormPage() {
     return <p className="py-6 text-sm text-muted-foreground">불러오는 중...</p>
   }
 
+  const dirty =
+    category !== baseline.category ||
+    title !== baseline.title ||
+    body !== baseline.body ||
+    links !== baseline.links ||
+    pinned !== baseline.pinned
+  const backTo = postId ? `/officers/${postId}${listQuery}` : `/officers${listQuery}`
+
+  const handleCancel = () => {
+    if (!confirmDiscard(dirty)) return
+    navigate(backTo)
+  }
+
   return (
     <div className="space-y-6 py-6">
-      <Link to={postId ? `/officers/${postId}` : '/officers'} className="text-sm text-muted-foreground hover:text-foreground">
+      <button
+        type="button"
+        onClick={handleCancel}
+        className="text-sm text-muted-foreground hover:text-foreground"
+      >
         {postId ? '글 보기' : '목록'}
-      </Link>
+      </button>
       <h1 className="text-2xl font-semibold">{isEdit ? '글 수정' : '글쓰기'}</h1>
       <form className="space-y-4" onSubmit={handleSubmit}>
         <label className="block space-y-1.5 text-sm">
@@ -178,8 +213,8 @@ export default function OfficerPostFormPage() {
           <Button type="submit" disabled={isSaving}>
             {isSaving ? '저장 중...' : '저장'}
           </Button>
-          <Button type="button" variant="outline" asChild>
-            <Link to={postId ? `/officers/${postId}` : '/officers'}>취소</Link>
+          <Button type="button" variant="outline" onClick={handleCancel} disabled={isSaving}>
+            취소
           </Button>
         </div>
       </form>

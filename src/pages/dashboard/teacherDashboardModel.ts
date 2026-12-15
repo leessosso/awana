@@ -2,7 +2,9 @@ import { Club } from '../../constants'
 import { getTeacherProgramLabel, getTeacherTeamLabel } from '../../constants/teacherAssignment'
 import { AttendanceStatus, type Attendance } from '../../models/Attendance'
 import type { HandbookProgress } from '../../models/HandbookProgress'
+import { formatBoardDay } from '../../components/board/boardModel'
 import type { NewsItem } from '../../models/NewsItem'
+import { sortNewsItems } from '../../services/newsService'
 import type { ParentLink } from '../../models/ParentLink'
 import type { StudentHandbookSummary } from '../../models/SparksHandbookProgress'
 import type { Student } from '../../models/Student'
@@ -57,8 +59,8 @@ export interface DashboardNewsRow {
   id: string
   date: string
   title: string
-  excerpt: string
   to: string
+  pinned: boolean
 }
 
 export interface SummaryStat {
@@ -228,13 +230,15 @@ export function buildTeacherDashboard(input: TeacherDashboardInput): TeacherDash
       '연속 결석: 출석이 기록된 최근 모임부터 거슬러, 결석이 2회 이상 이어진 아이입니다. 출석 표시가 없는 모임은 결석으로 세지 않고 그 앞에서 멈춥니다. 진도 정체: 최근 21일 동안 새 통과 기록이 없는 아이입니다. Sparks는 세 권을 모두 마친 아이와, 등록한 지 21일이 안 된 아이를 빼니다. T&T 통과일은 발견·Silver·Gold 칸에 적힌 날짜입니다.',
     watchStudents: watch.slice(0, WATCH_LIMIT),
     watchHiddenCount: Math.max(0, watch.length - WATCH_LIMIT),
-    news: input.news.slice(0, 3).map((item) => ({
-      id: item.id,
-      date: item.date,
-      title: item.title,
-      excerpt: excerpt(item.body),
-      to: '/news',
-    })),
+    news: sortNewsItems(input.news)
+      .slice(0, 3)
+      .map((item) => ({
+        id: item.id,
+        date: formatBoardDay(item.date || item.createdAt),
+        title: item.title,
+        to: `/news/${item.id}`,
+        pinned: item.pinned,
+      })),
   }
 }
 
@@ -489,12 +493,6 @@ function subtitle(user: User, canToggleScope: boolean, showAll: boolean): string
     user.team ? getTeacherTeamLabel(user.team) : '',
   ].filter(Boolean)
   return `내 담당 · ${parts.join(' ')}`
-}
-
-function excerpt(body: string): string {
-  const flat = body.replace(/\s+/g, ' ').trim()
-  if (flat.length <= 90) return flat
-  return `${flat.slice(0, 90)}…`
 }
 
 function meetingFrom(dateKey: string, today: string, inferred: boolean, detail: string): MeetingInfo {

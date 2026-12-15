@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Badge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
-import { Input } from '../../components/ui/Input'
+import { BoardList, type BoardListItem } from '../../components/board/BoardList'
+import {
+  boardNumber,
+  filterByKeyword,
+  formatBoardDay,
+  isRecentPost,
+  paginateBoard,
+} from '../../components/board/boardModel'
+import { useBoardQuery } from '../../components/board/useBoardQuery'
 import {
   Select,
   SelectContent,
@@ -10,27 +15,29 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../components/ui/select'
-import { errorText, notifyError } from '../../lib/notify'
+import { errorText, notifyError, notifySuccess } from '../../lib/notify'
 import {
   OFFICER_POST_CATEGORIES,
   getOfficerPostCategoryLabel,
   type OfficerPost,
 } from '../../models/OfficerPost'
-import { listOfficerPosts } from '../../services/officerBoardService'
-import { DriveLinkChips } from './DriveLinkChips'
 import {
-  formatOfficerPostDate,
-  officerAuthorLabel,
-  wasOfficerPostEdited,
-} from './officerPostText'
+  listOfficerPosts,
+  setOfficerPostPinned,
+} from '../../services/officerBoardService'
+import type { User } from '../../models/User'
+import { useAuthStore } from '../../store/authStore'
+import { canManageOfficerPost } from '../../utils/permissions'
 
 const ALL_CATEGORIES = 'all'
 
 export default function OfficerBoardPage() {
+  const user = useAuthStore((state) => state.user)
+  const { q, page, listQuery, setQuery, setPage } = useBoardQuery()
   const [posts, setPosts] = useState<OfficerPost[]>([])
   const [isLoading, setIsLoading] = useState(true)
-  const [search, setSearch] = useState('')
-  const [category, setCategory] = useState<string>(ALL_CATEGORIES)
+  const [category, setCategory] = useState(ALL_CATEGORIES)
+  const [pinningId, setPinningId] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -51,39 +58,90 @@ export default function OfficerBoardPage() {
   }, [])
 
   const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    return posts.filter((post) => {
-      if (category !== ALL_CATEGORIES && post.category !== category) return false
-      if (!query) return true
-      return [post.title, post.body, post.authorName].some((value) =>
-        value.toLowerCase().includes(query),
+    const byCategory =
+      category === ALL_CATEGORIES
+        ? posts
+        : posts.filter((post) => post.category === category)
+    return filterByKeyword(byCategory, q, (post) => [
+      post.title,
+      post.body,
+      post.authorName,
+    ])
+  }, [posts, q, category])
+
+  const view = paginateBoard(filtered, page)
+  const narrowed = q.trim().length > 0 || category !== ALL_CATEGORIES
+
+  useEffect(() => {
+    if (isLoading || page === view.page) return
+    setPage(view.page, true)
+  }, [isLoading, page, view.page, setPage])
+
+  const rows: BoardListItem[] = [
+    ...view.pinned.map((post) => toRow(post, null, user, listQuery)),
+    ...view.pageItems.map((post, index) =>
+      toRow(
+        post,
+        boardNumber(view.regularCount, view.start, index),
+        user,
+        listQuery,
+      ),
+    ),
+  ]
+
+  const handleTogglePin = async (row: BoardListItem) => {
+    const current = posts.find((post) => post.id === row.id)
+    if (!current) return
+    setPinningId(row.id)
+    try {
+      await setOfficerPostPinned(current.id, !current.pinned)
+      setPosts((prev) =>
+        [...prev]
+          .map((post) =>
+            post.id === current.id ? { ...post, pinned: !current.pinned } : post,
+          )
+          .sort((a, b) => {
+            if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
+            return b.createdAt.getTime() - a.createdAt.getTime()
+          }),
       )
-    })
-  }, [posts, search, category])
+      notifySuccess(current.pinned ? '고정을 해제했습니다.' : '글을 상단에 고정했습니다.')
+    } catch (error) {
+      notifyError(errorText(error, '고정을 바꾸지 못했습니다.'))
+    } finally {
+      setPinningId(null)
+    }
+  }
 
   return (
-    <div className="space-y-6 py-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">임원 게시판</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            임원과 관리자만 회계, 자료, 일반 글을 볼 수 있습니다.
-          </p>
-        </div>
-        <Button asChild>
-          <Link to="/officers/new">글쓰기</Link>
-        </Button>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
-        <Input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="제목, 내용, 작성자 검색"
-          aria-label="게시글 검색"
-        />
-        <Select value={category} onValueChange={setCategory}>
-          <SelectTrigger aria-label="분류">
+    <BoardList
+      title="임원 게시판"
+      description="임원과 관리자만 회계, 자료, 일반 글을 볼 수 있습니다."
+      query={q}
+      onQueryChange={setQuery}
+      searchPlaceholder="제목, 내용, 작성자 검색"
+      rows={rows}
+      isLoading={isLoading}
+      isEmpty={!isLoading && posts.length === 0}
+      isNoResult={!isLoading && posts.length > 0 && filtered.length === 0}
+      emptyText="아직 게시글이 없습니다."
+      noResultText={narrowed ? '검색 결과가 없습니다.' : '아직 게시글이 없습니다.'}
+      page={view.page}
+      pageCount={view.pageCount}
+      onPageChange={(next) => setPage(next)}
+      totalCount={filtered.length}
+      writeHref={`/officers/new${listQuery}`}
+      onTogglePin={(row) => void handleTogglePin(row)}
+      pinningId={pinningId}
+      filters={
+        <Select
+          value={category}
+          onValueChange={(value) => {
+            setCategory(value)
+            setPage(1, true)
+          }}
+        >
+          <SelectTrigger aria-label="분류" className="sm:w-44">
             <SelectValue placeholder="분류" />
           </SelectTrigger>
           <SelectContent>
@@ -95,51 +153,28 @@ export default function OfficerBoardPage() {
             ))}
           </SelectContent>
         </Select>
-      </div>
-
-      {isLoading ? (
-        <p className="text-sm text-muted-foreground">불러오는 중...</p>
-      ) : filtered.length === 0 ? (
-        <p className="rounded-lg border px-4 py-8 text-center text-sm text-muted-foreground">
-          {posts.length === 0
-            ? '아직 게시글이 없습니다.'
-            : '검색 결과가 없습니다.'}
-        </p>
-      ) : (
-        <div className="space-y-3">
-          {filtered.map((post) => {
-            const edited = wasOfficerPostEdited(post.createdAt, post.updatedAt)
-            return (
-              <article key={post.id} className="rounded-lg border bg-card p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  {post.pinned ? <Badge variant="secondary">고정</Badge> : null}
-                  <Badge variant="outline">
-                    {getOfficerPostCategoryLabel(post.category)}
-                  </Badge>
-                </div>
-                <h2 className="mt-2 text-lg font-semibold">
-                  <Link to={`/officers/${post.id}`} className="hover:underline">
-                    {post.title}
-                  </Link>
-                </h2>
-                <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-sm text-muted-foreground">
-                  {post.body}
-                </p>
-                {post.driveLinks.length > 0 ? (
-                  <div className="mt-3">
-                    <DriveLinkChips links={post.driveLinks} />
-                  </div>
-                ) : null}
-                <p className="mt-3 text-xs text-muted-foreground">
-                  {officerAuthorLabel(post)} ·{' '}
-                  {edited ? '수정' : '작성'}{' '}
-                  {formatOfficerPostDate(edited ? post.updatedAt : post.createdAt)}
-                </p>
-              </article>
-            )
-          })}
-        </div>
-      )}
-    </div>
+      }
+    />
   )
+}
+
+function toRow(
+  post: OfficerPost,
+  number: number | null,
+  user: User | null,
+  listQuery: string,
+): BoardListItem {
+  return {
+    id: post.id,
+    pinned: post.pinned,
+    number,
+    pinLabel: '고정',
+    title: post.title,
+    href: `/officers/${post.id}${listQuery}`,
+    author: post.authorName,
+    dateLabel: formatBoardDay(post.createdAt),
+    isNew: isRecentPost(post.createdAt),
+    badge: getOfficerPostCategoryLabel(post.category),
+    canPin: canManageOfficerPost(user, post.authorId),
+  }
 }

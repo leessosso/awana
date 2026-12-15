@@ -23,7 +23,3 @@ export function officerAuthorLabel(author: {
       : ''
   return position ? `${author.authorName} · ${position}` : author.authorName
 }
-
-export function wasOfficerPostEdited(createdAt: Date, updatedAt: Date) {
-  return updatedAt.getTime() - createdAt.getTime() > 1000
-}
