@@ -155,14 +155,19 @@ export function TeacherDashboardView({
       </section>
 
       <section className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-semibold">최근 소식·공지</h2>
-          <Link
-            to="/news"
-            className="inline-flex h-11 items-center text-sm font-medium underline-offset-4 hover:underline"
-          >
-            전체 보기
-          </Link>
+          <div className="flex items-center gap-3">
+            <Button asChild className="h-11">
+              <Link to="/news#compose">새 소식 쓰기</Link>
+            </Button>
+            <Link
+              to="/news"
+              className="inline-flex h-11 items-center text-sm font-medium underline-offset-4 hover:underline"
+            >
+              전체 보기
+            </Link>
+          </div>
         </div>
         {view.news.length === 0 ? (
           <Card>
