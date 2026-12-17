@@ -6,6 +6,7 @@ export interface OfficerPositionInfo {
 }
 
 export const OFFICER_POSITIONS: OfficerPositionInfo[] = [
+  { value: OfficerPosition.PASTOR, label: '담당목사/전도사' },
   { value: OfficerPosition.ELDER, label: '담당장로' },
   { value: OfficerPosition.HEAD_DEACON, label: '부장집사' },
   { value: OfficerPosition.GENERAL_SECRETARY, label: '총무' },

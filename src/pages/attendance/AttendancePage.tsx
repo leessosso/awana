@@ -15,7 +15,13 @@ import { useAuthStore } from '../../store/authStore'
 import { AttendanceStatus } from '../../models/Attendance'
 import { Club } from '../../constants/clubs'
 import { getTeacherTeamLabel } from '../../constants/teacherAssignment'
-import { getCurrentTeacherId, resolveStudentTeam } from '../../utils/studentTeam'
+import { RosterScopeToggle, type RosterScope } from '../../components/students'
+import { canNarrowToOwnStudents, getScopedTeacherId } from '../../utils/permissions'
+import {
+  getCurrentTeacherId,
+  resolveStudentTeam,
+  studentMatchesTeacherScope,
+} from '../../utils/studentTeam'
 import { teamColors } from '../../models/GameTimeScore'
 import type { TeacherTeam, User } from '../../models/User'
 import type { Student } from '../../models/Student'
@@ -29,6 +35,9 @@ import { DataTable } from '../../components/data-visualization/DataTable'
 import { StudentFormDialog } from '../../components/forms'
 import { errorText, notifyError, notifyQuiet } from '../../lib/notify'
 import type { ColumnDef } from '@tanstack/react-table'
+
+const EMPTY_STUDENTS: Student[] = []
+const EMPTY_TEACHERS: User[] = []
 
 type StudentWithAttendance = {
   id: string
@@ -72,8 +81,8 @@ export default function AttendancePage() {
   const loaderData = useLoaderData() as { students: Student[], teachers: User[] } | null
   const revalidator = useRevalidator()
 
-  const students = loaderData?.students || []
-  const teachers = loaderData?.teachers || []
+  const students = loaderData?.students ?? EMPTY_STUDENTS
+  const teachers = loaderData?.teachers ?? EMPTY_TEACHERS
 
 
   // 한국 시간 기준 오늘 날짜 계산
@@ -93,7 +102,19 @@ export default function AttendancePage() {
   })
   const [searchTerm, setSearchTerm] = useState('')
   const [studentDialogOpen, setStudentDialogOpen] = useState(false)
-  const studentIdSet = new Set((students || []).map((student) => student.id))
+  const [rosterScope, setRosterScope] = useState<RosterScope>('all')
+  const showOwnScope = canNarrowToOwnStudents(user)
+  const ownTeacherId = getScopedTeacherId(user)
+  const scopedStudents = useMemo(() => {
+    if (!showOwnScope || rosterScope === 'all' || !ownTeacherId) return students
+    return students.filter((student) =>
+      studentMatchesTeacherScope(student, ownTeacherId),
+    )
+  }, [students, showOwnScope, rosterScope, ownTeacherId])
+  const studentIdSet = useMemo(
+    () => new Set(scopedStudents.map((student) => student.id)),
+    [scopedStudents],
+  )
 
   // 날짜 변경 시 출석 데이터 다시 가져오기
   useEffect(() => {
@@ -178,7 +199,7 @@ export default function AttendancePage() {
     const absent = dayAttendances.filter(
       (a) => a.status === AttendanceStatus.ABSENT,
     ).length
-    const total = students?.length || 0
+    const total = scopedStudents.length
 
     return { present, absent, total }
   }
@@ -187,11 +208,11 @@ export default function AttendancePage() {
 
   const visibleStudents = useMemo(() => {
     const keyword = searchTerm.trim().toLowerCase()
-    if (!keyword) return students
-    return students.filter((student) =>
+    if (!keyword) return scopedStudents
+    return scopedStudents.filter((student) =>
       student.name.toLowerCase().includes(keyword),
     )
-  }, [students, searchTerm])
+  }, [scopedStudents, searchTerm])
 
   // 테이블 데이터 준비
   const tableData: StudentWithAttendance[] = visibleStudents.map((student) => {
@@ -361,6 +382,10 @@ export default function AttendancePage() {
         </div>
       </div>
 
+      {showOwnScope ? (
+        <RosterScopeToggle value={rosterScope} onChange={setRosterScope} />
+      ) : null}
+
       <div className="relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -387,9 +412,13 @@ export default function AttendancePage() {
         <div className="text-center py-8">
           <p>로딩 중...</p>
         </div>
-      ) : students.length === 0 ? (
+      ) : scopedStudents.length === 0 ? (
         <div className="text-center py-8">
-          <p className="text-muted-foreground">등록된 학생이 없습니다.</p>
+          <p className="text-muted-foreground">
+            {rosterScope === 'mine'
+              ? '내 담당 학생이 없습니다.'
+              : '등록된 학생이 없습니다.'}
+          </p>
         </div>
       ) : visibleStudents.length === 0 ? (
         <div className="text-center py-8">

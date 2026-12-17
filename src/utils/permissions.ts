@@ -1,23 +1,18 @@
 import type { User } from '../models/User'
-import { UserRole, TeacherPosition } from '../models/User'
+import { OfficerPosition, UserRole, TeacherPosition } from '../models/User'
 
 /**
- * 직책에 따른 데이터 범위. 관리자 여부와는 별개다.
+ * 직책에 따른 데이터 범위.
+ * 활성 관리자는 직책과 관계없이 가장 높은 수준이다.
  */
 export enum PermissionLevel {
   NONE = 0,
   ASSISTANT = 1, // 보조 선생님
   HEAD_TEACHER = 2, // 담임 선생님
-  OPERATIONS_TEACHER = 3, // 운영 선생님
+  OPERATIONS_TEACHER = 3, // 운영 선생님, 활성 관리자
 }
 
-const OFFICER_POSITIONS = new Set<string>([
-  'elder',
-  'head_deacon',
-  'general_secretary',
-  'treasurer',
-  'clerk',
-])
+const OFFICER_POSITIONS = new Set<string>(Object.values(OfficerPosition))
 
 /** 필드가 없으면 활성이다. */
 export function isAccountActive(user: User | null): boolean {
@@ -58,6 +53,7 @@ export function isOfficer(user: User | null): boolean {
 
 export function getPermissionLevel(user: User | null): PermissionLevel {
   if (!isTeacher(user)) return PermissionLevel.NONE
+  if (isAdmin(user)) return PermissionLevel.OPERATIONS_TEACHER
 
   switch (user?.position) {
     case TeacherPosition.OPERATIONS_TEACHER:
@@ -114,10 +110,18 @@ export function canManageHandbook(user: User | null): boolean {
   return hasPermission(user, PermissionLevel.HEAD_TEACHER)
 }
 
-/** 교회 전체 조회. 운영 선생님과 임원. 관리자라도 직책 범위는 유지한다. */
+/** 교회 전체 조회. 활성 관리자, 운영 선생님, 임원. */
 export function canManageChurchData(user: User | null): boolean {
   if (!isAccountActive(user)) return false
-  return isOperationsTeacher(user) || isOfficer(user)
+  return isAdmin(user) || isOperationsTeacher(user) || isOfficer(user)
+}
+
+/** 전체를 보면서 본인 담당만 골라 볼 수 있는 담임·보조. */
+export function canNarrowToOwnStudents(user: User | null): boolean {
+  return (
+    canManageChurchData(user) &&
+    (isHeadTeacher(user) || isAssistantTeacher(user))
+  )
 }
 
 /** 사용자 목록과 활성 상태. 선생님 추가는 canCreateTeacherAccount. */
@@ -133,7 +137,7 @@ export function canCreateTeacherAccount(user: User | null): boolean {
 
 export function canViewReports(user: User | null): boolean {
   if (!isAccountActive(user)) return false
-  return isOperationsTeacher(user) || isOfficer(user)
+  return isAdmin(user) || isOperationsTeacher(user) || isOfficer(user)
 }
 
 export function getScopedTeacherId(user: User | null): string | undefined {
