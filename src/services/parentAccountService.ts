@@ -44,7 +44,7 @@ function authErrorMessage(error: unknown): string {
       ? String((error as { code?: string }).code)
       : ''
   if (code === 'auth/email-already-in-use') {
-    return '이미 가입된 휴대폰 번호입니다.'
+    return '이미 쓰인 전화번호예요. 다른 번호를 쓰거나 삭제된 계정이라면 관리자에게 기존 로그인 계정 정리를 요청하세요.'
   }
   if (code === 'auth/weak-password') {
     return '비밀번호는 6자 이상이어야 합니다.'
@@ -103,6 +103,17 @@ export async function signUpParent(input: ParentSignUpInput): Promise<string> {
     getDoc(doc(db, 'loginIndex', toLoginIndexKey(phone))),
   ])
   if (parentIndex.exists() || teacherIndex.exists()) {
+    const indexedUid = String(
+      parentIndex.data()?.uid || teacherIndex.data()?.uid || '',
+    )
+    if (indexedUid) {
+      const existingUser = await getDoc(doc(db, 'users', indexedUid))
+      if (!existingUser.exists()) {
+        throw new Error(
+          '이미 쓰인 전화번호예요. 다른 번호를 쓰거나 삭제된 계정이라면 관리자에게 기존 로그인 계정 정리를 요청하세요.',
+        )
+      }
+    }
     throw new Error('이미 가입된 휴대폰 번호입니다.')
   }
 

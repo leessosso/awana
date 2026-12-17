@@ -201,3 +201,10 @@ export function canChangeUserActive(actor: User | null, target: User): boolean {
   if (isAdmin(actor)) return true
   return isOperationsTeacher(actor) && !isAdmin(target)
 }
+
+/** 비활성 계정 삭제. 활성 관리자만, 본인은 제외, 명시적으로 비활성인 대상만. */
+export function canDeleteUser(actor: User | null, target: User): boolean {
+  if (!isActiveAdmin(actor) || !actor) return false
+  if (actor.uid === target.uid) return false
+  return target.isActive === false
+}

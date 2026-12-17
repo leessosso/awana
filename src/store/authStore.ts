@@ -58,6 +58,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         user: null,
         isAuthenticated: false,
         isLoading: false,
+        error: null,
       })
     } catch (error) {
       const message =
@@ -133,12 +134,12 @@ export const useAuthStore = create<AuthState>((set) => ({
         user ? '로그인됨' : '로그아웃됨',
         user?.email,
       )
-      set({
+      set((state) => ({
         user,
         isAuthenticated: !!user,
         isLoading: false,
-        error: null,
-      })
+        error: user ? null : state.error,
+      }))
     })
 
     // 클린업 함수 반환 (필요시 사용)

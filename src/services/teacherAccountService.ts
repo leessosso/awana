@@ -80,11 +80,25 @@ export async function createTeacherAccount(
   const secondaryAuth = getAuth(secondaryApp)
 
   const email = toLoginEmail(loginId)
-  const userCredential = await createUserWithEmailAndPassword(
-    secondaryAuth,
-    email,
-    payload.password.trim(),
-  )
+  let userCredential
+  try {
+    userCredential = await createUserWithEmailAndPassword(
+      secondaryAuth,
+      email,
+      payload.password.trim(),
+    )
+  } catch (error) {
+    const code =
+      error && typeof error === 'object' && 'code' in error
+        ? String((error as { code?: string }).code)
+        : ''
+    if (code === 'auth/email-already-in-use') {
+      throw new Error(
+        '이미 쓰인 아이디예요. 다른 아이디를 쓰거나 삭제된 계정이라면 관리자에게 기존 로그인 계정 정리를 요청하세요.',
+      )
+    }
+    throw error
+  }
   const firebaseUser = userCredential.user
 
   await updateProfile(firebaseUser, { displayName: payload.displayName.trim() })

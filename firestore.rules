@@ -242,7 +242,10 @@ service cloud.firestore {
           && sameIsAdmin()
         )
       );
-      allow delete: if isStaff();
+      // 활성 관리자만, 본인이 아닌 비활성 계정만 지운다. isActive가 없으면 활성이다.
+      allow delete: if isAdmin()
+        && request.auth.uid != userId
+        && resource.data.get('isActive', true) == false;
     }
 
     // 로그인 전 이름 또는 휴대폰 번호 -> 이메일
