@@ -237,7 +237,7 @@ export function buildTeacherDashboard(input: TeacherDashboardInput): TeacherDash
     meetingDetail: meeting.detail,
     meetingLinks: [
       { label: '출석 체크', to: `/attendance?date=${meeting.dateKey}` },
-      { label: '모임 진행', to: '/session' },
+      { label: '진행 슬라이드', to: '/session' },
       { label: '점수 입력', to: `/team-activity-score?${meetingQuery}` },
     ],
     watchNote:
