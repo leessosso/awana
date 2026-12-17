@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useLoaderData, useRevalidator } from 'react-router-dom'
 import {
   Plus as AddIcon,
@@ -12,14 +12,14 @@ import { Alert, AlertDescription } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { useStudentStore } from '../../store/studentStore'
 import { useAuthStore } from '../../store/authStore'
-import { canManageChurchData } from '../../utils/permissions'
-import { getCurrentTeacherId } from '../../utils/studentTeam'
+import { canManageChurchData, canNarrowToOwnStudents, getScopedTeacherId } from '../../utils/permissions'
+import { getCurrentTeacherId, studentMatchesTeacherScope } from '../../utils/studentTeam'
 import { Club } from '../../constants'
 import type { Student, StudentFormData } from '../../models/Student'
 import type { User } from '../../models/User'
 import { StudentFormDialog } from '../../components/forms'
 import { errorText, notifyError, notifySuccess } from '../../lib/notify'
-import { StudentCard } from '../../components/students'
+import { RosterScopeToggle, StudentCard, type RosterScope } from '../../components/students'
 import {
   Dialog,
   DialogContent,
@@ -36,6 +36,9 @@ import {
 } from '../../components/ui/select'
 import { Checkbox } from '../../components/ui/checkbox'
 
+const EMPTY_STUDENTS: Student[] = []
+const EMPTY_TEACHERS: User[] = []
+
 export default function StudentsPage() {
   const { user } = useAuthStore()
   const {
@@ -48,11 +51,13 @@ export default function StudentsPage() {
   const loaderData = useLoaderData() as { students: Student[], teachers: User[] } | null
   const revalidator = useRevalidator()
 
-  const students = loaderData?.students || []
-  const teachers = loaderData?.teachers || []
+  const students = loaderData?.students ?? EMPTY_STUDENTS
+  const teachers = loaderData?.teachers ?? EMPTY_TEACHERS
 
   const [searchTerm, setSearchTerm] = useState('')
-  const [filteredStudents, setFilteredStudents] = useState<Student[]>([])
+  const [rosterScope, setRosterScope] = useState<RosterScope>('all')
+  const showOwnScope = canNarrowToOwnStudents(user)
+  const ownTeacherId = getScopedTeacherId(user)
   const [selectedStudents, setSelectedStudents] = useState<Set<string>>(
     new Set(),
   )
@@ -73,31 +78,27 @@ export default function StudentsPage() {
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const canManageAllStudents = canManageChurchData(user)
 
-  // 선생님 ID로 선생님 이름을 찾는 함수
-  const getTeacherName = (teacherId?: string) => {
-    if (!teacherId) return '미배정'
-    const teacher = teachers.find((t) => t.uid === teacherId)
-    return teacher?.displayName || '알 수 없음'
-  }
-
-  useEffect(() => {
-    if (students) {
-      const filtered = students.filter((student: any) => {
-        const teacherName = getTeacherName(student.assignedTeacherId)
-        return (
-          student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          teacherName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          (student.visitNote || '')
-            .toLowerCase()
-            .includes(searchTerm.toLowerCase()) ||
-          (student.specialNote || '')
-            .toLowerCase()
-            .includes(searchTerm.toLowerCase())
-        )
-      })
-      setFilteredStudents(filtered)
-    }
-  }, [students, searchTerm, teachers])
+  const filteredStudents = useMemo(() => {
+    const keyword = searchTerm.toLowerCase()
+    return students.filter((student) => {
+      const inOwnScope =
+        !showOwnScope ||
+        rosterScope === 'all' ||
+        !ownTeacherId ||
+        studentMatchesTeacherScope(student, ownTeacherId)
+      if (!inOwnScope) return false
+      const teacherName = student.assignedTeacherId
+        ? teachers.find((teacher) => teacher.uid === student.assignedTeacherId)
+            ?.displayName || '알 수 없음'
+        : '미배정'
+      return (
+        student.name.toLowerCase().includes(keyword) ||
+        teacherName.toLowerCase().includes(keyword) ||
+        (student.visitNote || '').toLowerCase().includes(keyword) ||
+        (student.specialNote || '').toLowerCase().includes(keyword)
+      )
+    })
+  }, [students, searchTerm, showOwnScope, rosterScope, ownTeacherId, teachers])
 
   const handleDeleteStudent = async (studentId: string) => {
     if (!window.confirm('정말로 이 학생을 삭제하시겠습니까?')) return
@@ -139,7 +140,7 @@ export default function StudentsPage() {
     if (selectedStudents.size === filteredStudents.length) {
       setSelectedStudents(new Set())
     } else {
-      setSelectedStudents(new Set(filteredStudents.map((s: any) => s.id)))
+      setSelectedStudents(new Set(filteredStudents.map((s) => s.id)))
     }
   }
 
@@ -190,7 +191,7 @@ export default function StudentsPage() {
 
   // 보내는 선생님이 변경될 때 해당 선생님의 학생들 가져오기
   const getStudentsByTeacher = (teacherId: string) => {
-    return filteredStudents.filter((student: any) => {
+    return filteredStudents.filter((student) => {
       const currentTeacher = getCurrentTeacherId(student)
       return currentTeacher === teacherId
     })
@@ -311,6 +312,16 @@ export default function StudentsPage() {
         </div>
       </div>
 
+      {showOwnScope ? (
+        <RosterScopeToggle
+          value={rosterScope}
+          onChange={(next) => {
+            setRosterScope(next)
+            setSelectedStudents(new Set())
+          }}
+        />
+      ) : null}
+
       {/* 모바일 우선 검색 및 선택 */}
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
         <div className="relative w-full sm:flex-1">
@@ -357,13 +368,17 @@ export default function StudentsPage() {
       ) : filteredStudents.length === 0 ? (
         <div className="text-center py-8">
           <p className="text-muted-foreground">
-            {searchTerm ? '검색 결과가 없습니다.' : '등록된 학생이 없습니다.'}
+            {searchTerm
+              ? '검색 결과가 없습니다.'
+              : rosterScope === 'mine'
+                ? '내 담당 학생이 없습니다.'
+                : '등록된 학생이 없습니다.'}
           </p>
         </div>
       ) : (
         // 카드 형태
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {filteredStudents.map((student: any) => (
+          {filteredStudents.map((student) => (
             <StudentCard
               key={student.id}
               student={student}
@@ -564,7 +579,7 @@ export default function StudentsPage() {
                               setTransferStudents(
                                 new Set(
                                   getStudentsByTeacher(fromTeacherId).map(
-                                    (s: any) => s.id,
+                                    (s) => s.id,
                                   ),
                                 ),
                               )
@@ -580,7 +595,7 @@ export default function StudentsPage() {
                           전체 선택
                         </label>
                       </div>
-                      {getStudentsByTeacher(fromTeacherId).map((student: any) => (
+                      {getStudentsByTeacher(fromTeacherId).map((student) => (
                         <div
                           key={student.id}
                           className={`flex items-center gap-3 p-2 rounded border ${

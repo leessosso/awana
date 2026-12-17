@@ -41,13 +41,18 @@ service cloud.firestore {
         );
     }
 
+    // 활성 관리자는 운영 선생님 검사가 필요한 곳도 통과한다.
     function isOperationsTeacher() {
-      return isStaff()
-        && userData().get('position', '') == 'operations_teacher';
+      return isAdmin()
+        || (
+          isStaff()
+          && userData().get('position', '') == 'operations_teacher'
+        );
     }
 
     function isOfficerPosition(position) {
       return position in [
+        'pastor',
         'elder',
         'head_deacon',
         'general_secretary',
@@ -56,10 +61,13 @@ service cloud.firestore {
       ];
     }
 
-    // 임원 게시판은 관리자이거나, 학부모가 아닌 임원 직책 계정만 연다.
+    // 활성 관리자이거나, 학부모가 아닌 임원 직책 계정.
     function isOfficer() {
-      return isStaff()
-        && isOfficerPosition(userData().get('officerPosition', ''));
+      return isAdmin()
+        || (
+          isStaff()
+          && isOfficerPosition(userData().get('officerPosition', ''))
+        );
     }
 
     function canModerateBoards() {

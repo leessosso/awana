@@ -25,6 +25,7 @@ export type TeacherProgram = 'Sparks' | 'T&T'
 export type TeacherTeam = 'green' | 'yellow' | 'blue' | 'red'
 
 export enum OfficerPosition {
+  PASTOR = 'pastor', // 담당목사/전도사
   ELDER = 'elder', // 담당장로
   HEAD_DEACON = 'head_deacon', // 부장집사
   GENERAL_SECRETARY = 'general_secretary', // 총무
