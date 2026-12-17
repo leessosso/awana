@@ -5,6 +5,7 @@ import {
   signOut as firebaseSignOut,
   updatePassword,
   onAuthStateChanged,
+  type User as FirebaseAuthUser,
 } from 'firebase/auth'
 import { doc, getDoc } from 'firebase/firestore'
 import { auth, db, isFirebaseConfigured } from '../config/firebase'
@@ -108,7 +109,10 @@ export async function signIn(email: string, password: string): Promise<User> {
 
     const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid))
     if (!userDoc.exists()) {
-      throw new Error('사용자 정보를 찾을 수 없습니다.')
+      await firebaseSignOut(auth)
+      throw new Error(
+        '등록된 계정이 없습니다. 관리자에게 문의해 주세요.',
+      )
     }
 
     const userData = userDoc.data() as User
@@ -180,20 +184,23 @@ export async function updateCurrentUserPassword(
 export function onAuthStateChange(
   callback: (user: User | null) => void,
 ): () => void {
-  if (!isFirebaseConfigured() || !auth || !db) {
+  const currentAuth = auth
+  const database = db
+  if (!isFirebaseConfigured() || !currentAuth || !database) {
     return () => {}
   }
 
-  return onAuthStateChanged(auth, async (firebaseUser) => {
+  return onAuthStateChanged(currentAuth, async (firebaseUser) => {
     if (firebaseUser) {
       try {
-        const userDoc = await getDoc(doc(db!, 'users', firebaseUser.uid))
+        const userDoc = await getDoc(doc(database, 'users', firebaseUser.uid))
         if (userDoc.exists()) {
           const userData = userDoc.data() as User
           const user = toUserModel(userData, firebaseUser.email)
           callback(user)
         } else {
           callback(null)
+          await firebaseSignOut(currentAuth)
         }
       } catch (error) {
         console.error('사용자 데이터 조회 실패:', error)
@@ -213,7 +220,7 @@ export async function getCurrentUser(): Promise<User | null> {
   const currentAuth = auth
 
   // Wait for the initial auth state to be resolved
-  const firebaseUser = await new Promise((resolve) => {
+  const firebaseUser = await new Promise<FirebaseAuthUser | null>((resolve) => {
     const unsubscribe = onAuthStateChanged(currentAuth, (user) => {
       unsubscribe()
       resolve(user)
@@ -225,13 +232,14 @@ export async function getCurrentUser(): Promise<User | null> {
   }
 
   try {
-    const userDoc = await getDoc(doc(db, 'users', (firebaseUser as any).uid))
+    const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid))
     if (!userDoc.exists()) {
+      await firebaseSignOut(currentAuth)
       return null
     }
 
     const userData = userDoc.data() as User
-    return toUserModel(userData, (firebaseUser as any).email)
+    return toUserModel(userData, firebaseUser.email)
   } catch (error) {
     console.error('사용자 정보 가져오기 실패:', error)
     return null

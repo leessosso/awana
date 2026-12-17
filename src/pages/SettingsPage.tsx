@@ -11,6 +11,14 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Alert, AlertDescription } from '../components/ui/Alert'
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../components/ui/dialog'
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -42,6 +50,7 @@ import {
   canAssignAdmin,
   canChangeUserActive,
   canCreateTeacherAccount,
+  canDeleteUser,
   canManageUsers,
   canReviewParentLinks,
   isAccountActive,
@@ -120,6 +129,8 @@ export default function SettingsPage() {
   const [createOfficer, setCreateOfficer] = useState(NO_OFFICER_POSITION)
   const [accountFilter, setAccountFilter] = useState<AccountFilter>('all')
   const [savingFlagId, setSavingFlagId] = useState<string | null>(null)
+  const [accountToDelete, setAccountToDelete] = useState<User | null>(null)
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false)
   const [headTeachers, setHeadTeachers] = useState<User[]>([])
   const [position, setPosition] = useState<TeacherPosition>(
     TeacherPosition.ASSISTANT,
@@ -416,6 +427,29 @@ export default function SettingsPage() {
       notifyError(message)
     } finally {
       setSavingFlagId(null)
+    }
+  }
+
+  const handleDeleteAccount = async () => {
+    if (!accountToDelete || !user || !canDeleteUser(user, accountToDelete)) {
+      notifyError('비활성 계정만 관리자가 삭제할 수 있습니다.')
+      return
+    }
+
+    setIsDeletingAccount(true)
+    setError(null)
+    setSuccessMessage(null)
+    try {
+      await userService.deleteInactiveAccount(user, accountToDelete)
+      notifySuccess('계정을 삭제했어요')
+      setAccountToDelete(null)
+      await loadTeachers()
+    } catch (deleteError) {
+      const message = errorText(deleteError, '계정을 삭제하지 못했습니다.')
+      setError(message)
+      notifyError(message)
+    } finally {
+      setIsDeletingAccount(false)
     }
   }
 
@@ -757,10 +791,10 @@ export default function SettingsPage() {
                     return (
                     <div
                       key={teacher.uid}
-                      className={`rounded-md border p-3 space-y-3 ${inactive ? 'opacity-60' : ''}`}
+                      className="rounded-md border p-3 space-y-3"
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <div>
+                        <div className={inactive ? 'opacity-60' : undefined}>
                           <p className="font-medium">
                             {teacher.displayName}{' '}
                             {inactive ? (
@@ -795,18 +829,33 @@ export default function SettingsPage() {
                             )}
                           </p>
                         </div>
-                        {parentAccount ? null : (
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={isSavingTeacherId === teacher.uid}
-                          onClick={() => handleSaveTeacherAssignment(teacher)}
-                        >
-                          {isSavingTeacherId === teacher.uid
-                            ? '저장 중...'
-                            : '정보 저장'}
-                        </Button>
-                        )}
+                        <div className="flex shrink-0 gap-2">
+                          {accountFilter === 'inactive' &&
+                          user &&
+                          canDeleteUser(user, teacher) ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="destructive"
+                              disabled={isDeletingAccount}
+                              onClick={() => setAccountToDelete(teacher)}
+                            >
+                              삭제
+                            </Button>
+                          ) : null}
+                          {parentAccount ? null : (
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={isSavingTeacherId === teacher.uid}
+                              onClick={() => handleSaveTeacherAssignment(teacher)}
+                            >
+                              {isSavingTeacherId === teacher.uid
+                                ? '저장 중...'
+                                : '정보 저장'}
+                            </Button>
+                          )}
+                        </div>
                       </div>
                       {parentAccount ? null : (
                       <div className="grid gap-2 md:grid-cols-3">
@@ -1068,6 +1117,53 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
           ) : null}
+
+          <Dialog
+            open={accountToDelete !== null}
+            onOpenChange={(open) => {
+              if (!open && !isDeletingAccount) setAccountToDelete(null)
+            }}
+          >
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>
+                  {accountToDelete?.displayName || '이'} 계정을 삭제할까요?
+                </DialogTitle>
+                <DialogDescription>
+                  삭제하면 되돌릴 수 없어요.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-2 text-sm text-muted-foreground">
+                <p>
+                  {accountToDelete && isParent(accountToDelete)
+                    ? '학부모 연결 기록은 함께 지워집니다. 게시글이 있으면 작성자 이름과 함께 남습니다.'
+                    : '담당·임시 담당으로 연결된 학생은 미배정이 됩니다. 게시글은 작성자 이름과 함께 남습니다.'}
+                </p>
+                <p>
+                  같은 아이디나 전화번호는 관리자가 로그인 계정을 정리하기 전까지
+                  다시 쓸 수 없어요.
+                </p>
+              </div>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isDeletingAccount}
+                  onClick={() => setAccountToDelete(null)}
+                >
+                  취소
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={isDeletingAccount}
+                  onClick={() => void handleDeleteAccount()}
+                >
+                  {isDeletingAccount ? '삭제 중...' : '삭제'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </>
       )}
 

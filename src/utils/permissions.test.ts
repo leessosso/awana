@@ -5,6 +5,7 @@ import {
   canAccessTeacherBoard,
   canChangeUserActive,
   canCreateTeacherAccount,
+  canDeleteUser,
   canManageAttendance,
   canManageChurchData,
   canManageHandbook,
@@ -284,5 +285,57 @@ const missingActive = person({
   role: UserRole.PARENT,
 })
 assert(isAccountActive(missingActive), 'isActive가 없으면 활성이다')
+
+const inactiveTeacher = person({
+  uid: 'inactive-teacher',
+  role: UserRole.TEACHER,
+  position: TeacherPosition.HEAD_TEACHER,
+  isActive: false,
+})
+const inactiveParent = person({
+  uid: 'inactive-parent',
+  role: UserRole.PARENT,
+  isActive: false,
+})
+assert(
+  canDeleteUser(flaggedAdmin, inactiveTeacher),
+  '활성 관리자는 비활성 선생님을 삭제할 수 있다',
+)
+assert(
+  canDeleteUser(flaggedAdmin, inactiveParent),
+  '활성 관리자는 비활성 학부모를 삭제할 수 있다',
+)
+assert(
+  !canDeleteUser(flaggedAdmin, plainTeacher),
+  '활성 계정은 삭제할 수 없다',
+)
+assert(
+  !canDeleteUser(flaggedAdmin, missingActive),
+  'isActive가 없는 계정은 활성으로 보고 삭제하지 않는다',
+)
+assert(
+  !canDeleteUser(flaggedAdmin, flaggedAdmin),
+  '관리자는 본인 계정을 삭제하지 못한다',
+)
+assert(
+  !canDeleteUser(operations, inactiveTeacher),
+  '운영 선생님은 비활성 계정을 삭제하지 못한다',
+)
+assert(
+  !canDeleteUser(plainTeacher, inactiveTeacher),
+  '일반 선생님은 계정을 삭제하지 못한다',
+)
+assert(
+  !canDeleteUser(parentWithFlag, inactiveTeacher),
+  '학부모는 계정을 삭제하지 못한다',
+)
+assert(
+  !canDeleteUser(inactive, inactiveTeacher),
+  '비활성 관리자는 계정을 삭제하지 못한다',
+)
+assert(
+  !canDeleteUser(inactive, inactive),
+  '비활성 관리자는 본인도 삭제하지 못한다',
+)
 
 console.log('permissions ok')
