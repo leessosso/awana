@@ -293,7 +293,7 @@ export default function SessionEditorPage() {
       if (ignore) return
       setSlides(loaded)
       setSelectedId(loaded[0]?.id ?? null)
-      setStatus('말씀, 찬양, 광고를 고친 뒤 저장하면 모임 진행 화면에 반영됩니다.')
+      setStatus('말씀, 찬양, 광고를 고친 뒤 저장하면 진행 슬라이드에 반영됩니다.')
     })
     return () => {
       ignore = true
@@ -351,7 +351,7 @@ export default function SessionEditorPage() {
       setSlides(normalized)
       const where = await saveSessionPlan(normalized)
       if (where === 'shared') {
-        setStatus('저장했습니다. 모임 진행 화면에도 같은 순서가 보입니다.')
+        setStatus('저장했습니다. 진행 슬라이드에도 같은 순서가 보입니다.')
         notifySuccess('모임 순서를 저장했습니다.')
       } else {
         setStatus('이 브라우저에 저장했습니다. 다른 기기와 맞추려면 저장이 서버에 올라가야 합니다.')
