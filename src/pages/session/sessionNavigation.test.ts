@@ -3,6 +3,8 @@ import {
   TEXT_SAVE_DELAY_MS,
   audienceHrefFrom,
   cursorAfterRemove,
+  isSessionFeaturePath,
+  SESSION_PRESENT_PATH,
   edgeSlide,
   insertSlide,
   moveSlide,
@@ -116,5 +118,12 @@ assert(
   '루트 경로에서도 관객 화면 주소가 된다',
 )
 assert(TEXT_SAVE_DELAY_MS >= 300 && TEXT_SAVE_DELAY_MS <= 500, '글자 저장은 300에서 500밀리초 사이다')
+
+assert(SESSION_PRESENT_PATH === '/session/present', '진행 슬라이드 메뉴는 진행대를 연다')
+assert(isSessionFeaturePath('/session'), '한 화면 진행도 진행 슬라이드다')
+assert(isSessionFeaturePath('/session/present'), '진행대도 진행 슬라이드다')
+assert(isSessionFeaturePath('/session/show'), '관객 화면도 진행 슬라이드다')
+assert(isSessionFeaturePath('/session/edit'), '예전 편집 주소도 진행 슬라이드다')
+assert(isSessionFeaturePath('/sessions') === false, '다른 주소는 진행 슬라이드가 아니다')
 
 console.log('session navigation tests passed')
