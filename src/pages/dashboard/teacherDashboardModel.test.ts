@@ -201,4 +201,9 @@ assert(
   '담당 아이 이름은 학생 정보로 연결한다',
 )
 
+assert(
+  view([]).meetingLinks.find((link) => link.label === '진행 슬라이드')?.to === '/session/present',
+  '이번 모임 진행 슬라이드는 진행대를 연다',
+)
+
 console.log('teacher dashboard team scope ok')

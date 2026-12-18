@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { useAuthStore } from '../../store/authStore'
 import { UserRole } from '../../models/User'
 import { canAccessOfficerBoard } from '../../utils/permissions'
+import { isSessionFeaturePath, SESSION_PRESENT_PATH } from '../../pages/session/sessionNavigation'
 import { useTheme } from '../../contexts/ThemeContext'
 import { Avatar, AvatarFallback } from '../ui/avatar'
 import {
@@ -31,7 +32,7 @@ const primaryNavItems: NavItem[] = [
   { to: '/attendance', label: '출석 관리' },
   { to: '/handbook', label: '핸드북' },
   { to: '/game-time', label: '게임시간' },
-  { to: '/session', label: '진행 슬라이드' },
+  { to: SESSION_PRESENT_PATH, label: '진행 슬라이드' },
 ]
 
 const moreNavItems: NavItem[] = [
@@ -57,6 +58,9 @@ function matchesPath(pathname: string, item: NavItem, newsUnderDashboard = false
   }
   if (item.to === '/game-time') {
     return pathname === '/game-time' || pathname.startsWith('/game-time/')
+  }
+  if (item.to === SESSION_PRESENT_PATH) {
+    return isSessionFeaturePath(pathname)
   }
   if (item.to === '/dashboard' && newsUnderDashboard && isNewsPath(pathname)) {
     return true
