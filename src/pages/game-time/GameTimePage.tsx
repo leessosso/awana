@@ -20,8 +20,6 @@ import { Input } from '../../components/ui'
 import { Badge } from '../../components/ui'
 import { Alert, AlertDescription } from '../../components/ui'
 import { errorText, notifyError, notifyQuiet, notifySuccess } from '../../lib/notify'
-import { GameTimeSectionNav } from './GameTimeSectionNav'
-
 const TEAMS = ['green', 'yellow', 'blue', 'red'] as const
 
 const teamButtonClassNames = {
@@ -220,8 +218,7 @@ export default function GameTimePage() {
   const recentScores = [...gameScores].reverse()
 
   return (
-    <div className="flex flex-col gap-3 py-3 [@media(orientation:landscape)_and_(min-height:560px)]:h-[calc(100dvh-5rem)] [@media(orientation:landscape)_and_(min-height:560px)]:overflow-hidden">
-      <GameTimeSectionNav />
+    <div className="flex min-h-0 flex-col gap-3 [@media(orientation:landscape)_and_(min-height:560px)]:h-[calc(100dvh-8rem)] [@media(orientation:landscape)_and_(min-height:560px)]:overflow-hidden">
       <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-lg border bg-card px-3 py-2 shadow-sm">
         <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
         <Input

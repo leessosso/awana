@@ -24,6 +24,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '../ui/sheet'
+import { pageContainerClass } from './pageContainer'
 
 type NavItem = { to: string; label: string; end?: boolean }
 
@@ -114,7 +115,7 @@ export function Navigation() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-border/5 bg-background/90 backdrop-blur">
-        <div className="container mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-[1280px] flex h-16 items-center justify-between">
+        <div className={`${pageContainerClass} flex h-16 items-center justify-between`}>
           <NavLink
             to={homePath}
             className="text-lg font-semibold text-foreground"
