@@ -13,6 +13,8 @@ import {
   canManageNewsPost,
   canManageOfficerPost,
   canManageStudents,
+  canEditVisitRecord,
+  canWriteVisitRecord,
   canManageTeacherPost,
   canManageUsers,
   canNarrowToOwnStudents,
@@ -404,6 +406,27 @@ assert(
 assert(
   !canDeleteUser(inactive, inactive),
   '비활성 관리자는 본인도 삭제하지 못한다',
+)
+
+assert(canWriteVisitRecord(plainTeacher), '담임은 심방 기록을 추가할 수 있다')
+assert(canWriteVisitRecord(assistant), '보조 선생님도 심방 기록을 추가할 수 있다')
+assert(!canWriteVisitRecord(parentWithFlag), '학부모는 심방 기록을 쓰지 못한다')
+assert(!canWriteVisitRecord(inactiveTeacher), '비활성 계정은 심방 기록을 쓰지 못한다')
+assert(
+  canEditVisitRecord(plainTeacher, plainTeacher.uid),
+  '작성자는 자기 심방 기록을 고친다',
+)
+assert(
+  !canEditVisitRecord(plainTeacher, assistant.uid),
+  '일반 선생님은 다른 사람 심방 기록을 고치지 못한다',
+)
+assert(
+  canEditVisitRecord(operations, plainTeacher.uid),
+  '운영 선생님은 다른 사람 심방 기록을 고친다',
+)
+assert(
+  canEditVisitRecord(officer, plainTeacher.uid),
+  '임원은 다른 사람 심방 기록을 고친다',
 )
 
 console.log('permissions ok')

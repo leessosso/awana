@@ -14,6 +14,7 @@ import { canManageNews, canReviewParentLinks } from '../../utils/permissions'
 import {
   isAssignedToTeacher,
   resolveStudentTeam,
+  studentMatchesTeacherScope,
   type TeacherTeamSource,
 } from '../../utils/studentTeam'
 
@@ -62,6 +63,13 @@ export interface WatchStudentRow {
   to: string
 }
 
+export interface AssignedStudentRow {
+  id: string
+  name: string
+  meta: string
+  to: string
+}
+
 export interface DashboardNewsRow {
   id: string
   date: string
@@ -88,6 +96,7 @@ export interface TeacherDashboardView {
   watchNote: string
   watchStudents: WatchStudentRow[]
   watchHiddenCount: number
+  assignedStudents: AssignedStudentRow[]
   news: DashboardNewsRow[]
   canWriteNews: boolean
 }
@@ -245,6 +254,7 @@ export function buildTeacherDashboard(input: TeacherDashboardInput): TeacherDash
       '연속 결석: 출석이 기록된 최근 모임부터 거슬러, 결석이 2회 이상 이어진 아이입니다. 출석 표시가 없는 모임은 결석으로 세지 않고 그 앞에서 멈춥니다. 진도 정체: 최근 21일 동안 새 통과 기록이 없는 아이입니다. Sparks는 세 권을 모두 마친 아이와, 등록한 지 21일이 안 된 아이를 빼니다. T&T 통과일은 발견·Silver·Gold 칸에 적힌 날짜입니다.',
     watchStudents: watch.slice(0, WATCH_LIMIT),
     watchHiddenCount: Math.max(0, watch.length - WATCH_LIMIT),
+    assignedStudents: assignedStudentRows(active, input.user, teachers, now),
     news: sortNewsItems(input.news)
       .slice(0, 3)
       .map((item) => ({
@@ -463,6 +473,28 @@ function unassignedStudents(
     if (user.program && student.club !== user.program) return false
     return true
   })
+}
+
+function assignedStudentRows(
+  students: Student[],
+  user: User,
+  teachers: readonly TeacherTeamSource[],
+  now: Date,
+): AssignedStudentRow[] {
+  if (!user.uid) return []
+  return students
+    .filter((student) => studentMatchesTeacherScope(student, user.uid, now))
+    .sort((left, right) => left.name.localeCompare(right.name, 'ko'))
+    .map((student) => {
+      const team = resolveStudentTeam(student, teachers, now)
+      const teamLabel = team ? getTeacherTeamLabel(team) : ''
+      return {
+        id: student.id,
+        name: student.name,
+        meta: teamLabel ? `${student.club} · ${teamLabel}` : student.club,
+        to: `/students/${student.id}`,
+      }
+    })
 }
 
 function inScope(

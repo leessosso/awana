@@ -116,6 +116,38 @@ export function TeacherDashboardView({
       </section>
 
       <section className="space-y-3">
+        <h2 className="text-xl font-semibold">내 담당 아이들</h2>
+        <p className="text-sm text-muted-foreground">
+          나에게 배정된 아이입니다. 전체 보기를 켜도 이 목록은 내 담당만 보여 줍니다.
+        </p>
+        {view.assignedStudents.length === 0 ? (
+          <Card>
+            <CardContent className="p-4 text-sm text-muted-foreground sm:p-6">
+              담당으로 배정된 아이가 없습니다.
+            </CardContent>
+          </Card>
+        ) : (
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {view.assignedStudents.map((student) => (
+              <li key={student.id}>
+                <Card>
+                  <CardContent className="flex items-baseline justify-between gap-3 p-4">
+                    <Link
+                      to={student.to}
+                      className="text-base font-medium underline-offset-4 hover:underline"
+                    >
+                      {student.name}
+                    </Link>
+                    <span className="text-sm text-muted-foreground">{student.meta}</span>
+                  </CardContent>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="space-y-3">
         <h2 className="text-xl font-semibold">챙겨야 할 아이</h2>
         <p className="text-sm text-muted-foreground">{view.watchNote}</p>
         {view.watchStudents.length === 0 ? (

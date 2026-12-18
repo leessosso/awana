@@ -36,6 +36,7 @@ import {
   SelectValue,
 } from '../ui/select'
 import { errorText, notifyError, notifySuccess } from '../../lib/notify'
+import { getPrivateProfile } from '../../services/studentPrivateService'
 
 interface StudentFormDialogProps {
   open: boolean
@@ -56,6 +57,7 @@ export function StudentFormDialog({
 }: StudentFormDialogProps) {
   const { user } = useAuthStore()
   const [teachers, setTeachers] = useState<User[]>([])
+  const [privateReady, setPrivateReady] = useState(true)
   const [studentForm, setStudentForm] = useState<StudentFormData>({
     name: '',
     club: Club.SPARKS,
@@ -170,6 +172,33 @@ export function StudentFormDialog({
     }
   }, [open, student])
 
+  useEffect(() => {
+    if (!open || !student?.id) {
+      setPrivateReady(true)
+      return
+    }
+    let cancelled = false
+    setPrivateReady(false)
+    getPrivateProfile(student.id)
+      .then((profile) => {
+        if (cancelled) return
+        setStudentForm((prev) => ({
+          ...prev,
+          address: profile?.address ?? prev.address,
+          specialNote: profile?.specialNote ?? prev.specialNote,
+        }))
+      })
+      .catch(() => {
+        // 이전 학생 문서에 남아 있는 값을 그대로 보여 준다.
+      })
+      .finally(() => {
+        if (!cancelled) setPrivateReady(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open, student?.id])
+
   // 다이얼로그가 닫힐 때 폼 초기화
   const handleClose = (open: boolean) => {
     if (!open) {
@@ -203,9 +232,12 @@ export function StudentFormDialog({
       notifyError('이름을 입력해주세요.')
       return
     }
+    if (!privateReady) return
 
     try {
-      await onSubmit(studentForm)
+      const payload = { ...studentForm }
+      delete payload.visitNote
+      await onSubmit(payload)
       notifySuccess(
         isEditMode ? '학생 정보를 저장했습니다.' : '학생을 등록했습니다.',
       )
@@ -442,7 +474,7 @@ export function StudentFormDialog({
               onChange={(e) =>
                 setStudentForm({
                   ...studentForm,
-                  address: e.target.value || undefined,
+                  address: e.target.value,
                 })
               }
               placeholder="주소를 입력하세요"
@@ -564,21 +596,15 @@ export function StudentFormDialog({
             </div>
           </details>
 
-          <div>
-            <label className="text-sm font-medium mb-2 block">심방 내용</label>
-            <textarea
-              value={studentForm.visitNote || ''}
-              onChange={(e) =>
-                setStudentForm({
-                  ...studentForm,
-                  visitNote: e.target.value || undefined,
-                })
-              }
-              rows={3}
-              placeholder="심방할 때 나눈 내용을 적어 두세요"
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-            />
-          </div>
+          {isEditMode ? (
+            <p className="text-sm text-muted-foreground">
+              심방 기록은 학생 정보 화면에서 이어서 남깁니다. 주소와 특이사항은 선생님만 봅니다.
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              주소와 특이사항은 학생 문서와 따로 저장되어 학부모에게 보이지 않습니다.
+            </p>
+          )}
 
           <div>
             <label className="text-sm font-medium mb-2 block">특이사항</label>
@@ -587,7 +613,7 @@ export function StudentFormDialog({
               onChange={(e) =>
                 setStudentForm({
                   ...studentForm,
-                  specialNote: e.target.value || undefined,
+                  specialNote: e.target.value,
                 })
               }
               rows={3}
@@ -604,7 +630,7 @@ export function StudentFormDialog({
           {readOnly ? null : (
             <Button
               onClick={handleSubmit}
-              disabled={isLoading || !studentForm.name.trim()}
+              disabled={isLoading || !privateReady || !studentForm.name.trim()}
             >
               {isLoading
                 ? isEditMode

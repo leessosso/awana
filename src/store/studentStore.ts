@@ -113,7 +113,7 @@ export const useStudentStore = create<StudentState>((set, get) => ({
     }
     set({ isLoading: true, error: null })
     try {
-      await studentService.updateStudent(studentId, studentData)
+      await studentService.updateStudent(studentId, studentData, user?.uid)
       await get().fetchStudents()
       set({ isLoading: false })
     } catch (error) {

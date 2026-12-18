@@ -28,6 +28,7 @@ import * as sparksHandbookService from '../../services/sparksHandbookService'
 import * as userService from '../../services/userService'
 import { downloadPdf } from '../../lib/pdf/pdfDrawing'
 import { errorText, notifyError, notifyQuiet, notifySuccess } from '../../lib/notify'
+import { getPrivateProfile } from '../../services/studentPrivateService'
 import {
   createSparksAchievementCardFilename,
   generateSparksAchievementCardPdf,
@@ -112,14 +113,18 @@ export function AchievementCardDialog({
     let cancelled = false
     const load = async () => {
       try {
-        const [records, teachers, sections] = await Promise.all([
+        const [records, teachers, sections, privateProfile] = await Promise.all([
           attendanceService.getAttendanceByStudent(current.id),
           userService.getTeachers(),
           current.club === Club.SPARKS
             ? sparksHandbookService.getStudentProgress(current.id)
             : Promise.resolve([]),
+          getPrivateProfile(current.id).catch(() => null),
         ])
         if (cancelled) return
+        if (privateProfile?.address) {
+          setProfile((prev) => ({ ...prev, address: privateProfile.address || '' }))
+        }
         setAttendance(records)
         setProgress(sections)
         const teacher = teachers.find((item) => item.uid === current.assignedTeacherId)
