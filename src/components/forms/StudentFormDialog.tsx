@@ -43,6 +43,7 @@ interface StudentFormDialogProps {
   onSubmit: (formData: StudentFormData) => Promise<void>
   isLoading?: boolean
   student?: Student // 수정할 학생 데이터 (선택사항)
+  readOnly?: boolean
 }
 
 export function StudentFormDialog({
@@ -51,6 +52,7 @@ export function StudentFormDialog({
   onSubmit,
   isLoading = false,
   student,
+  readOnly = false,
 }: StudentFormDialogProps) {
   const { user } = useAuthStore()
   const [teachers, setTeachers] = useState<User[]>([])
@@ -225,16 +227,18 @@ export function StudentFormDialog({
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {isEditMode ? '학생 정보 수정' : '학생 추가'}
+            {readOnly ? '학생 정보' : isEditMode ? '학생 정보 수정' : '학생 추가'}
           </DialogTitle>
           <DialogDescription>
-            {isEditMode
-              ? '학생 정보를 수정합니다.'
-              : '새로운 학생을 등록합니다.'}
+            {readOnly
+              ? '등록된 학생 정보입니다. 추가와 수정은 관리자, 임원, 운영 선생님만 할 수 있습니다.'
+              : isEditMode
+                ? '학생 정보를 수정합니다.'
+                : '새로운 학생을 등록합니다.'}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <fieldset disabled={readOnly} className="min-w-0 space-y-4 border-0 p-0">
           {/* 이름 */}
           <div>
             <label className="text-sm font-medium mb-2 block">
@@ -591,24 +595,26 @@ export function StudentFormDialog({
               className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
             />
           </div>
-        </div>
+        </fieldset>
 
         <div className="flex justify-end gap-3 mt-6">
           <Button variant="outline" onClick={() => handleClose(false)}>
-            취소
+            {readOnly ? '닫기' : '취소'}
           </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={isLoading || !studentForm.name.trim()}
-          >
-            {isLoading
-              ? isEditMode
-                ? '수정 중...'
-                : '등록 중...'
-              : isEditMode
-                ? '수정하기'
-                : '등록하기'}
-          </Button>
+          {readOnly ? null : (
+            <Button
+              onClick={handleSubmit}
+              disabled={isLoading || !studentForm.name.trim()}
+            >
+              {isLoading
+                ? isEditMode
+                  ? '수정 중...'
+                  : '등록 중...'
+                : isEditMode
+                  ? '수정하기'
+                  : '등록하기'}
+            </Button>
+          )}
         </div>
       </DialogContent>
     </Dialog>

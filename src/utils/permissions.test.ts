@@ -9,6 +9,7 @@ import {
   canManageAttendance,
   canManageChurchData,
   canManageHandbook,
+  canManageNews,
   canManageNewsPost,
   canManageOfficerPost,
   canManageStudents,
@@ -23,6 +24,7 @@ import {
   isAccountActive,
   isActiveAdmin,
   isAdmin,
+  isChurchManager,
   isHeadTeacher,
   isOfficer,
   isOperationsTeacher,
@@ -73,7 +75,10 @@ assert(
   getPermissionLevel(legacyAdmin) === PermissionLevel.OPERATIONS_TEACHER,
   '담임 관리자는 직책과 관계없이 가장 높은 권한이다',
 )
+assert(isChurchManager(legacyAdmin), '담임 관리자는 관리자급이다')
 assert(canManageChurchData(legacyAdmin), '담임 관리자는 교회 전체를 본다')
+assert(canManageNews(legacyAdmin), '담임 관리자는 소식을 작성한다')
+assert(canManageStudents(legacyAdmin), '담임 관리자는 학생 정보를 바꾼다')
 assert(canViewReports(legacyAdmin), '담임 관리자는 리포트를 본다')
 assert(canManageUsers(legacyAdmin), '담임 관리자는 사용자 관리를 한다')
 assert(canCreateTeacherAccount(legacyAdmin), '담임 관리자는 선생님 계정을 만든다')
@@ -149,10 +154,21 @@ assert(canManageTeacherPost(officer, 'someone-else'), '임원은 다른 선생�
 assert(canManageNewsPost(officer, 'someone-else'), '임원은 다른 소식을 관리한다')
 assert(canAccessOfficerBoard(officer), '임원은 임원 게시판에 들어간다')
 assert(canAccessTeacherBoard(officer), '임원은 선생님 게시판에 들어간다')
+assert(isChurchManager(officer), '임원은 관리자급이다')
 assert(canManageChurchData(officer), '임원은 운영 수준의 조회 범위를 갖는다')
 assert(canViewReports(officer), '임원은 리포트를 본다')
-assert(!canManageUsers(officer), '임원 직책만으로는 사용자 관리를 하지 않는다')
+assert(canManageUsers(officer), '임원은 사용자 목록과 활성 상태를 관리한다')
 assert(canCreateTeacherAccount(officer), '임원은 선생님 계정을 만들 수 있다')
+assert(canManageNews(officer), '임원은 소식을 작성한다')
+assert(canReviewParentLinks(officer), '임원은 학부모 연결을 승인한다')
+assert(
+  !canChangeUserActive(officer, flaggedAdmin),
+  '임원은 관리자 계정의 활성 상태를 바꾸지 못한다',
+)
+assert(
+  !canChangeUserActive(officer, officer),
+  '임원도 본인 활성 상태는 바꾸지 못한다',
+)
 assert(canNarrowToOwnStudents(officer), '보조 임원은 내 담당으로 좁힐 수 있다')
 
 const pastor = person({
@@ -167,7 +183,7 @@ assert(canManageChurchData(pastor), '담당목사는 교회 전체를 본다')
 assert(canViewReports(pastor), '담당목사는 리포트를 본다')
 assert(canCreateTeacherAccount(pastor), '담당목사는 선생님 계정을 만든다')
 assert(!isAdmin(pastor), '임원 직책만으로 관리자가 되지는 않는다')
-assert(!canManageUsers(pastor), '담당목사 직책만으로는 사용자 관리를 하지 않는다')
+assert(canManageUsers(pastor), '담당목사는 사용자 목록과 활성 상태를 관리한다')
 
 const plainTeacher = person({
   uid: 'teacher',
@@ -183,16 +199,25 @@ assert(
   '작성자 본인 글은 고칠 수 있다',
 )
 assert(
-  canManageNewsPost(plainTeacher, 'teacher'),
-  '작성자 본인 소식은 고칠 수 있다',
+  !canManageNewsPost(plainTeacher, 'teacher'),
+  '일반 선생님은 본인이 쓴 소식도 고치지 못한다',
 )
 assert(
   !canManageNewsPost(plainTeacher, 'someone-else'),
   '일반 선생님은 다른 사람 소식을 관리하지 못한다',
 )
+assert(!canManageNews(plainTeacher), '일반 선생님은 소식을 작성하지 못한다')
+assert(!isChurchManager(plainTeacher), '담임 선생님은 관리자급이 아니다')
+assert(!canManageStudents(plainTeacher), '일반 선생님은 학생 정보를 바꾸지 못한다')
+assert(!canReviewParentLinks(plainTeacher), '일반 선생님은 학부모 연결을 승인하지 못한다')
+assert(!canManageUsers(plainTeacher), '일반 선생님은 사용자 관리를 하지 못한다')
 assert(
   !canCreateTeacherAccount(plainTeacher),
   '직책만 있는 운영 외 선생님은 계정을 만들지 못한다',
+)
+assert(
+  canChangeUserActive(officer, plainTeacher),
+  '임원은 일반 계정의 활성 상태를 바꾼다',
 )
 
 const operations = person({
@@ -200,10 +225,18 @@ const operations = person({
   role: UserRole.TEACHER,
   position: TeacherPosition.OPERATIONS_TEACHER,
 })
+assert(isChurchManager(operations), '운영 선생님은 임원과 같은 관리자급이다')
 assert(canManageUsers(operations), '운영 선생님은 사용자 관리를 한다')
+assert(canManageNews(operations), '운영 선생님은 소식을 작성한다')
+assert(canReviewParentLinks(operations), '운영 선생님은 학부모 연결을 승인한다')
+assert(canManageStudents(operations), '운영 선생님은 학생 정보를 바꾼다')
 assert(
-  !canCreateTeacherAccount(operations),
-  '임원 직책 없는 운영 선생님은 선생님 계정을 만들지 못한다',
+  canCreateTeacherAccount(operations),
+  '운영 선생님은 선생님 계정을 만든다',
+)
+assert(
+  !canAccessOfficerBoard(operations),
+  '운영 선생님은 임원 직책이나 관리자 권한이 없으면 임원 게시판에 들어가지 못한다',
 )
 assert(
   canChangeUserActive(operations, plainTeacher),
@@ -217,6 +250,34 @@ assert(
   !canChangeUserActive(operations, operations),
   '본인 활성 상태는 바꾸지 못한다',
 )
+assert(
+  !canChangeUserActive(plainTeacher, operations),
+  '일반 선생님은 활성 상태를 바꾸지 못한다',
+)
+
+const assistant = person({
+  uid: 'assistant',
+  role: UserRole.TEACHER,
+  position: TeacherPosition.ASSISTANT,
+  headTeacherId: 'teacher',
+})
+assert(!isChurchManager(assistant), '보조 선생님은 관리자급이 아니다')
+assert(!canManageNews(assistant), '보조 선생님은 소식을 작성하지 못한다')
+assert(!canManageStudents(assistant), '보조 선생님은 학생 정보를 바꾸지 못한다')
+assert(!canReviewParentLinks(assistant), '보조 선생님은 학부모 연결을 승인하지 못한다')
+assert(!canManageUsers(assistant), '보조 선생님은 사용자 관리를 하지 못한다')
+assert(!canCreateTeacherAccount(assistant), '보조 선생님은 선생님 계정을 만들지 못한다')
+assert(!canAccessOfficerBoard(assistant), '보조 선생님은 임원 게시판에 들어가지 못한다')
+assert(
+  !canChangeUserActive(assistant, plainTeacher),
+  '보조 선생님은 활성 상태를 바꾸지 못한다',
+)
+
+assert(!isChurchManager(parentWithFlag), '학부모는 관리자 플래그가 있어도 관리자급이 아니다')
+assert(!canManageNews(parentWithFlag), '학부모는 소식을 작성하지 못한다')
+assert(!canReviewParentLinks(parentWithFlag), '학부모는 학부모 연결을 승인하지 못한다')
+assert(!canManageStudents(parentWithFlag), '학부모는 학생 정보를 바꾸지 못한다')
+assert(!canManageUsers(parentWithFlag), '학부모는 사용자 관리를 하지 못한다')
 
 const adminTeacher = person({
   uid: 'teacher',
@@ -250,6 +311,9 @@ const inactive = person({
   officerPosition: OfficerPosition.TREASURER,
   isActive: false,
 })
+assert(!isChurchManager(inactive), '비활성 계정은 관리자급이 아니다')
+assert(!canManageNews(inactive), '비활성 계정은 소식을 작성하지 못한다')
+assert(!canManageStudents(inactive), '비활성 계정은 학생 정보를 바꾸지 못한다')
 assert(!isAccountActive(inactive), 'isActive false는 비활성이다')
 assert(isAdmin(inactive), '비활성이어도 관리자 표시는 남는다')
 assert(!isActiveAdmin(inactive), '비활성 관리자는 활성 관리자 수에 넣지 않는다')
@@ -320,6 +384,10 @@ assert(
 assert(
   !canDeleteUser(operations, inactiveTeacher),
   '운영 선생님은 비활성 계정을 삭제하지 못한다',
+)
+assert(
+  !canDeleteUser(officer, inactiveTeacher),
+  '임원은 비활성 계정을 삭제하지 못한다',
 )
 assert(
   !canDeleteUser(plainTeacher, inactiveTeacher),

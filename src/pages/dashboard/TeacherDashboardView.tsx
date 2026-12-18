@@ -159,9 +159,11 @@ export function TeacherDashboardView({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-semibold">최근 소식·공지</h2>
           <div className="flex items-center gap-3">
-            <Button asChild className="h-11">
-              <Link to="/news/new">새 소식 쓰기</Link>
-            </Button>
+            {view.canWriteNews ? (
+              <Button asChild className="h-11">
+                <Link to="/news/new">새 소식 쓰기</Link>
+              </Button>
+            ) : null}
             <Link
               to="/news"
               className="inline-flex h-11 items-center text-sm font-medium underline-offset-4 hover:underline"

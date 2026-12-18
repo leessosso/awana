@@ -12,7 +12,11 @@ import { Alert, AlertDescription } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { useStudentStore } from '../../store/studentStore'
 import { useAuthStore } from '../../store/authStore'
-import { canManageChurchData, canNarrowToOwnStudents, getScopedTeacherId } from '../../utils/permissions'
+import {
+  canManageStudents,
+  canNarrowToOwnStudents,
+  getScopedTeacherId,
+} from '../../utils/permissions'
 import { getCurrentTeacherId, studentMatchesTeacherScope } from '../../utils/studentTeam'
 import { Club } from '../../constants'
 import type { Student, StudentFormData } from '../../models/Student'
@@ -76,7 +80,7 @@ export default function StudentsPage() {
   const [transferEndDate, setTransferEndDate] = useState('')
   const [editStudent, setEditStudent] = useState<Student | null>(null)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
-  const canManageAllStudents = canManageChurchData(user)
+  const canEditStudents = canManageStudents(user)
 
   const filteredStudents = useMemo(() => {
     const keyword = searchTerm.toLowerCase()
@@ -270,7 +274,7 @@ export default function StudentsPage() {
           </p>
         )}
         <div className="flex gap-2 flex-wrap sm:flex-nowrap w-full sm:w-auto">
-          {canManageAllStudents && selectedStudents.size > 0 && (
+          {canEditStudents && selectedStudents.size > 0 && (
             <>
               <Button
                 onClick={() => setTempAssignmentDialogOpen(true)}
@@ -290,7 +294,7 @@ export default function StudentsPage() {
               </Button>
             </>
           )}
-          {canManageAllStudents && (
+          {canEditStudents && (
             <>
               <Button
                 onClick={() => setStudentTransferDialogOpen(true)}
@@ -328,7 +332,7 @@ export default function StudentsPage() {
           <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
           <Input
             placeholder={
-              canManageAllStudents
+              canEditStudents
                 ? '학생 이름 또는 담당 선생님으로 검색'
                 : '학생 이름으로 검색'
             }
@@ -337,7 +341,7 @@ export default function StudentsPage() {
             className="pl-10 w-full"
           />
         </div>
-        {canManageAllStudents && filteredStudents.length > 0 && (
+        {canEditStudents && filteredStudents.length > 0 && (
           <div className="flex items-center gap-2">
             <Checkbox
               id="select-all"
@@ -383,11 +387,12 @@ export default function StudentsPage() {
               key={student.id}
               student={student}
               teachers={teachers}
-              isAdmin={canManageAllStudents}
+              isAdmin={canEditStudents}
               isSelected={selectedStudents.has(student.id)}
               onSelect={handleStudentSelect}
               onDelete={handleDeleteStudent}
               onEdit={handleEditStudent}
+              onOpen={handleEditStudent}
               onUpdate={() => revalidator.revalidate()}
             />
           ))}
@@ -401,7 +406,7 @@ export default function StudentsPage() {
       )}
 
       {/* 모바일 FAB 버튼 */}
-      {canManageAllStudents && (
+      {canEditStudents && (
         <Button
           className="fixed bottom-4 right-4 rounded-full w-14 h-14 shadow-lg md:hidden"
           size="icon"
@@ -676,6 +681,7 @@ export default function StudentsPage() {
         onSubmit={handleUpdateStudent}
         isLoading={isLoading}
         student={editStudent || undefined}
+        readOnly={!canEditStudents}
       />
     </div>
   )
