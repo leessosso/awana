@@ -20,6 +20,7 @@ import { Input } from '../../components/ui'
 import { Badge } from '../../components/ui'
 import { Alert, AlertDescription } from '../../components/ui'
 import { errorText, notifyError, notifyQuiet, notifySuccess } from '../../lib/notify'
+import { choiceRowClass, groupHeadingClass } from '../../components/ui/typeScale'
 const TEAMS = ['green', 'yellow', 'blue', 'red'] as const
 
 const teamButtonClassNames = {
@@ -225,9 +226,9 @@ export default function GameTimePage() {
           type="date"
           value={selectedDate}
           onChange={(e) => handleDateChange(e.target.value)}
-          className="h-9 w-[10.5rem]"
+          className="w-[10.5rem]"
         />
-        <div className="flex items-center gap-3 rounded-md border bg-muted/50 px-3 py-1.5">
+        <div className={choiceRowClass}>
           <label className="flex cursor-pointer items-center gap-2 transition-opacity hover:opacity-80">
             <input
               type="radio"
@@ -256,7 +257,6 @@ export default function GameTimePage() {
           {currentSession && isToday() ? (
             <Button
               variant="destructive"
-              size="sm"
               onClick={handleDelete}
               disabled={isLoading}
             >
@@ -264,7 +264,7 @@ export default function GameTimePage() {
               삭제
             </Button>
           ) : null}
-          <Button size="sm" onClick={handleSave} disabled={isLoading || !isEditing}>
+          <Button onClick={handleSave} disabled={isLoading || !isEditing}>
             {currentSession ? (
               <>
                 <Edit className="mr-1 h-4 w-4" />
@@ -319,7 +319,7 @@ export default function GameTimePage() {
 
         <div className="flex min-h-0 flex-1 flex-col gap-3 [@media(orientation:landscape)_and_(min-height:560px)]:w-[clamp(17rem,32%,24rem)] [@media(orientation:landscape)_and_(min-height:560px)]:max-w-[24rem] [@media(orientation:landscape)_and_(min-height:560px)]:shrink-0">
           <section className="shrink-0 rounded-lg border bg-muted/50 p-2">
-            <h2 className="px-1 pb-2 text-sm font-semibold">최종 합계</h2>
+            <h2 className={`${groupHeadingClass} px-1 pb-2`}>최종 합계</h2>
             <div className="grid grid-cols-2 gap-1.5">
               {TEAMS.map((team) => {
                 const teamInfo = teamColors[team]
@@ -333,7 +333,7 @@ export default function GameTimePage() {
                       <div
                         className={`h-2.5 w-2.5 rounded-full ${teamInfo.bgColor}`}
                       />
-                      <span className="text-xs font-semibold">
+                      <span className="text-sm font-semibold">
                         {teamInfo.name}
                       </span>
                       <Badge
@@ -357,7 +357,7 @@ export default function GameTimePage() {
 
           <section className="flex min-h-0 flex-1 flex-col rounded-lg border bg-card">
             <div className="flex shrink-0 items-center justify-between px-3 py-2">
-              <h2 className="text-sm font-semibold">게임 점수 기록</h2>
+              <h2 className={groupHeadingClass}>게임 점수 기록</h2>
               <span className="text-xs text-muted-foreground">
                 {gameScores.length}건
               </span>
@@ -385,7 +385,7 @@ export default function GameTimePage() {
                         size="sm"
                         onClick={() => handleDeleteGameScore(event.id)}
                         disabled={isLoading}
-                        className="h-8 w-8 p-0"
+                        className="h-11 w-11 p-0"
                       >
                         <X className="h-3.5 w-3.5" />
                       </Button>

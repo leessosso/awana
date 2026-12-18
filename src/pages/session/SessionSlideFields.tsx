@@ -102,7 +102,7 @@ export function SlideFields({
           </Field>
           <Field label="출처">
             <select
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              className="flex h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
               value={slide.provider}
               onChange={(event) => {
                 const provider = event.target.value === 'drive' ? 'drive' : 'youtube'
@@ -127,7 +127,7 @@ export function SlideFields({
           {slide.provider === 'youtube' ? (
             <Field label="찬양">
               <select
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                className="flex h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
                 value={songChoice}
                 onChange={(event) => {
                   const sourceId = event.target.value
@@ -222,7 +222,7 @@ export function SlideFields({
           </Field>
           <Field label="프로그램">
             <select
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              className="flex h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
               value={slide.program}
               onChange={(event) =>
                 onChange({ ...slide, program: event.target.value === 'tnt' ? 'tnt' : 'sparks' })

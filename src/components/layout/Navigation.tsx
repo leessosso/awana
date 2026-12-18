@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu'
 import { Button } from '../ui/Button'
+import { appLogoClass } from '../ui/typeScale'
 import {
   Sheet,
   SheetContent,
@@ -118,7 +119,8 @@ export function Navigation() {
         <div className={`${pageContainerClass} flex h-16 items-center justify-between`}>
           <NavLink
             to={homePath}
-            className="text-lg font-semibold text-foreground"
+            data-app-logo=""
+            className={appLogoClass}
           >
             AWANA LMS
           </NavLink>
@@ -132,7 +134,7 @@ export function Navigation() {
                 end={item.to === '/game-time' ? false : Boolean(item.end)}
                 className={() =>
                   cn(
-                    'shrink-0 rounded-md px-2 py-2 transition-colors hover:text-foreground',
+                    'inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-sm font-medium transition-colors hover:text-foreground',
                     itemActive(item)
                       ? 'bg-muted text-foreground'
                       : undefined,
@@ -148,7 +150,7 @@ export function Navigation() {
                   <button
                     type="button"
                     className={cn(
-                      'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-2 transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring',
+                      'inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 text-sm font-medium transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring',
                       moreActive ? 'bg-muted text-foreground' : undefined,
                     )}
                   >
@@ -285,7 +287,7 @@ export function Navigation() {
                       onClick={handleNavClick}
                       className={() =>
                         cn(
-                          'rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                          'flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors',
                           itemActive(item)
                             ? 'bg-primary text-primary-foreground'
                             : 'text-muted-foreground hover:bg-muted hover:text-foreground',

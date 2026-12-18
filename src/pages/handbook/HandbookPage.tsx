@@ -34,6 +34,8 @@ import { useAttendanceStore } from '../../store/attendanceStore';
 import { AttendanceStatus, type Attendance } from '../../models/Attendance';
 import type { Student } from '../../models/Student';
 import { errorText, notifyError, notifySuccess } from '../../lib/notify';
+import { cn } from '@/lib/utils';
+import { groupHeadingClass } from '../../components/ui/typeScale';
 
 type HandbookTableRow = {
   id: string
@@ -302,14 +304,13 @@ export default function HandbookPage() {
         const pending = (pendingCounts[row.original.id] || 0) > 0
         return (
         <Button
-          size="sm"
           variant="outline"
           aria-busy={pending}
           onClick={(e) => {
             e.stopPropagation();
             handleQuickCompleteClick(row.original.quickComplete);
           }}
-          className={`text-xs${pending ? ' opacity-70' : ''}`}
+          className={pending ? 'opacity-70' : undefined}
         >
           <CheckCircle className="w-3 h-3 mr-1" />
           완료
@@ -430,7 +431,7 @@ export default function HandbookPage() {
 
               return (
                 <div key={teacherId} className="space-y-3">
-                  <h3 className="text-lg font-semibold text-primary border-b pb-2">
+                  <h3 className={cn(groupHeadingClass, 'border-b pb-2 text-primary')}>
                     {teacherName} 선생님 ({filteredTeacherStudents.length}명)
                   </h3>
                   <div className="flex flex-col gap-3">
@@ -444,16 +445,15 @@ export default function HandbookPage() {
                         >
                           <CardContent className="p-4">
                             <div className="flex items-center justify-between mb-2">
-                              <h4 className="text-lg font-semibold">{student.name}</h4>
+                              <h4 className={groupHeadingClass}>{student.name}</h4>
                               {selectedClub === Club.SPARKS && (
                                 <Button
-                                  size="sm"
                                   aria-busy={(pendingCounts[student.id] || 0) > 0}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleQuickCompleteClick(student);
                                   }}
-                                  className={`text-xs px-3 py-1${(pendingCounts[student.id] || 0) > 0 ? ' opacity-70' : ''}`}
+                                  className={(pendingCounts[student.id] || 0) > 0 ? 'opacity-70' : undefined}
                                 >
                                   <Play className="w-3 h-3 mr-1" />
                                   완료

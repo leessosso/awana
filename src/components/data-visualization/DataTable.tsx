@@ -77,7 +77,7 @@ export function DataTable<T extends TableData>({
             type="text"
             value={globalFilter ?? ''}
             onChange={(event) => setGlobalFilter(String(event.target.value))}
-            className="px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent w-full max-w-sm"
+            className="h-11 w-full max-w-sm rounded-md border border-border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             placeholder="검색..."
           />
         </div>
@@ -92,7 +92,7 @@ export function DataTable<T extends TableData>({
                 {headerGroup.headers.map((header) => (
                   <th
                     key={header.id}
-                    className="px-6 py-3 text-left text-xs font-semibold text-card-foreground uppercase tracking-wider cursor-pointer hover:bg-muted transition-colors"
+                    className="px-6 py-3 text-left text-sm font-semibold text-card-foreground cursor-pointer hover:bg-muted transition-colors"
                     onClick={header.column.getToggleSortingHandler()}
                   >
                     <div className="flex items-center gap-2">

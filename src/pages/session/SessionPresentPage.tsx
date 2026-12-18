@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
+import { PageTitle } from '../../components/ui/PageTitle'
 import { notifyError, notifyQuiet } from '../../lib/notify'
 import { SlideFields } from './SessionSlideFields'
 import { SessionSlideView } from './SessionSlideView'
@@ -134,7 +135,7 @@ export default function SessionPresentPage() {
     <div className="flex flex-col gap-4 py-4 lg:h-[calc(100dvh-6rem)]">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">진행대</h1>
+          <PageTitle>진행대</PageTitle>
           <p className="mt-1 text-sm text-muted-foreground">
             순서를 고치면 오른쪽 화면에 바로 반영됩니다. 방향키, Page Up/Down, 스페이스로 넘깁니다.
           </p>

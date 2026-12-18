@@ -303,7 +303,7 @@ export default function AttendancePage() {
         return (
           <div className="flex items-center gap-2">
             <Button
-              className="h-11 px-5 text-base"
+              className="w-full sm:w-auto"
               variant={
                 row.original.attendance === AttendanceStatus.PRESENT
                   ? 'default'
@@ -316,7 +316,7 @@ export default function AttendancePage() {
               출석
             </Button>
             <Button
-              className="h-11 px-5 text-base"
+              className="w-full sm:w-auto"
               variant={
                 row.original.attendance === AttendanceStatus.ABSENT
                   ? 'default'
@@ -502,7 +502,7 @@ export default function AttendancePage() {
                         )}
                         <div className="flex items-center gap-2">
                           <Button
-                            className="h-11 px-5 text-base"
+                            className="w-full sm:w-auto"
                             variant={
                               attendance?.status === AttendanceStatus.PRESENT
                                 ? 'default'
@@ -518,7 +518,7 @@ export default function AttendancePage() {
                             출석
                           </Button>
                           <Button
-                            className="h-11 px-5 text-base"
+                            className="w-full sm:w-auto"
                             variant={
                               attendance?.status === AttendanceStatus.ABSENT
                                 ? 'default'

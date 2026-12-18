@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Club } from '../../constants'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
+import { PageTitle } from '../../components/ui/PageTitle'
 import { Input } from '../../components/ui/Input'
 import { useAuthStore } from '../../store/authStore'
 import { UserRole } from '../../models/User'
@@ -180,9 +181,9 @@ export default function ParentDashboard() {
   return (
     <div className="space-y-6 py-4">
       <div>
-        <h1 className="text-2xl font-bold sm:text-3xl">
+        <PageTitle>
           {user?.displayName || '학부모'}
-        </h1>
+        </PageTitle>
         <p className="mt-1 text-sm text-muted-foreground">
           승인된 자녀의 출석과 핸드북 진도, 교회 소식을 볼 수 있습니다.
         </p>
@@ -331,7 +332,7 @@ function ChildPanels({
 
       <Card>
         <CardHeader className="p-4 sm:p-6">
-          <CardTitle className="text-lg">출석 기록</CardTitle>
+          <CardTitle>출석 기록</CardTitle>
         </CardHeader>
         <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
           {attendance.length === 0 ? (
@@ -354,7 +355,7 @@ function ChildPanels({
 
       <Card>
         <CardHeader className="p-4 sm:p-6">
-          <CardTitle className="text-lg">핸드북 진도</CardTitle>
+          <CardTitle>핸드북 진도</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 p-4 pt-0 text-sm sm:p-6 sm:pt-0">
           {showSparks ? (

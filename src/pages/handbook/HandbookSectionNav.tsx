@@ -1,6 +1,6 @@
-import { NavLink, useSearchParams } from 'react-router-dom'
-import { cn } from '@/lib/utils'
+import { useSearchParams } from 'react-router-dom'
 import { Club } from '../../constants'
+import { SectionTabs } from '../../components/layout/SectionTabs'
 
 const sections = [
   { to: '/handbook', label: '핸드북 검사', end: true },
@@ -29,24 +29,12 @@ export function HandbookSectionNav({
   const suffix = search ? `?${search}` : ''
 
   return (
-    <nav aria-label="핸드북" className="flex shrink-0 flex-wrap gap-2">
-      {sections.map((section) => (
-        <NavLink
-          key={section.to}
-          to={`${section.to}${suffix}`}
-          end={section.end}
-          className={({ isActive }) =>
-            cn(
-              'inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium',
-              isActive
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-muted text-muted-foreground hover:text-foreground',
-            )
-          }
-        >
-          {section.label}
-        </NavLink>
-      ))}
-    </nav>
+    <SectionTabs
+      label="핸드북"
+      items={sections.map((section) => ({
+        ...section,
+        to: `${section.to}${suffix}`,
+      }))}
+    />
   )
 }

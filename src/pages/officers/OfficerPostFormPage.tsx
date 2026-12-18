@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
+import { PageTitle } from '../../components/ui/PageTitle'
 import { Checkbox } from '../../components/ui/checkbox'
 import { Input } from '../../components/ui/Input'
 import {
@@ -150,7 +151,7 @@ export default function OfficerPostFormPage() {
       >
         {postId ? '글 보기' : '목록'}
       </button>
-      <h1 className="text-2xl font-semibold">{isEdit ? '글 수정' : '글쓰기'}</h1>
+      <PageTitle>{isEdit ? '글 수정' : '글쓰기'}</PageTitle>
       <form className="space-y-4" onSubmit={handleSubmit}>
         <label className="block space-y-1.5 text-sm">
           <span className="font-medium">분류</span>

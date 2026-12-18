@@ -18,6 +18,8 @@ import { SPARKS_HANDBOOKS } from '../../constants/sparksHandbooks'
 import { SparksHandbook } from '../../models/SparksHandbookProgress'
 import { Club } from '../../constants'
 import { TntHandbookPanel } from '../../components/achievement/TntHandbookPanel'
+import { SectionHeading } from '../../components/ui/PageTitle'
+import { groupHeadingClass } from '../../components/ui/typeScale'
 import { SparksProgressBoard } from '../../components/handbook/SparksProgressBoard'
 
 export default function StudentHandbookDetailPage() {
@@ -93,7 +95,7 @@ export default function StudentHandbookDetailPage() {
       ) : null}
 
       <Card className="p-4 sm:p-6">
-        <h2 className="text-lg sm:text-xl font-semibold mb-1">{student.name}</h2>
+        <h2 className={`${groupHeadingClass} mb-1`}>{student.name}</h2>
         <p className="mb-4 text-sm text-muted-foreground">
           {summary?.nextStep
             ? `다음 칸: ${SPARKS_HANDBOOKS.find((item) => item.id === summary.nextStep?.handbook)?.label} ${summary.nextStep.label}`
@@ -121,9 +123,9 @@ export default function StudentHandbookDetailPage() {
 
       {selectedHandbook && studentId ? (
         <Card className="p-4 sm:p-6">
-          <h2 className="mb-4 text-lg font-semibold sm:text-xl">
+          <SectionHeading className="mb-4">
             {SPARKS_HANDBOOKS.find((item) => item.id === selectedHandbook)?.label} 진도
-          </h2>
+          </SectionHeading>
           <SparksProgressBoard
             studentId={studentId}
             handbook={selectedHandbook}
@@ -139,7 +141,7 @@ export default function StudentHandbookDetailPage() {
 
       {summary ? (
         <Card className="p-4 sm:p-6">
-          <h2 className="mb-4 text-lg font-semibold sm:text-xl">진도 요약</h2>
+          <SectionHeading className="mb-4">진도 요약</SectionHeading>
           <div className="flex flex-col gap-2">
             {SPARKS_HANDBOOKS.map((handbook) => {
               const phase = summary.phases[handbook.id]

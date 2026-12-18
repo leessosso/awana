@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { Input } from '../ui/Input'
+import { PageTitle } from '../ui/PageTitle'
 
 export interface BoardListItem {
   id: string
@@ -135,7 +136,7 @@ export function BoardList({
     <div className="space-y-4 py-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
+          <PageTitle>{title}</PageTitle>
           <p className="mt-1 text-sm text-muted-foreground">{description}</p>
         </div>
         {writeHref ? (
