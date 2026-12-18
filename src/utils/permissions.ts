@@ -113,6 +113,17 @@ export function canManageStudents(user: User | null): boolean {
   return isChurchManager(user)
 }
 
+/** 심방 기록 추가. 활성 선생님이면 담임·보조도 된다. 학부모는 제외한다. */
+export function canWriteVisitRecord(user: User | null): boolean {
+  return isAccountActive(user) && isTeacher(user)
+}
+
+/** 본인 기록은 작성자가, 다른 사람 기록은 교회 관리자급만 고치거나 지운다. */
+export function canEditVisitRecord(user: User | null, authorUid: string): boolean {
+  if (!canWriteVisitRecord(user) || !user) return false
+  return isChurchManager(user) || user.uid === authorUid
+}
+
 export function canManageAttendance(user: User | null): boolean {
   return hasPermission(user, PermissionLevel.HEAD_TEACHER)
 }

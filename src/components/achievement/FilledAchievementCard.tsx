@@ -10,6 +10,7 @@ import { useSparksHandbookStore } from '../../store/sparksHandbookStore'
 import * as userService from '../../services/userService'
 import { downloadPdf, pdfBytesToBlob } from '../../lib/pdf/pdfDrawing'
 import { errorText, notifyError, notifySuccess } from '../../lib/notify'
+import { getPrivateProfile } from '../../services/studentPrivateService'
 import {
   createSparksAchievementCardFilename,
   generateSparksAchievementCardPdf,
@@ -232,10 +233,16 @@ export function FilledAchievementCard({
         setPhase(previewUrlRef.current ? 'refreshing' : 'loading')
         setError('')
         try {
-          const names = await teacherNames()
+          const [names, privateProfile] = await Promise.all([
+            teacherNames(),
+            getPrivateProfile(student.id).catch(() => null),
+          ])
           if (current !== requestId.current) return
+          const cardStudent = privateProfile?.address
+            ? { ...student, address: privateProfile.address }
+            : student
           const nextFile = await buildFilledCard(
-            student,
+            cardStudent,
             progress,
             attendance,
             student.assignedTeacherId ? names.get(student.assignedTeacherId) || '' : '',

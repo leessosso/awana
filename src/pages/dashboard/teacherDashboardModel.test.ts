@@ -182,4 +182,23 @@ assert(
   '챙겨야 할 아이에도 담당 선생님 팀을 보여 준다',
 )
 
+const assignedRows = view([
+  student({ id: 'mine', name: '내아이', assignedTeacherId: me.uid }),
+  student({ id: 'same-team-row', name: '같은팀아이', assignedTeacherId: redColleague.uid }),
+  student({
+    id: 'inactive-mine',
+    name: '쉰아이',
+    assignedTeacherId: me.uid,
+    isActive: false,
+  }),
+])
+assert(
+  assignedRows.assignedStudents.map((item) => item.id).join() === 'mine',
+  '내 담당 아이는 같은 팀이 아니라 나에게 배정된 활성 학생만 담는다',
+)
+assert(
+  assignedRows.assignedStudents[0]?.to === '/students/mine',
+  '담당 아이 이름은 학생 정보로 연결한다',
+)
+
 console.log('teacher dashboard team scope ok')

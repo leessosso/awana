@@ -3,13 +3,13 @@ import {
   doc,
   addDoc,
   updateDoc,
-  deleteDoc,
   getDoc,
   getDocs,
   query,
   where,
   Timestamp,
   deleteField,
+  writeBatch,
 } from 'firebase/firestore'
 import { db, isFirebaseConfigured } from '../config/firebase'
 import type {
@@ -19,6 +19,11 @@ import type {
   StudentFormData,
 } from '../models/Student'
 import type { TeacherTeam } from '../models/User'
+import { koreanDateKey } from '../utils/date'
+import {
+  createVisitRecord,
+  savePrivateProfile,
+} from './studentPrivateService'
 
 function parseRelation(value: unknown): ParentRelation | undefined {
   if (value === 'father' || value === 'mother' || value === 'other') return value
@@ -251,18 +256,30 @@ export async function createStudent(
       if (studentData.parentPhone) {
         docData.parentPhone = studentData.parentPhone
       }
-      if (studentData.address) {
-        docData.address = studentData.address
-      }
-      if (studentData.visitNote) {
-        docData.visitNote = studentData.visitNote
-      }
-      if (studentData.specialNote) {
-        docData.specialNote = studentData.specialNote
-      }
       writeCardProfile(docData, studentData)
 
       const docRef = await addDoc(collection(db, 'students'), docData)
+      const address = studentData.address?.trim()
+      const specialNote = studentData.specialNote?.trim()
+      if (address || specialNote) {
+        await savePrivateProfile(
+          docRef.id,
+          {
+            ...(address ? { address } : {}),
+            ...(specialNote ? { specialNote } : {}),
+          },
+          createdBy,
+        )
+      }
+      if (studentData.visitNote?.trim()) {
+        await createVisitRecord(docRef.id, {
+          target: '기존 메모',
+          date: koreanDateKey(),
+          content: studentData.visitNote.trim(),
+          authorUid: createdBy,
+          authorName: '학생 등록',
+        })
+      }
 
       const student: Student = {
         id: docRef.id,
@@ -306,6 +323,7 @@ export async function createStudent(
 export async function updateStudent(
     studentId: string,
     studentData: Partial<StudentFormData>,
+    actorUid?: string,
   ): Promise<void> {
     if (!isFirebaseConfigured() || !db) {
       throw new Error(
@@ -360,18 +378,27 @@ export async function updateStudent(
       if (studentData.parentPhone !== undefined) {
         updateData.parentPhone = studentData.parentPhone || deleteField()
       }
+      const privateProfile: { address?: string; specialNote?: string } = {}
       if (studentData.address !== undefined) {
-        updateData.address = studentData.address || deleteField()
-      }
-      if (studentData.visitNote !== undefined) {
-        updateData.visitNote = studentData.visitNote || deleteField()
+        privateProfile.address = studentData.address
+        updateData.address = deleteField()
       }
       if (studentData.specialNote !== undefined) {
-        updateData.specialNote = studentData.specialNote || deleteField()
+        privateProfile.specialNote = studentData.specialNote
+        updateData.specialNote = deleteField()
       }
       writeCardProfile(updateData, studentData, true)
 
-      await updateDoc(doc(db, 'students', studentId), updateData)
+      if (privateProfile.address !== undefined || privateProfile.specialNote !== undefined) {
+        if (!actorUid) {
+          throw new Error('학생 정보를 저장할 권한이 없습니다.')
+        }
+        await savePrivateProfile(studentId, privateProfile, actorUid)
+      }
+
+      if (Object.keys(updateData).length > 0) {
+        await updateDoc(doc(db, 'students', studentId), updateData)
+      }
     } catch (error) {
       console.error('학생 정보 수정 실패:', error)
       throw error
@@ -386,7 +413,17 @@ export async function deleteStudent(studentId: string): Promise<void> {
     }
 
     try {
-      await deleteDoc(doc(db, 'students', studentId))
+      const privateSnap = await getDocs(
+        collection(db, 'students', studentId, 'private'),
+      )
+      const visitSnap = await getDocs(
+        collection(db, 'students', studentId, 'visitRecords'),
+      )
+      const batch = writeBatch(db)
+      privateSnap.docs.forEach((item) => batch.delete(item.ref))
+      visitSnap.docs.forEach((item) => batch.delete(item.ref))
+      batch.delete(doc(db, 'students', studentId))
+      await batch.commit()
     } catch (error) {
       console.error('학생 삭제 실패:', error)
       throw error

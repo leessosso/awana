@@ -9,6 +9,7 @@ import LoginPage from '../pages/auth/LoginPage'
 import ParentSignupPage from '../pages/auth/ParentSignupPage'
 import DashboardPage from '../pages/DashboardPage'
 import StudentsPage from '../pages/students/StudentsPage'
+import StudentDetailPage from '../pages/students/StudentDetailPage'
 import AttendancePage from '../pages/attendance/AttendancePage'
 import HandbookPage from '../pages/handbook/HandbookPage'
 import StudentHandbookDetailPage from '../pages/handbook/StudentHandbookDetailPage'
@@ -94,6 +95,10 @@ export const router = createBrowserRouter(
           path: 'students',
           element: <StudentsPage />,
           loader: studentsLoader,
+        },
+        {
+          path: 'students/:studentId',
+          element: <StudentDetailPage />,
         },
         {
           path: 'attendance',

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useLoaderData, useRevalidator, useSearchParams } from 'react-router-dom'
+import { Link, useLoaderData, useRevalidator, useSearchParams } from 'react-router-dom'
 import {
   User as UserIcon,
   CheckCircle2,
@@ -244,7 +244,12 @@ export default function AttendancePage() {
       header: '학생 이름',
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
-          <span className="font-medium">{row.original.name}</span>
+          <Link
+            to={`/students/${row.original.id}`}
+            className="font-medium underline-offset-4 hover:underline"
+          >
+            {row.original.name}
+          </Link>
           <TeamBadge team={row.original.team} />
         </div>
       ),
@@ -454,7 +459,12 @@ export default function AttendancePage() {
                         </AvatarFallback>
                       </Avatar>
                       <div>
-                        <div className="font-semibold">{student.name}</div>
+                        <Link
+                          to={`/students/${student.id}`}
+                          className="font-semibold underline-offset-4 hover:underline"
+                        >
+                          {student.name}
+                        </Link>
                         <div className="flex flex-wrap items-center gap-2 mt-1">
                           <Badge variant="outline" className="text-xs">
                             {getClubText(student.club)}

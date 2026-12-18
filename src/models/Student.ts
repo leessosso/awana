@@ -20,12 +20,14 @@ export interface Student {
   tempAssignedTeacherId?: string // 임시 담당 선생님 ID
   tempAssignedUntil?: Date // 임시 담당 종료일
 
-  // 추가 정보
+  // 추가 정보. 학부모가 학생 문서를 읽으므로 주소·특이사항·심방 메모는
+  // students/{id}/private/profile 과 visitRecords 로 옮긴다.
+  // 아래 세 필드는 이전 문서에 남아 있을 때만 읽는다.
   parentName?: string // 학부모 이름
   parentPhone?: string // 학부모 연락처
-  address?: string // 주소
-  visitNote?: string // 심방 내용
-  specialNote?: string // 특이사항
+  address?: string
+  visitNote?: string
+  specialNote?: string
 
   // 성취기록카드. 없는 필드는 인쇄할 때 기본값이나 빈칸으로 둔다.
   churchName?: string

@@ -273,19 +273,103 @@ service cloud.firestore {
       allow delete: if isStaff();
     }
 
+    // 주소·특이사항·심방 메모는 학생 문서에 새로 넣지 못한다.
+    // 이미 있는 값은 그대로 두거나 지우기만 한다. 이전은 관리자 SDK가 한다.
+    function privateFieldKeptOrRemoved(field) {
+      return !request.resource.data.keys().hasAny([field])
+        || request.resource.data[field] == resource.data.get(field, null);
+    }
+
+    function studentKeepsPrivateFieldsOff() {
+      return privateFieldKeptOrRemoved('address')
+        && privateFieldKeptOrRemoved('specialNote')
+        && privateFieldKeptOrRemoved('visitNote');
+    }
+
+    function validPrivateProfile(data) {
+      return data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp
+        && data.keys().hasOnly(['address', 'specialNote', 'updatedAt', 'updatedBy'])
+        && (
+          !data.keys().hasAny(['address'])
+          || (data.address is string && data.address.size() > 0 && data.address.size() <= 300)
+        )
+        && (
+          !data.keys().hasAny(['specialNote'])
+          || (
+            data.specialNote is string
+            && data.specialNote.size() > 0
+            && data.specialNote.size() <= 4000
+          )
+        );
+    }
+
+    function validVisitRecord(data) {
+      return data.target is string
+        && data.target.size() > 0
+        && data.target.size() <= 40
+        && data.date is string
+        && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.content is string
+        && data.content.size() > 0
+        && data.content.size() <= 4000
+        && data.authorUid is string
+        && data.authorUid.size() > 0
+        && data.authorName is string
+        && data.authorName.size() > 0
+        && data.authorName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     match /students/{studentId} {
       allow get: if isStaff() || canReadChild(studentId);
       allow list: if isStaff();
       // 추가·삭제와 신상·배정 변경은 관리자급만.
       // 일반 교사는 핸드북 성취기록(achievementMarks)만 갱신한다.
       // 출석·핸드북 진도·게임시간·팀 점수는 각 컬렉션에 따로 쓴다.
-      allow create, delete: if isChurchManager();
-      allow update: if isChurchManager()
+      allow create: if isChurchManager()
+        && !request.resource.data.keys().hasAny(['address', 'specialNote', 'visitNote']);
+      allow delete: if isChurchManager();
+      allow update: if studentKeepsPrivateFieldsOff() && (
+        isChurchManager()
         || (
           isStaff()
           && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['achievementMarks'])
+        )
+      );
+
+      // 학부모는 학생 문서를 읽어도 이 하위 문서는 읽지 못한다.
+      match /private/{docId} {
+        allow read: if isStaff();
+        allow create, update: if isChurchManager()
+          && docId == 'profile'
+          && validPrivateProfile(request.resource.data);
+        allow delete: if isChurchManager();
+      }
+
+      match /visitRecords/{recordId} {
+        allow read: if isStaff();
+        allow create: if isStaff()
+          && validVisitRecord(request.resource.data)
+          && request.resource.data.authorUid == request.auth.uid
+          && !request.resource.data.keys().hasAny(['legacy']);
+        allow update: if isStaff()
+          && validVisitRecord(request.resource.data)
+          && request.resource.data.authorUid == resource.data.authorUid
+          && request.resource.data.authorName == resource.data.authorName
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.get('legacy', false) == resource.data.get('legacy', false)
+          && (
+            isChurchManager()
+            || resource.data.authorUid == request.auth.uid
+          );
+        allow delete: if isStaff() && (
+          isChurchManager()
+          || resource.data.authorUid == request.auth.uid
         );
+      }
     }
 
     match /attendance/{attendanceId} {

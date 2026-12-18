@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useLoaderData, useRevalidator } from 'react-router-dom'
+import { useLoaderData, useNavigate, useRevalidator } from 'react-router-dom'
 import {
   Plus as AddIcon,
   Search as SearchIcon,
@@ -45,6 +45,7 @@ const EMPTY_TEACHERS: User[] = []
 
 export default function StudentsPage() {
   const { user } = useAuthStore()
+  const navigate = useNavigate()
   const {
     isLoading,
     error,
@@ -392,7 +393,7 @@ export default function StudentsPage() {
               onSelect={handleStudentSelect}
               onDelete={handleDeleteStudent}
               onEdit={handleEditStudent}
-              onOpen={handleEditStudent}
+              onOpen={(student) => navigate(`/students/${student.id}`)}
               onUpdate={() => revalidator.revalidate()}
             />
           ))}
