@@ -84,7 +84,7 @@ export default function SessionStagePage() {
   return (
     <div
       id="session-stage"
-      className={`group/stage relative overflow-hidden bg-black ${isFullscreen ? 'is-fullscreen h-dvh w-dvw' : 'h-full'}`}
+      className={`group/stage relative h-dvh overflow-hidden bg-black ${isFullscreen ? 'is-fullscreen' : ''}`}
     >
       {slide ? <SessionSlideView key={slide.id} slide={slide} /> : null}
 

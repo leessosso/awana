@@ -45,7 +45,7 @@ export default function SessionAudiencePage() {
   }
 
   return (
-    <div id="session-audience" className="group relative h-full overflow-hidden bg-black">
+    <div id="session-audience" className="group relative h-dvh overflow-hidden bg-black">
       {view.slide ? <SessionSlideView key={view.slide.id} slide={view.slide} /> : null}
       <div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 bg-black/55 px-3 py-2 text-sm text-white opacity-0 backdrop-blur transition-opacity focus-within:opacity-100 group-hover:opacity-100">
         <p>

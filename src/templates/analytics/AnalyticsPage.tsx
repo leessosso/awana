@@ -299,7 +299,7 @@ export default function AnalyticsPage() {
   }
 
   return (
-    <div className="min-h-full bg-background py-8">
+    <div className="min-h-screen bg-background py-8">
         <div className="mb-8">
           <div className="flex justify-between items-start">
             <div>

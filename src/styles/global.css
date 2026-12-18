@@ -76,21 +76,20 @@
   }
 
   /*
-    스크롤은 body 한 곳에서만 한다.
-    html에 scrollbar-gutter만 두면 overflow가 visible인 동안 Chrome이 공간을 예약하지 않아
-    스크롤바가 생기는 순간 본문 가로 폭이 줄어든다.
-    html과 body에 gutter를 같이 두면 그 폭이 두 번 빠진다.
+    스크롤은 문서(window)가 맡는다. body를 스크롤 상자로 두면
+    모바일 주소창, 당겨서 새로고침, 입력 포커스 스크롤이 깨진다.
+    overflow-y: scroll 은 데스크톱 스크롤바 자리를 항상 남겨
+    짧은 화면과 긴 화면의 가로 폭을 같게 한다.
+    scrollbar-gutter 를 같이 주면 그 폭이 두 번 빠질 수 있어 쓰지 않는다.
+    모바일 오버레이 스크롤바는 이 선언으로 폭이 줄지 않는다.
   */
   html {
-    height: 100%;
-    overflow: hidden;
+    overflow-y: scroll;
     font-size: 16px;
   }
 
   body {
-    height: 100%;
-    overflow-y: auto;
-    scrollbar-gutter: stable;
+    min-height: 100vh;
     font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     font-size: 1rem;
     line-height: 1.5;

@@ -22,7 +22,7 @@ function App() {
 
   return (
     <ThemeProvider>
-      <div className={isPresenter ? 'h-full' : 'flex min-h-full flex-col'}>
+      <div className={isPresenter ? 'h-dvh' : 'flex min-h-screen flex-col'}>
         {isAuthenticated && !isPublicRoute && !isPresenter && !inactive ? (
           <Navigation />
         ) : null}
