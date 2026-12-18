@@ -16,7 +16,7 @@ function App() {
   const { isAuthenticated, user } = useAuthStore()
 
   const isPublicRoute = PUBLIC_ROUTES.includes(location.pathname)
-  const isPresenter = location.pathname === '/session'
+  const isPresenter = location.pathname === '/session' || location.pathname === '/session/show'
   const inactive = isAuthenticated && !!user && !isAccountActive(user)
 
   return (

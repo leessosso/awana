@@ -245,6 +245,18 @@ export const defaultSessionSlides: SessionSlide[] = [
   },
 ]
 
+export const addableKinds: SessionSlide['kind'][] = [
+  'sermon',
+  'lesson',
+  'media',
+  'title',
+  'prayer',
+  'announcement',
+  'pledge',
+  'scores',
+  'closing',
+]
+
 export const slideKindLabels: Record<SessionSlide['kind'], string> = {
   welcome: '환영',
   title: '제목',
@@ -333,6 +345,15 @@ export function mediaSourceFromInput(provider: 'youtube' | 'drive', raw: string)
   }
   const drive = value.match(/\/file\/d\/([\w-]+)/)
   return drive?.[1] ?? value
+}
+
+/** 저장할 때만 주소에서 영상 아이디를 뽑는다. 입력 중에는 원문을 유지한다. */
+export function normalizeSessionSlides(slides: SessionSlide[]): SessionSlide[] {
+  return slides.map((slide) =>
+    slide.kind === 'media'
+      ? { ...slide, sourceId: mediaSourceFromInput(slide.provider, slide.sourceId) }
+      : slide,
+  )
 }
 
 function isStringArray(value: unknown): value is string[] {

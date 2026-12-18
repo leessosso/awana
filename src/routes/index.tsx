@@ -32,7 +32,8 @@ import OfficerBoardPage from '../pages/officers/OfficerBoardPage'
 import OfficerPostPage from '../pages/officers/OfficerPostPage'
 import OfficerPostFormPage from '../pages/officers/OfficerPostFormPage'
 import SessionStagePage from '../pages/session/SessionStagePage'
-import SessionEditorPage from '../pages/session/SessionEditorPage'
+import SessionPresentPage from '../pages/session/SessionPresentPage'
+import SessionAudiencePage from '../pages/session/SessionAudiencePage'
 import NotFoundPage from '../pages/NotFoundPage'
 import ErrorPage from '../pages/ErrorPage'
 
@@ -191,8 +192,16 @@ export const router = createBrowserRouter(
           element: <SessionStagePage />,
         },
         {
+          path: 'session/present',
+          element: <SessionPresentPage />,
+        },
+        {
+          path: 'session/show',
+          element: <SessionAudiencePage />,
+        },
+        {
           path: 'session/edit',
-          element: <SessionEditorPage />,
+          element: <Navigate to="/session/present" replace />,
         },
         {
           path: '*',
