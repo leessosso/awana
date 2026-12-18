@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
 import { Button } from '../ui/Button'
-import { isAccountActive, isAdmin, isParent } from '../../utils/permissions'
+import { isAccountActive, isParent } from '../../utils/permissions'
 
 interface AuthGuardProps {
   children: React.ReactNode
@@ -41,8 +41,7 @@ export default function AuthGuard({ children }: AuthGuardProps) {
     }
 
     if (location.pathname === '/') {
-      const redirectPath = isAdmin(user) ? '/game-time' : '/team-activity-score'
-      navigate(redirectPath, { replace: true })
+      navigate('/dashboard', { replace: true })
     }
   }, [isAuthenticated, isLoading, user, location.pathname, navigate])
 

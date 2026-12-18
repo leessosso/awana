@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
-import { isAccountActive, isAdmin, isParent } from '../../utils/permissions'
+import { isAccountActive } from '../../utils/permissions'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import {
@@ -22,17 +22,10 @@ export default function LoginPage() {
   const { signIn, isLoading, error, clearError, user, isAuthenticated } =
     useAuthStore()
 
-  // 로그인 성공 후 역할에 따른 리다이렉트
+  // 로그인 성공 후 대시보드로 이동. 비활성 계정만 설정으로 보낸다.
   useEffect(() => {
     if (isAuthenticated && user) {
-      // 관리자는 게임타임으로, 다른 선생님들은 팀활동점수로
-      const redirectPath = !isAccountActive(user)
-        ? '/settings'
-        : isParent(user)
-          ? '/dashboard'
-          : isAdmin(user)
-            ? '/game-time'
-            : '/team-activity-score'
+      const redirectPath = isAccountActive(user) ? '/dashboard' : '/settings'
       navigate(redirectPath, { replace: true })
     }
   }, [isAuthenticated, user, navigate])

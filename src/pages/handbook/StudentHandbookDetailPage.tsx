@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, FileText } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Badge } from '../../components/ui/Badge'
@@ -17,7 +17,6 @@ import { useSparksHandbookStore } from '../../store/sparksHandbookStore'
 import { SPARKS_HANDBOOKS } from '../../constants/sparksHandbooks'
 import { SparksHandbook } from '../../models/SparksHandbookProgress'
 import { Club } from '../../constants'
-import { AchievementCardDialog } from '../../components/achievement/AchievementCardDialog'
 import { TntHandbookPanel } from '../../components/achievement/TntHandbookPanel'
 import { SparksProgressBoard } from '../../components/handbook/SparksProgressBoard'
 
@@ -36,7 +35,6 @@ export default function StudentHandbookDetailPage() {
   } = useSparksHandbookStore()
 
   const [selectedHandbook, setSelectedHandbook] = useState<SparksHandbook | ''>('')
-  const [cardOpen, setCardOpen] = useState(false)
 
   const student = students?.find((item) => item.id === studentId)
   const summary = studentId ? studentSummaries.get(studentId) : undefined
@@ -85,14 +83,8 @@ export default function StudentHandbookDetailPage() {
             <ArrowLeft className="w-4 h-4 mr-2" />
             뒤로
           </Button>
-          <Button size="lg" onClick={() => setCardOpen(true)}>
-            <FileText className="w-4 h-4 mr-2" />
-            성취기록카드 출력
-          </Button>
         </div>
       </div>
-
-      <AchievementCardDialog student={student} open={cardOpen} onOpenChange={setCardOpen} />
 
       {error ? (
         <Alert variant="destructive" className="mb-4">

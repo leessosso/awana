@@ -24,7 +24,7 @@ export default function ReportsPage() {
 
   const reportCards: ReportCard[] = [
     {
-      title: '학생 성취기록카드',
+      title: '성취기록카드',
       description:
         '개별 학생의 핸드북 진도와 출석 현황을 확인할 수 있는 상세 보고서입니다.',
       icon: <PersonIcon />,
@@ -76,6 +76,7 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-6">
+      <h1 className="text-2xl font-bold sm:text-3xl">자료방</h1>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {reportCards.map((report, index) => (
           <Card
@@ -113,23 +114,6 @@ export default function ReportsPage() {
           </Card>
         ))}
       </div>
-
-      <Card className="p-6">
-        <h2 className="text-xl font-semibold mb-4">💡 보고서 활용 Tip</h2>
-        <div className="space-y-2 text-muted-foreground">
-          <p>
-            • 학생 성취기록카드는 학부모 상담 시 유용하게 활용할 수 있습니다.
-          </p>
-          <p>
-            • 정기적인 보고서를 통해 학생들의 성장 추이를 파악하고 개선 방향을
-            설정하세요.
-          </p>
-          <p>
-            • 데이터 기반 의사결정으로 더 효과적인 교육 프로그램을 운영할 수
-            있습니다.
-          </p>
-        </div>
-      </Card>
     </div>
   )
 }

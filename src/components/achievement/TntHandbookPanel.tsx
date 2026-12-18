@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, FileText } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Input } from '../ui/Input'
 import type { Student } from '../../models/Student'
 import { TNT_BOOKS, countTntSectionMarks, type TntBookId } from '../../lib/pdf/achievementMarks'
 import { useStudentStore } from '../../store/studentStore'
-import { AchievementCardDialog } from './AchievementCardDialog'
 import { TntSectionGrid } from './TntSectionGrid'
 import { errorText, notifyError, notifyQuiet } from '../../lib/notify'
 
@@ -25,7 +24,6 @@ export function TntHandbookPanel({ student }: { student: Student }) {
   const marks = live.achievementMarks || {}
   const [book, setBook] = useState<TntBookId>('adventure_1')
   const [stampDate, setStampDate] = useState(todayInputValue())
-  const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
 
   const toggle = (key: string, next: string | null) => {
@@ -48,10 +46,6 @@ export function TntHandbookPanel({ student }: { student: Student }) {
           뒤로
         </Button>
         <h1 className="text-xl font-semibold">{live.name} T&T</h1>
-        <Button size="lg" onClick={() => setOpen(true)}>
-          <FileText className="mr-2 h-4 w-4" />
-          성취기록카드 출력
-        </Button>
       </div>
 
       <Card className="space-y-4 p-4">
@@ -82,8 +76,6 @@ export function TntHandbookPanel({ student }: { student: Student }) {
         {error && <p className="text-sm text-red-600">{error}</p>}
         <TntSectionGrid book={book} marks={marks} stampDate={stampDate} onToggle={toggle} />
       </Card>
-
-      <AchievementCardDialog student={live} open={open} onOpenChange={setOpen} />
     </div>
   )
 }

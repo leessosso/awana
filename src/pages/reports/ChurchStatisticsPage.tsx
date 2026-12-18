@@ -138,7 +138,7 @@ export default function ChurchStatisticsPage() {
       <div className="flex items-center gap-4">
         <Button variant="outline" onClick={() => navigate('/reports')}>
           <ArrowLeft className="w-4 h-4 mr-2" />
-          뒤로가기
+          자료방
         </Button>
       </div>
 
