@@ -30,13 +30,13 @@ const primaryNavItems: NavItem[] = [
   { to: '/dashboard', label: '대시보드', end: true },
   { to: '/attendance', label: '출석 관리' },
   { to: '/handbook', label: '핸드북' },
-  { to: '/session', label: '진행 슬라이드', end: true },
   { to: '/game-time', label: '게임시간' },
+  { to: '/session', label: '진행 슬라이드', end: true },
 ]
 
 const moreNavItems: NavItem[] = [
   { to: '/students', label: '학생 관리' },
-  { to: '/reports', label: '보고서' },
+  { to: '/reports', label: '자료방' },
   { to: '/teachers-board', label: '선생님 게시판' },
 ]
 
@@ -100,7 +100,7 @@ export function Navigation() {
   const accountLabel = isParentUser
     ? user?.displayName
     : `${user?.displayName || ''}님`
-  const homePath = isParentUser ? '/dashboard' : '/handbook'
+  const homePath = '/dashboard'
 
   const getInitials = (name?: string) => {
     if (!name) return 'U'

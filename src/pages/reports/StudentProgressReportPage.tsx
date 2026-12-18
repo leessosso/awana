@@ -21,7 +21,7 @@ export default function StudentProgressReportPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Button variant="outline" onClick={() => navigate('/reports')}>
           <ArrowLeft className="mr-2 h-4 w-4" />
-          뒤로가기
+          자료방
         </Button>
 
         <div className="w-full sm:w-72">
