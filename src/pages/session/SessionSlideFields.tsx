@@ -1,30 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { Button } from '../../components/ui/Button'
+import type { ReactNode } from 'react'
 import { Input } from '../../components/ui/Input'
-import { fetchSessionPlan, saveSessionPlan } from '../../services/sessionPlanService'
 import {
-  cloneDefaultSlides,
-  createSlide,
   googleSlidesFromInput,
   mediaSourceFromInput,
   praiseSongs,
-  slideKindLabels,
   type SessionSlide,
 } from './sessionPlan'
-import { notifyError, notifyQuiet, notifySuccess } from '../../lib/notify'
-
-const addableKinds: SessionSlide['kind'][] = [
-  'sermon',
-  'lesson',
-  'media',
-  'title',
-  'prayer',
-  'announcement',
-  'pledge',
-  'scores',
-  'closing',
-]
 
 function linesToText(lines: string[]) {
   return lines.join('\n')
@@ -47,7 +28,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 const textAreaClass =
   'flex min-h-28 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
 
-function SlideFields({
+export function SlideFields({
   slide,
   onChange,
 }: {
@@ -281,171 +262,3 @@ function SlideFields({
   }
 }
 
-export default function SessionEditorPage() {
-  const [slides, setSlides] = useState<SessionSlide[]>([])
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [status, setStatus] = useState('순서를 불러오는 중')
-  const [saving, setSaving] = useState(false)
-
-  useEffect(() => {
-    let ignore = false
-    fetchSessionPlan().then((loaded) => {
-      if (ignore) return
-      setSlides(loaded)
-      setSelectedId(loaded[0]?.id ?? null)
-      setStatus('말씀, 찬양, 광고를 고친 뒤 저장하면 진행 슬라이드에 반영됩니다.')
-    })
-    return () => {
-      ignore = true
-    }
-  }, [])
-
-  const selected = slides.find((slide) => slide.id === selectedId) ?? null
-  const selectedIndex = slides.findIndex((slide) => slide.id === selectedId)
-
-  const updateSelected = (next: SessionSlide) => {
-    setSlides((current) => current.map((slide) => (slide.id === next.id ? next : slide)))
-  }
-
-  const move = (direction: -1 | 1) => {
-    if (selectedIndex < 0) return
-    const target = selectedIndex + direction
-    if (target < 0 || target >= slides.length) return
-    setSlides((current) => {
-      const copy = current.slice()
-      const [item] = copy.splice(selectedIndex, 1)
-      copy.splice(target, 0, item)
-      return copy
-    })
-    notifyQuiet('순서를 바꿨습니다. 저장해야 반영됩니다.')
-  }
-
-  const remove = () => {
-    if (!selected) return
-    const nextSlides = slides.filter((slide) => slide.id !== selected.id)
-    setSlides(nextSlides)
-    setSelectedId(nextSlides[Math.max(0, selectedIndex - 1)]?.id ?? null)
-    notifyQuiet('순서를 뺐습니다. 저장해야 반영됩니다.')
-  }
-
-  const add = (kind: SessionSlide['kind']) => {
-    const slide = createSlide(kind)
-    const insertAt = selectedIndex < 0 ? slides.length : selectedIndex + 1
-    setSlides((current) => {
-      const copy = current.slice()
-      copy.splice(insertAt, 0, slide)
-      return copy
-    })
-    setSelectedId(slide.id)
-    notifyQuiet('순서를 추가했습니다. 저장해야 반영됩니다.')
-  }
-
-  const save = async () => {
-    setSaving(true)
-    try {
-      const normalized = slides.map((slide) =>
-        slide.kind === 'media'
-          ? { ...slide, sourceId: mediaSourceFromInput(slide.provider, slide.sourceId) }
-          : slide,
-      )
-      setSlides(normalized)
-      const where = await saveSessionPlan(normalized)
-      if (where === 'shared') {
-        setStatus('저장했습니다. 진행 슬라이드에도 같은 순서가 보입니다.')
-        notifySuccess('모임 순서를 저장했습니다.')
-      } else {
-        setStatus('이 브라우저에 저장했습니다. 다른 기기와 맞추려면 저장이 서버에 올라가야 합니다.')
-        notifyError('이 브라우저에만 저장했습니다. 다른 기기에는 보이지 않습니다.')
-      }
-    } catch {
-      setStatus('이 브라우저에 저장했습니다. 다른 기기와 맞추려면 Firebase 규칙 배포가 필요합니다.')
-      notifyError('모임 순서를 서버에 저장하지 못했습니다.')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <div className="space-y-6 py-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">모임 순서</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{status}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" asChild>
-            <Link to="/session">진행 화면</Link>
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => {
-              const restored = cloneDefaultSlides()
-              setSlides(restored)
-              setSelectedId(restored[0]?.id ?? null)
-              setStatus('기본 순서로 되돌렸습니다. 저장해야 진행 화면에도 적용됩니다.')
-              notifyQuiet('기본 순서로 되돌렸습니다. 저장해야 반영됩니다.')
-            }}
-          >
-            기본 순서
-          </Button>
-          <Button onClick={save} disabled={saving || slides.length === 0}>
-            {saving ? '저장 중' : '저장'}
-          </Button>
-        </div>
-      </div>
-
-      <div className="grid items-start gap-6 md:grid-cols-[18rem_1fr]">
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">
-            {addableKinds.map((kind) => (
-              <Button key={kind} variant="outline" size="sm" onClick={() => add(kind)}>
-                {slideKindLabels[kind]} 추가
-              </Button>
-            ))}
-          </div>
-          <ol className="max-h-80 space-y-1 overflow-y-auto rounded-xl border p-2 md:max-h-[70vh]">
-            {slides.map((slide, index) => (
-              <li key={slide.id}>
-                <button
-                  type="button"
-                  className={`w-full rounded-md px-3 py-2 text-left text-sm ${
-                    slide.id === selectedId ? 'bg-muted text-foreground' : 'hover:bg-muted/60'
-                  }`}
-                  onClick={() => setSelectedId(slide.id)}
-                >
-                  <span className="text-muted-foreground">{index + 1}. </span>
-                  {slide.label || '이름 없음'}
-                  <span className="ml-2 text-xs text-muted-foreground">{slideKindLabels[slide.kind]}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        {selected ? (
-          <div className="space-y-4 rounded-xl border p-4">
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={() => move(-1)} disabled={selectedIndex <= 0}>
-                위로
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => move(1)}
-                disabled={selectedIndex < 0 || selectedIndex >= slides.length - 1}
-              >
-                아래로
-              </Button>
-              <Button variant="outline" size="sm" onClick={remove}>
-                삭제
-              </Button>
-            </div>
-            <SlideFields slide={selected} onChange={updateSelected} />
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">왼쪽에서 슬라이드를 고르거나 추가하세요.</p>
-        )}
-      </div>
-    </div>
-  )
-}

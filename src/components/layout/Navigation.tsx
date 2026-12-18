@@ -31,7 +31,7 @@ const primaryNavItems: NavItem[] = [
   { to: '/attendance', label: '출석 관리' },
   { to: '/handbook', label: '핸드북' },
   { to: '/game-time', label: '게임시간' },
-  { to: '/session', label: '진행 슬라이드', end: true },
+  { to: '/session', label: '진행 슬라이드' },
 ]
 
 const moreNavItems: NavItem[] = [
