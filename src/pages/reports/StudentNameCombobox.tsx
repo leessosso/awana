@@ -219,7 +219,7 @@ export function StudentNameCombobox({
               aria-autocomplete="list"
               autoComplete="off"
               spellCheck={false}
-              className="h-9 pl-9 pr-9"
+              className="pl-9 pr-9"
             />
             {search ? (
               <button
@@ -245,7 +245,7 @@ export function StudentNameCombobox({
                   role="radio"
                   aria-checked={pressed}
                   className={cn(
-                    'h-7 flex-1 rounded-md px-2 text-xs font-medium',
+                    'h-11 flex-1 rounded-md px-2 text-sm font-medium',
                     pressed
                       ? 'bg-primary text-primary-foreground'
                       : 'bg-muted text-muted-foreground hover:text-foreground',

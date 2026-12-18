@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { RecentNewsList } from '../../components/board/RecentNewsList'
 import { Button } from '../../components/ui/Button'
+import { PageTitle } from '../../components/ui/PageTitle'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card'
 import { cn } from '../../lib/utils'
 import type { TeacherDashboardView } from './teacherDashboardModel'
@@ -22,7 +23,7 @@ export function TeacherDashboardView({
     <div className="space-y-6 py-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">{view.greeting}</h1>
+          <PageTitle>{view.greeting}</PageTitle>
           <p className="mt-1 text-sm text-muted-foreground">{view.subtitle}</p>
         </div>
         {view.canToggleScope ? (
@@ -102,7 +103,7 @@ export function TeacherDashboardView({
         <h2 className="text-xl font-semibold">이번 모임</h2>
         <Card>
           <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="text-lg">{view.meetingTitle}</CardTitle>
+            <CardTitle>{view.meetingTitle}</CardTitle>
             <p className="text-sm text-muted-foreground">{view.meetingDetail}</p>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-2 p-4 pt-0 sm:grid-cols-3 sm:p-6 sm:pt-0">

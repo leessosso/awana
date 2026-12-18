@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
+import { PageTitle } from '../../components/ui/PageTitle'
 import { Checkbox } from '../../components/ui/checkbox'
 import { Input } from '../../components/ui/Input'
 import { confirmDiscard } from '../../components/board/boardModel'
@@ -143,7 +144,7 @@ export default function NewsFormPage() {
       >
         {newsId ? '글 보기' : '목록'}
       </button>
-      <h1 className="text-2xl font-bold">{isEdit ? '소식 수정' : '새 소식'}</h1>
+      <PageTitle>{isEdit ? '소식 수정' : '새 소식'}</PageTitle>
       <form className="space-y-4" onSubmit={handleSubmit}>
         <label className="block space-y-1.5 text-sm">
           <span className="font-medium">제목</span>

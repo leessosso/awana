@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Button } from '../ui/Button'
+import { PageTitle } from '../ui/PageTitle'
 import { PostBody } from './PostBody'
 
 interface Neighbor {
@@ -64,7 +65,7 @@ export function BoardDetail({
       <header className="space-y-3">
         {badges}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <h1 className="text-2xl font-bold break-words">{title}</h1>
+          <PageTitle className="break-words">{title}</PageTitle>
           {actions}
         </div>
         <p className="text-sm text-muted-foreground">

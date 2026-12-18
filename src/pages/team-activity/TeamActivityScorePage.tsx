@@ -53,6 +53,7 @@ import {
 } from '../../utils/permissions'
 import * as userService from '../../services/userService'
 import * as studentService from '../../services/studentService'
+import { choiceRowClass } from '../../components/ui/typeScale'
 import { AttendanceStatus } from '../../models/Attendance'
 import { useMobile } from '../../hooks/useMobile'
 import type { User } from '../../models/User'
@@ -514,7 +515,7 @@ export default function TeamActivityScorePage() {
                 className="w-full max-w-[170px] sm:w-auto"
               />
             </div>
-            <div className="flex items-center gap-3 px-3 py-1.5 rounded-md bg-muted/50 border w-fit">
+            <div className={`${choiceRowClass} w-fit`}>
               <label className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity">
                   <input
                     type="radio"
@@ -568,7 +569,7 @@ export default function TeamActivityScorePage() {
         {(churchWide || isAdminUser) && (
           <Card className="bg-muted/50">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base">팀 활동 점수 합계</CardTitle>
+              <CardTitle>팀 활동 점수 합계</CardTitle>
             </CardHeader>
             <CardContent className="pt-2">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -583,7 +584,7 @@ export default function TeamActivityScorePage() {
                         <div
                           className={`w-2.5 h-2.5 rounded-full ${teamInfo.bgColor}`}
                         />
-                        <h3 className="font-semibold text-xs">
+                        <h3 className="text-sm font-semibold">
                           {teamInfo.name}
                         </h3>
                         <Badge
@@ -614,7 +615,7 @@ export default function TeamActivityScorePage() {
             return (
               <Card key={team} className={`border-2 ${teamInfo.borderColor}`}>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2">
                     <span
                       className={`w-2.5 h-2.5 rounded-full ${teamInfo.bgColor}`}
                     />
@@ -688,7 +689,7 @@ export default function TeamActivityScorePage() {
       {canViewTeacherBreakdown && (
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">선생님별 입력 현황</CardTitle>
+            <CardTitle>선생님별 입력 현황</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {teamOrder.map((team) => {

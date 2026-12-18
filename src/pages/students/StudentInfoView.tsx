@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { CLUB_OPTIONS } from '../../constants/clubs'
 import { getTeacherTeamLabel } from '../../constants/teacherAssignment'
 import { Button } from '../../components/ui/Button'
+import { PageTitle, SectionHeading } from '../../components/ui/PageTitle'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card'
 import { Input } from '../../components/ui/Input'
 import type { Student } from '../../models/Student'
@@ -66,7 +67,7 @@ export function StudentInfoView({
               학생 관리
             </Link>
           </p>
-          <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{student.name}</h1>
+          <PageTitle className="mt-1">{student.name}</PageTitle>
           <p className="mt-1 text-sm text-muted-foreground">
             {clubLabel(student.club)}
             {team ? ` · ${getTeacherTeamLabel(team)}` : ''} · 담당 {teacherName}
@@ -80,7 +81,7 @@ export function StudentInfoView({
       </div>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">기본 정보</h2>
+        <SectionHeading>기본 정보</SectionHeading>
         <Card>
           <CardContent className="grid gap-3 p-4 sm:grid-cols-2 sm:p-6">
             <InfoItem label="이름" value={student.name} />
@@ -92,7 +93,7 @@ export function StudentInfoView({
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">가족 정보</h2>
+        <SectionHeading>가족 정보</SectionHeading>
         <Card>
           <CardContent className="grid gap-3 p-4 sm:grid-cols-2 sm:p-6">
             <InfoItem label="보호자 이름" value={display(student.parentName)} />
@@ -109,7 +110,7 @@ export function StudentInfoView({
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">특이사항</h2>
+        <SectionHeading>특이사항</SectionHeading>
         <Card>
           <CardContent className="p-4 text-sm whitespace-pre-wrap sm:p-6">
             {specialNote?.trim() ? specialNote : '등록된 특이사항이 없습니다.'}
@@ -118,11 +119,11 @@ export function StudentInfoView({
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">심방 기록</h2>
+        <SectionHeading>심방 기록</SectionHeading>
         {student.visitNote?.trim() ? (
           <Card>
             <CardHeader className="p-4 pb-0 sm:p-6 sm:pb-0">
-              <CardTitle className="text-base">이전 메모</CardTitle>
+              <CardTitle>이전 메모</CardTitle>
             </CardHeader>
             <CardContent className="p-4 text-sm whitespace-pre-wrap sm:p-6">
               {student.visitNote}
@@ -232,7 +233,7 @@ function VisitRecordForm({
   return (
     <Card>
       <CardHeader className="p-4 sm:p-6">
-        <CardTitle className="text-base">기록 추가</CardTitle>
+        <CardTitle>기록 추가</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 p-4 pt-0 sm:p-6 sm:pt-0">
         <div className="grid gap-3 sm:grid-cols-2">
