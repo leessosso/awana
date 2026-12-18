@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { pageContainerClass } from './pageContainer'
 
 const footerLinks = [
   {
@@ -34,7 +35,7 @@ export function Footer() {
 
   return (
     <footer className="border-t border-border/5 bg-background/90">
-      <div className="container mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-[1280px] flex flex-col gap-6 py-6 md:gap-12 md:py-12 md:flex-row md:items-start md:justify-between">
+      <div className={`${pageContainerClass} flex flex-col gap-6 py-6 md:gap-12 md:py-12 md:flex-row md:items-start md:justify-between`}>
         {/* 브랜드 섹션 - 모바일에서 간결하게 */}
         <div className="space-y-2 md:max-w-sm md:space-y-4">
           <h2 className="text-lg font-semibold text-foreground md:text-xl">

@@ -58,7 +58,7 @@ export function StudentInfoView({
     teachers.find((teacher) => teacher.uid === student.assignedTeacherId)?.displayName || '미배정'
 
   return (
-    <div className="space-y-6 py-4">
+    <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm text-muted-foreground">

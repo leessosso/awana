@@ -12,11 +12,13 @@ import StudentsPage from '../pages/students/StudentsPage'
 import StudentDetailPage from '../pages/students/StudentDetailPage'
 import AttendancePage from '../pages/attendance/AttendancePage'
 import HandbookPage from '../pages/handbook/HandbookPage'
+import { HandbookSectionLayout } from '../pages/handbook/HandbookSectionLayout'
 import StudentHandbookDetailPage from '../pages/handbook/StudentHandbookDetailPage'
 import ReportsPage from '../pages/reports/ReportsPage'
 import StudentProgressReportPage from '../pages/reports/StudentProgressReportPage'
 import ChurchStatisticsPage from '../pages/reports/ChurchStatisticsPage'
 import GameTimePage from '../pages/game-time/GameTimePage'
+import { GameTimeSectionLayout } from '../pages/game-time/GameTimeSectionLayout'
 import GameTimeRevealPage from '../pages/game-time/GameTimeRevealPage'
 import TeamActivityScorePage from '../pages/team-activity/TeamActivityScorePage'
 import SettingsPage from '../pages/SettingsPage'
@@ -107,9 +109,23 @@ export const router = createBrowserRouter(
           loader: attendanceLoader,
         },
         {
-          path: 'handbook',
-          element: <HandbookPage />,
-          loader: handbookLoader,
+          element: <HandbookSectionLayout />,
+          children: [
+            {
+              path: 'handbook',
+              element: <HandbookPage />,
+              loader: handbookLoader,
+              shouldRevalidate: ({ currentUrl, nextUrl, defaultShouldRevalidate }) => {
+                if (currentUrl.pathname === nextUrl.pathname) return false
+                return defaultShouldRevalidate
+              },
+            },
+            {
+              path: 'team-activity-score',
+              element: <TeamActivityScorePage />,
+              loader: teamActivityScoreLoader,
+            },
+          ],
         },
         {
           path: 'handbook/:studentId',
@@ -136,19 +152,19 @@ export const router = createBrowserRouter(
           loader: churchStatisticsLoader,
         },
         {
-          path: 'game-time',
-          element: <GameTimePage />,
-          loader: gameTimeLoader,
-        },
-        {
-          path: 'game-time/reveal',
-          element: <GameTimeRevealPage />,
-          loader: gameTimeRevealLoader,
-        },
-        {
-          path: 'team-activity-score',
-          element: <TeamActivityScorePage />,
-          loader: teamActivityScoreLoader,
+          element: <GameTimeSectionLayout />,
+          children: [
+            {
+              path: 'game-time',
+              element: <GameTimePage />,
+              loader: gameTimeLoader,
+            },
+            {
+              path: 'game-time/reveal',
+              element: <GameTimeRevealPage />,
+              loader: gameTimeRevealLoader,
+            },
+          ],
         },
         {
           path: 'settings',

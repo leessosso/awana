@@ -34,7 +34,6 @@ import { useAttendanceStore } from '../../store/attendanceStore';
 import { AttendanceStatus, type Attendance } from '../../models/Attendance';
 import type { Student } from '../../models/Student';
 import { errorText, notifyError, notifySuccess } from '../../lib/notify';
-import { HandbookSectionNav } from './HandbookSectionNav';
 
 type HandbookTableRow = {
   id: string
@@ -46,10 +45,25 @@ type HandbookTableRow = {
   lastCompleted: string
 }
 
+function clubFromQuery(value: string | null): Club {
+  if (value === Club.SPARKS || value === Club.TNT || value === Club.TREK) return value
+  return Club.SPARKS
+}
+
+function withHandbookQuery(
+  current: URLSearchParams,
+  patch: { program?: string; date?: string },
+) {
+  const next = new URLSearchParams(current)
+  if (patch.program) next.set('program', patch.program)
+  if (patch.date) next.set('date', patch.date)
+  return next
+}
+
 export default function HandbookPage() {
   const { students, teachers, attendances } = useLoaderData() as { students: Student[], teachers: User[], attendances: Attendance[] };
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuthStore();
     const {
     studentSummaries,
@@ -69,19 +83,12 @@ export default function HandbookPage() {
   } = useAttendanceStore();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const initialProgram = searchParams.get('program');
-  const [selectedClub, setSelectedClub] = useState<Club>(
-    initialProgram === Club.SPARKS || initialProgram === Club.TNT || initialProgram === Club.TREK
-      ? initialProgram
-      : Club.SPARKS,
-  );
+  const selectedClub = clubFromQuery(searchParams.get('program'));
   const [filteredStudents, setFilteredStudents] = useState<Student[]>([]);
   const [studentsByTeacher, setStudentsByTeacher] = useState<Map<string, Student[]>>(new Map());
     const isMobile = useMobile();
   const [attendanceDialogOpen, setAttendanceDialogOpen] = useState(false);
-  const [selectedDate, setSelectedDate] = useState(
-    searchParams.get('date') || new Date().toISOString().split('T')[0],
-  );
+  const selectedDate = searchParams.get('date') || new Date().toISOString().split('T')[0];
   const [selectedAttendances, setSelectedAttendances] = useState<Set<string>>(new Set());
 
         // 선택된 클럽 학생들의 진도 요약 가져오기
@@ -354,13 +361,17 @@ export default function HandbookPage() {
 
   return (
     <div className="space-y-6">
-      <HandbookSectionNav program={selectedClub} date={selectedDate} />
       {/* 클럽 선택 */}
       <div className="flex items-center gap-4">
         <label className="text-sm font-medium">클럽 선택:</label>
         <Select
           value={selectedClub}
-          onValueChange={(value) => setSelectedClub(value as Club)}
+          onValueChange={(value) => {
+            setSearchParams(
+              withHandbookQuery(searchParams, { program: value, date: selectedDate }),
+              { replace: true },
+            )
+          }}
         >
           <SelectTrigger className="w-48">
             <SelectValue placeholder="클럽을 선택하세요" />
@@ -528,7 +539,15 @@ export default function HandbookPage() {
             <Input
               type="date"
               value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
+              onChange={(e) => {
+                setSearchParams(
+                  withHandbookQuery(searchParams, {
+                    program: selectedClub,
+                    date: e.target.value,
+                  }),
+                  { replace: true },
+                )
+              }}
               className="w-full"
               style={{ colorScheme: 'light dark' }}
             />

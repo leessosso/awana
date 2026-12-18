@@ -75,8 +75,22 @@
     color-scheme: light;
   }
 
+  /*
+    스크롤은 body 한 곳에서만 한다.
+    html에 scrollbar-gutter만 두면 overflow가 visible인 동안 Chrome이 공간을 예약하지 않아
+    스크롤바가 생기는 순간 본문 가로 폭이 줄어든다.
+    html과 body에 gutter를 같이 두면 그 폭이 두 번 빠진다.
+  */
+  html {
+    height: 100%;
+    overflow: hidden;
+    font-size: 16px;
+  }
+
   body {
-    min-height: 100vh;
+    height: 100%;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
     font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     font-size: 1rem;
     line-height: 1.5;
@@ -88,13 +102,6 @@
     -webkit-overflow-scrolling: touch;
     /* 텍스트 선택 개선 */
     -webkit-tap-highlight-color: transparent;
-  }
-
-  /* 모바일 우선 폰트 사이즈 & 스크롤바 공간 예약 */
-  html {
-    font-size: 16px;
-    /* 스크롤바 공간을 항상 예약하여 레이아웃 시프트 방지 */
-    scrollbar-gutter: stable;
   }
 
   /* 모바일에서 더 작은 기본 폰트 사이즈 */

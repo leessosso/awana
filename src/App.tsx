@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import './styles/global.css'
 
 import { Navigation } from './components/layout/Navigation'
+import { pageContainerClass } from './components/layout/pageContainer'
 import { ThemeProvider } from './contexts/ThemeContext'
 import AuthGuard from './components/auth/AuthGuard'
 import { useAuthStore } from './store/authStore'
@@ -21,7 +22,7 @@ function App() {
 
   return (
     <ThemeProvider>
-      <div className={isPresenter ? 'h-dvh' : 'flex min-h-screen flex-col'}>
+      <div className={isPresenter ? 'h-full' : 'flex min-h-full flex-col'}>
         {isAuthenticated && !isPublicRoute && !isPresenter && !inactive ? (
           <Navigation />
         ) : null}
@@ -29,7 +30,7 @@ function App() {
           className={
             isPresenter
               ? 'h-full'
-              : 'container mx-auto w-full px-4 sm:px-6 lg:px-8 max-w-[1280px] flex-1 pb-4'
+              : `${pageContainerClass} flex-1 pb-4`
           }
         >
           {isPublicRoute ? (
