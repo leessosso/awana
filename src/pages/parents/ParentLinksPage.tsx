@@ -122,7 +122,7 @@ export function ParentLinksSection() {
   if (!allowed) {
     return (
       <p className="py-6 text-sm text-muted-foreground">
-        학부모 승인은 선생님만 할 수 있습니다.
+        학부모 승인은 관리자, 임원, 운영 선생님만 할 수 있습니다.
       </p>
     )
   }

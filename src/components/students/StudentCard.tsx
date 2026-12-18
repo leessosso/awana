@@ -24,6 +24,7 @@ interface StudentCardProps {
   onSelect?: (studentId: string) => void
   onDelete?: (studentId: string) => void
   onEdit?: (student: Student) => void
+  onOpen?: (student: Student) => void
   onUpdate?: () => void
 }
 
@@ -35,6 +36,7 @@ export function StudentCard({
   onSelect,
   onDelete,
   onEdit,
+  onOpen,
   onUpdate,
 }: StudentCardProps) {
   const navigate = useNavigate()
@@ -106,7 +108,11 @@ export function StudentCard({
               <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center mr-3">
                 <PersonIcon className="w-5 h-5 text-primary-foreground" />
               </div>
-              <div className="flex-grow">
+              <button
+                type="button"
+                className="flex-grow text-left"
+                onClick={() => (onOpen || onEdit)?.(student)}
+              >
                 <h3 className="font-semibold text-lg">{student.name}</h3>
                 <div className="flex flex-wrap gap-2 mt-1">
                   <Badge variant="outline">{getClubText(student.club)}</Badge>
@@ -128,7 +134,7 @@ export function StudentCard({
                 <p className="text-sm text-muted-foreground mt-1">
                   담당: {getTeacherName(student.assignedTeacherId) || '미배정'}
                 </p>
-              </div>
+              </button>
             </div>
             {isAdmin && (
               <div className="flex gap-2">

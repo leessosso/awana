@@ -2,7 +2,11 @@ import { create } from 'zustand'
 import type { Student, StudentFormData } from '../models/Student'
 import * as studentService from '../services/studentService'
 import { useAuthStore } from './authStore'
-import { canManageChurchData, getScopedTeacherId } from '../utils/permissions'
+import {
+  canManageChurchData,
+  canManageStudents,
+  getScopedTeacherId,
+} from '../utils/permissions'
 
 interface StudentState {
   students: Student[]
@@ -60,6 +64,9 @@ export const useStudentStore = create<StudentState>((set, get) => ({
     if (!user?.uid) {
       throw new Error('인증 정보가 없습니다.')
     }
+    if (!canManageStudents(user)) {
+      throw new Error('학생을 추가할 권한이 없습니다.')
+    }
 
     set({ isLoading: true, error: null })
     try {
@@ -100,6 +107,10 @@ export const useStudentStore = create<StudentState>((set, get) => ({
     studentId: string,
     studentData: Partial<StudentFormData>,
   ) => {
+    const { user } = useAuthStore.getState()
+    if (!canManageStudents(user)) {
+      throw new Error('학생 정보를 수정할 권한이 없습니다.')
+    }
     set({ isLoading: true, error: null })
     try {
       await studentService.updateStudent(studentId, studentData)
@@ -118,6 +129,10 @@ export const useStudentStore = create<StudentState>((set, get) => ({
   },
 
   deleteStudent: async (studentId: string) => {
+    const { user } = useAuthStore.getState()
+    if (!canManageStudents(user)) {
+      throw new Error('학생을 삭제할 권한이 없습니다.')
+    }
     set({ isLoading: true, error: null })
     try {
       await studentService.deleteStudent(studentId)

@@ -21,6 +21,8 @@ import type { Student, StudentFormData, ParentRelation, SparksAgeBand } from '..
 import type { JewelSectionProgress } from '../../models/SparksHandbookProgress'
 import type { Attendance } from '../../models/Attendance'
 import { useStudentStore } from '../../store/studentStore'
+import { useAuthStore } from '../../store/authStore'
+import { isChurchManager } from '../../utils/permissions'
 import * as attendanceService from '../../services/attendanceService'
 import * as sparksHandbookService from '../../services/sparksHandbookService'
 import * as userService from '../../services/userService'
@@ -69,6 +71,7 @@ export function AchievementCardDialog({
   onOpenChange,
 }: AchievementCardDialogProps) {
   const { students, updateStudent, setAchievementMark } = useStudentStore()
+  const canEditProfile = isChurchManager(useAuthStore((state) => state.user))
   const liveStudent = students.find((item) => item.id === student.id) || student
   const marks = liveStudent.achievementMarks || {}
   const isSparks = liveStudent.club === Club.SPARKS
@@ -172,7 +175,7 @@ export function AchievementCardDialog({
     setSaving(true)
     setError('')
     try {
-      await saveProfile()
+      if (canEditProfile) await saveProfile()
       const saved = {
         ...liveStudent,
         ...profile,
@@ -238,7 +241,10 @@ export function AchievementCardDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <fieldset
+            disabled={!canEditProfile}
+            className="grid min-w-0 gap-3 border-0 p-0 sm:grid-cols-2"
+          >
             <Field label="출석교회">
               <Input
                 value={profile.churchName || ''}
@@ -377,10 +383,13 @@ export function AchievementCardDialog({
                 </Select>
               </Field>
             )}
-          </div>
+          </fieldset>
 
           <p className="text-sm text-muted-foreground">
             담당 교사: {teacherName || '미배정'}
+            {canEditProfile
+              ? ''
+              : ' 신상 칸은 관리자, 임원, 운영 선생님만 고칠 수 있습니다. 통과일과 카드 칸은 저장됩니다.'}
           </p>
 
           {isSparks && (

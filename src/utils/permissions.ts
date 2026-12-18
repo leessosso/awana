@@ -75,13 +75,23 @@ export function hasPermission(
   return getPermissionLevel(user) >= requiredLevel
 }
 
-export function canReviewParentLinks(user: User | null): boolean {
-  return hasPermission(user, PermissionLevel.ASSISTANT)
+/**
+ * 교회 관리자급.
+ * 활성 계정이고, 관리자이거나 임원 직책이 있거나 운영 선생님이다.
+ * 학부모는 플래그가 있어도 포함하지 않는다.
+ */
+export function isChurchManager(user: User | null): boolean {
+  if (!isAccountActive(user)) return false
+  return isAdmin(user) || isOperationsTeacher(user) || isOfficer(user)
 }
 
-/** 소식 작성. 수정·삭제·고정은 canManageNewsPost. */
+export function canReviewParentLinks(user: User | null): boolean {
+  return isChurchManager(user)
+}
+
+/** 소식 작성·수정·삭제·고정. 읽기는 활성 계정이면 된다. */
 export function canManageNews(user: User | null): boolean {
-  return canReviewParentLinks(user)
+  return isChurchManager(user)
 }
 
 export function isHeadTeacher(user: User | null): boolean {
@@ -98,8 +108,9 @@ export function isAssistantTeacher(user: User | null): boolean {
   return isTeacher(user) && user?.position === TeacherPosition.ASSISTANT
 }
 
+/** 학생 추가·수정·삭제·임시 배정·이동. 조회는 활성 선생님이면 된다. */
 export function canManageStudents(user: User | null): boolean {
-  return hasPermission(user, PermissionLevel.ASSISTANT)
+  return isChurchManager(user)
 }
 
 export function canManageAttendance(user: User | null): boolean {
@@ -110,10 +121,9 @@ export function canManageHandbook(user: User | null): boolean {
   return hasPermission(user, PermissionLevel.HEAD_TEACHER)
 }
 
-/** 교회 전체 조회. 활성 관리자, 운영 선생님, 임원. */
+/** 교회 전체 조회. 관리자급과 같다. */
 export function canManageChurchData(user: User | null): boolean {
-  if (!isAccountActive(user)) return false
-  return isAdmin(user) || isOperationsTeacher(user) || isOfficer(user)
+  return isChurchManager(user)
 }
 
 /** 전체를 보면서 본인 담당만 골라 볼 수 있는 담임·보조. */
@@ -124,20 +134,17 @@ export function canNarrowToOwnStudents(user: User | null): boolean {
   )
 }
 
-/** 사용자 목록과 활성 상태. 선생님 추가는 canCreateTeacherAccount. */
+/** 사용자 목록, 활성 상태, 선생님 추가. 관리자 권한 부여와 계정 삭제는 아니다. */
 export function canManageUsers(user: User | null): boolean {
-  if (!isAccountActive(user)) return false
-  return isAdmin(user) || isOperationsTeacher(user)
+  return isChurchManager(user)
 }
 
 export function canCreateTeacherAccount(user: User | null): boolean {
-  if (!isAccountActive(user)) return false
-  return isAdmin(user) || isOfficer(user)
+  return isChurchManager(user)
 }
 
 export function canViewReports(user: User | null): boolean {
-  if (!isAccountActive(user)) return false
-  return isAdmin(user) || isOperationsTeacher(user) || isOfficer(user)
+  return isChurchManager(user)
 }
 
 export function getScopedTeacherId(user: User | null): string | undefined {
@@ -148,6 +155,7 @@ export function getScopedTeacherId(user: User | null): string | undefined {
   return user.uid
 }
 
+/** 임원 게시판. 운영 선생님은 임원 직책이나 관리자 권한이 있을 때만 들어간다. */
 export function canAccessOfficerBoard(user: User | null): boolean {
   if (!isAccountActive(user) || !user || isParent(user)) return false
   return isAdmin(user) || isOfficer(user)
@@ -178,14 +186,13 @@ export function canManageTeacherPost(
   return canModerateBoards(user) || user.uid === authorId
 }
 
-/** 소식 수정·삭제·고정. 작성자와 관리자, 임원. */
+/** 소식 수정·삭제·고정. 작성자와 관계없이 관리자급만. */
 export function canManageNewsPost(
   user: User | null,
   authorId: string,
 ): boolean {
-  if (!isAccountActive(user) || !user) return false
-  if (!(canModerateBoards(user) || user.uid === authorId)) return false
-  return canManageNews(user) || isAdmin(user) || isOfficer(user)
+  void authorId
+  return canManageNews(user)
 }
 
 export function canAssignAdmin(actor: User | null, target: User): boolean {
@@ -196,10 +203,10 @@ export function canAssignAdmin(actor: User | null, target: User): boolean {
 }
 
 export function canChangeUserActive(actor: User | null, target: User): boolean {
-  if (!isAccountActive(actor) || !actor) return false
+  if (!isChurchManager(actor) || !actor) return false
   if (actor.uid === target.uid) return false
   if (isAdmin(actor)) return true
-  return isOperationsTeacher(actor) && !isAdmin(target)
+  return !isAdmin(target)
 }
 
 /** 비활성 계정 삭제. 활성 관리자만, 본인은 제외, 명시적으로 비활성인 대상만. */

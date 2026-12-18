@@ -10,7 +10,7 @@ import type { StudentHandbookSummary } from '../../models/SparksHandbookProgress
 import type { Student } from '../../models/Student'
 import type { TeamActivitySession } from '../../models/TeamActivityScore'
 import type { TeacherProgram, TeacherTeam, User } from '../../models/User'
-import { canReviewParentLinks } from '../../utils/permissions'
+import { canManageNews, canReviewParentLinks } from '../../utils/permissions'
 import {
   isAssignedToTeacher,
   resolveStudentTeam,
@@ -89,6 +89,7 @@ export interface TeacherDashboardView {
   watchStudents: WatchStudentRow[]
   watchHiddenCount: number
   news: DashboardNewsRow[]
+  canWriteNews: boolean
 }
 
 export interface MeetingInfo {
@@ -253,6 +254,7 @@ export function buildTeacherDashboard(input: TeacherDashboardInput): TeacherDash
         to: `/news/${item.id}`,
         pinned: item.pinned,
       })),
+    canWriteNews: canManageNews(input.user),
   }
 }
 

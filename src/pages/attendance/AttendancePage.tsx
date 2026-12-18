@@ -16,7 +16,11 @@ import { AttendanceStatus } from '../../models/Attendance'
 import { Club } from '../../constants/clubs'
 import { getTeacherTeamLabel } from '../../constants/teacherAssignment'
 import { RosterScopeToggle, type RosterScope } from '../../components/students'
-import { canNarrowToOwnStudents, getScopedTeacherId } from '../../utils/permissions'
+import {
+  canManageStudents,
+  canNarrowToOwnStudents,
+  getScopedTeacherId,
+} from '../../utils/permissions'
 import {
   getCurrentTeacherId,
   resolveStudentTeam,
@@ -331,14 +335,16 @@ export default function AttendancePage() {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row justify-end items-start sm:items-center gap-4">
           <div className="flex gap-2 w-full sm:w-auto">
-            <Button
-              onClick={() => setStudentDialogOpen(true)}
-              variant="outline"
-              className="w-full sm:w-auto"
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              학생 추가
-            </Button>
+            {canManageStudents(user) ? (
+              <Button
+                onClick={() => setStudentDialogOpen(true)}
+                variant="outline"
+                className="w-full sm:w-auto"
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                학생 추가
+              </Button>
+            ) : null}
             <Input
               type="date"
               value={selectedDate}

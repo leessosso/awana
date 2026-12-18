@@ -152,21 +152,24 @@ export async function processStudentData(docId: string, data: any): Promise<Stud
 
     // 임시 배정 기간이 만료되었는지 확인
     if (tempAssignedTeacherId && tempAssignedUntil && tempAssignedUntil < now) {
-      // 기간 만료된 임시 배정 정보를 Firebase에서 정리
+      // 화면에서는 만료된 임시 배정을 빼 둔다.
+      // DB 정리는 관리자급만 성공한다. 일반 교사에게 이 필드를 열면 임시 배정 자체를 바꿀 수 있다.
       try {
         await updateDoc(doc(db, 'students', docId), {
           tempAssignedTeacherId: deleteField(),
           tempAssignedUntil: deleteField(),
         })
-        console.log(
-          `학생 ${data.name}의 만료된 임시 배정 정보가 정리되었습니다.`,
-        )
-        // 로컬 변수에서도 정리
-        tempAssignedTeacherId = undefined
-        tempAssignedUntil = undefined
       } catch (error) {
-        console.error(`학생 ${data.name}의 임시 배정 정보 정리 실패:`, error)
+        const code =
+          error && typeof error === 'object' && 'code' in error
+            ? String(error.code)
+            : ''
+        if (code !== 'permission-denied') {
+          console.error(`학생 ${data.name}의 임시 배정 정보 정리 실패:`, error)
+        }
       }
+      tempAssignedTeacherId = undefined
+      tempAssignedUntil = undefined
     }
 
     return {
