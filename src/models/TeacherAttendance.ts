@@ -1,6 +1,5 @@
 export enum TeacherAttendanceStatus {
   PRESENT = 'present',
-  LATE = 'late',
   ABSENT = 'absent',
 }
 
@@ -28,10 +27,20 @@ export function teacherAttendanceDocId(date: string, teacherId: string) {
   return `${date}_${teacherId}`
 }
 
-export function isTeacherAttended(status: TeacherAttendanceStatus | undefined) {
+/** 예전 문서의 late는 출석으로 읽는다. 결석만 결석으로 남긴다. */
+export function normalizeTeacherAttendanceStatus(
+  status: unknown,
+): TeacherAttendanceStatus {
+  if (status === TeacherAttendanceStatus.ABSENT) {
+    return TeacherAttendanceStatus.ABSENT
+  }
+  return TeacherAttendanceStatus.PRESENT
+}
+
+export function isTeacherAttended(status: unknown) {
+  if (status == null || status === '') return false
   return (
-    status === TeacherAttendanceStatus.PRESENT ||
-    status === TeacherAttendanceStatus.LATE
+    normalizeTeacherAttendanceStatus(status) === TeacherAttendanceStatus.PRESENT
   )
 }
 
@@ -39,7 +48,6 @@ export function teacherAttendanceLabel(
   status: TeacherAttendanceStatus | undefined,
 ) {
   if (status === TeacherAttendanceStatus.PRESENT) return '출석'
-  if (status === TeacherAttendanceStatus.LATE) return '지각'
   if (status === TeacherAttendanceStatus.ABSENT) return '결석'
   return '미체크'
 }

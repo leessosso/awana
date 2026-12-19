@@ -379,7 +379,7 @@ async function main() {
         teacherId: 'teacher',
         teacherName: '담임',
         date: '2026-03-15',
-        status: 'late',
+        status: 'present',
         checkedBy: 'teacher',
         createdAt: Timestamp.now(),
       }),
@@ -399,7 +399,27 @@ async function main() {
         teacherId: 'teacher',
         teacherName: '담임',
         date: '2026-03-15',
+        status: 'present',
+        checkedBy: 'ops',
+        createdAt: Timestamp.now(),
+      }),
+    )
+    await assertFails(
+      setDoc(doc(ops, 'teacherAttendance', '2026-03-22_teacher'), {
+        teacherId: 'teacher',
+        teacherName: '담임',
+        date: '2026-03-22',
         status: 'late',
+        checkedBy: 'ops',
+        createdAt: Timestamp.now(),
+      }),
+    )
+    await assertSucceeds(
+      setDoc(doc(ops, 'teacherAttendance', '2026-03-22_teacher'), {
+        teacherId: 'teacher',
+        teacherName: '담임',
+        date: '2026-03-22',
+        status: 'absent',
         checkedBy: 'ops',
         createdAt: Timestamp.now(),
       }),

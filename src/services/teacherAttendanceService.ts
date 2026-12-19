@@ -8,7 +8,7 @@ import {
 } from 'firebase/firestore'
 import { db, isFirebaseConfigured } from '../config/firebase'
 import {
-  TeacherAttendanceStatus,
+  normalizeTeacherAttendanceStatus,
   teacherAttendanceDocId,
   type TeacherAttendance,
   type TeacherAttendanceInput,
@@ -33,17 +33,12 @@ function toTeacherAttendance(
   id: string,
   data: Record<string, unknown>,
 ): TeacherAttendance {
-  const status = data.status
   return {
     id,
     teacherId: String(data.teacherId || ''),
     teacherName: String(data.teacherName || ''),
     date: attendanceDateKey(String(data.date || '')),
-    status:
-      status === TeacherAttendanceStatus.LATE ||
-      status === TeacherAttendanceStatus.ABSENT
-        ? status
-        : TeacherAttendanceStatus.PRESENT,
+    status: normalizeTeacherAttendanceStatus(data.status),
     notes: data.notes ? String(data.notes) : undefined,
     checkedBy: String(data.checkedBy || ''),
     createdAt: toDate(data.createdAt),
@@ -76,7 +71,7 @@ export async function saveTeacherAttendance(
     teacherId: input.teacherId,
     teacherName: input.teacherName,
     date: input.date,
-    status: input.status,
+    status: normalizeTeacherAttendanceStatus(input.status),
     notes: input.notes || '',
     checkedBy,
     createdAt: existing?.createdAt

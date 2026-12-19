@@ -23,7 +23,6 @@ export interface StudentSemesterAttendance {
 export interface TeacherSemesterAttendance {
   teacherId: string
   present: number
-  late: number
   absent: number
   attended: number
   meetings: number
@@ -114,7 +113,6 @@ export function teacherSemesterAttendance(
   const scoped = filterBySemester(records, semester)
   const meetings = uniqueMeetingDates(scoped).length
   let present = 0
-  let late = 0
   let absent = 0
 
   const seen = new Set<string>()
@@ -123,20 +121,17 @@ export function teacherSemesterAttendance(
     const key = `${record.teacherId}:${attendanceDateKey(record.date)}`
     if (seen.has(key)) continue
     seen.add(key)
-    if (record.status === TeacherAttendanceStatus.PRESENT) present += 1
-    else if (record.status === TeacherAttendanceStatus.LATE) late += 1
-    else if (record.status === TeacherAttendanceStatus.ABSENT) absent += 1
+    if (record.status === TeacherAttendanceStatus.ABSENT) absent += 1
+    else if (isTeacherAttended(record.status)) present += 1
   }
 
-  const attended = present + late
   return {
     teacherId,
     present,
-    late,
-    absent: meetings > 0 ? Math.max(meetings - attended, absent) : absent,
-    attended,
+    absent: meetings > 0 ? meetings - present : absent,
+    attended: present,
     meetings,
-    rate: attendanceRateValue(attended, meetings),
+    rate: attendanceRateValue(present, meetings),
   }
 }
 

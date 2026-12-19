@@ -136,13 +136,10 @@ export default function TeacherAttendancePage() {
     const present = dayRecords.filter(
       (record) => record.status === TeacherAttendanceStatus.PRESENT,
     ).length
-    const late = dayRecords.filter(
-      (record) => record.status === TeacherAttendanceStatus.LATE,
-    ).length
     const absent = dayRecords.filter(
       (record) => record.status === TeacherAttendanceStatus.ABSENT,
     ).length
-    return { present, late, absent, total: teachers.length }
+    return { present, absent, total: teachers.length }
   }, [dayRecords, teachers.length])
 
   const handleCheck = async (
@@ -222,8 +219,7 @@ export default function TeacherAttendancePage() {
         <p className={captionClass}>
           {selectedSemester.name} · {selectedSemester.startDate} ~{' '}
           {selectedSemester.endDate} · 모임{' '}
-          {uniqueMeetingDates(records, selectedSemester).length}회 · 지각은
-          출석으로 인정하고 횟수는 따로 표시합니다.
+          {uniqueMeetingDates(records, selectedSemester).length}회
         </p>
       ) : (
         <p className={captionClass}>
@@ -248,9 +244,18 @@ export default function TeacherAttendancePage() {
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Badge variant="outline">출석: {stats.present}</Badge>
-          <Badge variant="outline">지각: {stats.late}</Badge>
-          <Badge variant="outline">결석: {stats.absent}</Badge>
+          <Badge
+            variant="outline"
+            className="bg-green-500/10 text-green-500 border-green-500"
+          >
+            출석: {stats.present}
+          </Badge>
+          <Badge
+            variant="outline"
+            className="bg-red-500/10 text-red-500 border-red-500"
+          >
+            결석: {stats.absent}
+          </Badge>
           <Badge variant="outline">총원: {stats.total}</Badge>
         </div>
       </div>
@@ -291,11 +296,10 @@ export default function TeacherAttendancePage() {
                   <p className="text-sm">
                     {teacherAttendanceLabel(record?.status)}
                   </p>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     {(
                       [
                         TeacherAttendanceStatus.PRESENT,
-                        TeacherAttendanceStatus.LATE,
                         TeacherAttendanceStatus.ABSENT,
                       ] as const
                     ).map((status) => (
@@ -347,7 +351,6 @@ export default function TeacherAttendancePage() {
                         {(
                           [
                             TeacherAttendanceStatus.PRESENT,
-                            TeacherAttendanceStatus.LATE,
                             TeacherAttendanceStatus.ABSENT,
                           ] as const
                         ).map((status) => (
@@ -377,8 +380,8 @@ export default function TeacherAttendancePage() {
         <div className="space-y-3">
           <h2 className="text-xl font-semibold">학기 출석률</h2>
           <p className={captionClass}>
-            출석률은 출석과 지각을 출석으로 보고, 학기 중 선생님 출석 기록이 있는
-            모임 횟수로 나눕니다.
+            출석률은 선택한 학기 동안 선생님 출석 기록이 있는 모임 횟수를
+            기준으로 계산합니다. 모임이 없으면 -로 표시합니다.
           </p>
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full divide-y divide-border text-sm">
@@ -386,7 +389,6 @@ export default function TeacherAttendancePage() {
                 <tr>
                   <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-left font-semibold">선생님</th>
                   <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">출석</th>
-                  <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">지각</th>
                   <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">결석</th>
                   <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">출석률</th>
                 </tr>
@@ -402,7 +404,6 @@ export default function TeacherAttendancePage() {
                     <tr key={teacher.uid}>
                       <td className="whitespace-nowrap px-3 py-3 sm:px-4">{teacher.displayName}</td>
                       <td className="whitespace-nowrap px-3 py-3 sm:px-4 text-right">{row.present}</td>
-                      <td className="whitespace-nowrap px-3 py-3 sm:px-4 text-right">{row.late}</td>
                       <td className="whitespace-nowrap px-3 py-3 sm:px-4 text-right">{row.absent}</td>
                       <td className="whitespace-nowrap px-3 py-3 sm:px-4 text-right">
                         {formatAttendanceRate(row.rate)}
