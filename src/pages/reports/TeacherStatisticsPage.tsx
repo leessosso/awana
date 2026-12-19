@@ -196,13 +196,13 @@ export default function TeacherStatisticsPage() {
                   <table className="w-full text-sm">
                     <thead className="bg-muted">
                       <tr>
-                        <th className="px-4 py-3 text-left font-semibold">
+                        <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-left font-semibold">
                           역할·소속
                         </th>
-                        <th className="px-4 py-3 text-right font-semibold">
+                        <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">
                           선생님 수
                         </th>
-                        <th className="px-4 py-3 text-right font-semibold">
+                        <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">
                           출석률
                         </th>
                       </tr>
@@ -210,9 +210,9 @@ export default function TeacherStatisticsPage() {
                     <tbody className="divide-y divide-border">
                       {groupStats.map((group) => (
                         <tr key={group.label}>
-                          <td className="px-4 py-4">{group.label}</td>
-                          <td className="px-4 py-4 text-right">{group.count}</td>
-                          <td className="px-4 py-4 text-right">
+                          <td className="whitespace-nowrap px-3 py-4 sm:px-4">{group.label}</td>
+                          <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">{group.count}</td>
+                          <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">
                             {formatAttendanceRate(
                               averageAttendanceRate(group.rates),
                             )}
@@ -242,22 +242,61 @@ export default function TeacherStatisticsPage() {
               출석률은 출석과 지각을 더한 뒤 모임 횟수로 나눕니다. 지각 횟수는
               따로 표시합니다.
             </p>
-            <Card>
+            <div className="space-y-3 md:hidden">
+              {teacherRows.map(({ teacher, stats }) => (
+                <Card key={teacher.uid}>
+                  <CardContent className="space-y-3 p-4">
+                    <div>
+                      <p className="font-semibold">{teacher.displayName}</p>
+                      <p className={captionClass}>
+                        {roleLabel(teacher)} · {affiliationLabel(teacher)}
+                      </p>
+                    </div>
+                    <dl className="grid grid-cols-4 gap-2 text-center text-sm">
+                      <div>
+                        <dt className="text-muted-foreground">출석</dt>
+                        <dd className="font-medium">{stats.present}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">지각</dt>
+                        <dd className="font-medium">{stats.late}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">결석</dt>
+                        <dd className="font-medium">{stats.absent}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">출석률</dt>
+                        <dd className="font-medium">
+                          {formatAttendanceRate(stats.rate)}
+                        </dd>
+                      </div>
+                    </dl>
+                  </CardContent>
+                </Card>
+              ))}
+              {teacherRows.length === 0 ? (
+                <p className="py-8 text-center text-sm text-muted-foreground">
+                  선생님 데이터가 없습니다.
+                </p>
+              ) : null}
+            </div>
+            <Card className="hidden md:block">
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted">
                       <tr>
-                        <th className="px-4 py-3 text-left font-semibold">
+                        <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-left font-semibold">
                           선생님
                         </th>
-                        <th className="px-4 py-3 text-left font-semibold">
+                        <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-left font-semibold">
                           역할·소속
                         </th>
-                        <th className="px-4 py-3 text-right font-semibold">출석</th>
-                        <th className="px-4 py-3 text-right font-semibold">지각</th>
-                        <th className="px-4 py-3 text-right font-semibold">결석</th>
-                        <th className="px-4 py-3 text-right font-semibold">
+                        <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">출석</th>
+                        <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">지각</th>
+                        <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">결석</th>
+                        <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">
                           출석률
                         </th>
                       </tr>
@@ -265,14 +304,14 @@ export default function TeacherStatisticsPage() {
                     <tbody className="divide-y divide-border">
                       {teacherRows.map(({ teacher, stats }) => (
                         <tr key={teacher.uid}>
-                          <td className="px-4 py-4">{teacher.displayName}</td>
-                          <td className="px-4 py-4">
+                          <td className="whitespace-nowrap px-3 py-4 sm:px-4">{teacher.displayName}</td>
+                          <td className="whitespace-nowrap px-3 py-4 sm:px-4">
                             {roleLabel(teacher)} · {affiliationLabel(teacher)}
                           </td>
-                          <td className="px-4 py-4 text-right">{stats.present}</td>
-                          <td className="px-4 py-4 text-right">{stats.late}</td>
-                          <td className="px-4 py-4 text-right">{stats.absent}</td>
-                          <td className="px-4 py-4 text-right">
+                          <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">{stats.present}</td>
+                          <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">{stats.late}</td>
+                          <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">{stats.absent}</td>
+                          <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">
                             {formatAttendanceRate(stats.rate)}
                           </td>
                         </tr>

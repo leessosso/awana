@@ -390,7 +390,7 @@ export default function AttendancePage() {
   ]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24 sm:pb-0">
       {/* 모바일 우선 헤더 */}
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -527,7 +527,7 @@ export default function AttendancePage() {
         </div>
       ) : isMobile ? (
         // 모바일: 카드 형태
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 pb-16">
           {visibleStudents.map((student) => {
             const attendance = attendances?.find(
               (a) =>
@@ -645,13 +645,13 @@ export default function AttendancePage() {
             계산합니다. 모임이 없으면 -로 표시합니다.
           </p>
           <div className="overflow-x-auto rounded-lg border">
-            <table className="min-w-full divide-y divide-border text-sm">
+            <table className="w-full divide-y divide-border text-sm">
               <thead className="bg-muted">
                 <tr>
-                  <th className="px-4 py-3 text-left font-semibold">학생</th>
-                  <th className="px-4 py-3 text-right font-semibold">출석</th>
-                  <th className="px-4 py-3 text-right font-semibold">결석</th>
-                  <th className="px-4 py-3 text-right font-semibold">출석률</th>
+                  <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-left font-semibold">학생</th>
+                  <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">출석</th>
+                  <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">결석</th>
+                  <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">출석률</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -663,10 +663,10 @@ export default function AttendancePage() {
                   )
                   return (
                     <tr key={student.id}>
-                      <td className="px-4 py-3">{student.name}</td>
-                      <td className="px-4 py-3 text-right">{row.present}</td>
-                      <td className="px-4 py-3 text-right">{row.absent}</td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="whitespace-nowrap px-3 py-3 sm:px-4">{student.name}</td>
+                      <td className="whitespace-nowrap px-3 py-3 sm:px-4 text-right">{row.present}</td>
+                      <td className="whitespace-nowrap px-3 py-3 sm:px-4 text-right">{row.absent}</td>
+                      <td className="whitespace-nowrap px-3 py-3 sm:px-4 text-right">
                         {formatAttendanceRate(row.rate)}
                       </td>
                     </tr>

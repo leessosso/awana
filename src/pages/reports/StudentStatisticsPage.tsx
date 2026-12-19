@@ -199,21 +199,21 @@ export default function StudentStatisticsPage() {
               <table className="w-full text-sm">
                 <thead className="bg-muted">
                   <tr>
-                    <th className="px-4 py-3 text-left font-semibold">클럽</th>
-                    <th className="px-4 py-3 text-right font-semibold">학생 수</th>
-                    <th className="px-4 py-3 text-right font-semibold">출석률</th>
-                    <th className="px-4 py-3 text-left font-semibold">상태</th>
+                    <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-left font-semibold">클럽</th>
+                    <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">학생 수</th>
+                    <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">출석률</th>
+                    <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-left font-semibold">상태</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {clubStats.map((stat) => (
                     <tr key={stat.club}>
-                      <td className="px-4 py-4">{stat.club}</td>
-                      <td className="px-4 py-4 text-right">{stat.count}</td>
-                      <td className="px-4 py-4 text-right">
+                      <td className="whitespace-nowrap px-3 py-4 sm:px-4">{stat.club}</td>
+                      <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">{stat.count}</td>
+                      <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">
                         {formatAttendanceRate(stat.rate)}
                       </td>
-                      <td className="px-4 py-4">
+                      <td className="whitespace-nowrap px-3 py-4 sm:px-4">
                         {stat.count > 0 ? (
                           <Badge>운영중</Badge>
                         ) : (
@@ -240,21 +240,21 @@ export default function StudentStatisticsPage() {
               <table className="w-full text-sm">
                 <thead className="bg-muted">
                   <tr>
-                    <th className="px-4 py-3 text-left font-semibold">학생</th>
-                    <th className="px-4 py-3 text-left font-semibold">클럽</th>
-                    <th className="px-4 py-3 text-right font-semibold">출석</th>
-                    <th className="px-4 py-3 text-right font-semibold">결석</th>
-                    <th className="px-4 py-3 text-right font-semibold">출석률</th>
+                    <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-left font-semibold">학생</th>
+                    <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-left font-semibold">클럽</th>
+                    <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">출석</th>
+                    <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">결석</th>
+                    <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">출석률</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {studentRows.map(({ student, stats }) => (
                     <tr key={student.id}>
-                      <td className="px-4 py-4">{student.name}</td>
-                      <td className="px-4 py-4">{student.club}</td>
-                      <td className="px-4 py-4 text-right">{stats.present}</td>
-                      <td className="px-4 py-4 text-right">{stats.absent}</td>
-                      <td className="px-4 py-4 text-right">
+                      <td className="whitespace-nowrap px-3 py-4 sm:px-4">{student.name}</td>
+                      <td className="whitespace-nowrap px-3 py-4 sm:px-4">{student.club}</td>
+                      <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">{stats.present}</td>
+                      <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">{stats.absent}</td>
+                      <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">
                         {formatAttendanceRate(stats.rate)}
                       </td>
                     </tr>
@@ -284,11 +284,11 @@ export default function StudentStatisticsPage() {
               <table className="w-full text-sm">
                 <thead className="bg-muted">
                   <tr>
-                    <th className="px-4 py-3 text-left font-semibold">학생</th>
-                    <th className="px-4 py-3 text-right font-semibold">완료 섹션</th>
-                    <th className="px-4 py-3 text-right font-semibold">총 섹션</th>
-                    <th className="px-4 py-3 text-right font-semibold">진도율</th>
-                    <th className="px-4 py-3 text-left font-semibold">최근 활동</th>
+                    <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-left font-semibold">학생</th>
+                    <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">완료 섹션</th>
+                    <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">총 섹션</th>
+                    <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">진도율</th>
+                    <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-left font-semibold">최근 활동</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -305,13 +305,13 @@ export default function StudentStatisticsPage() {
                         ?.name || student.studentId
                     return (
                       <tr key={student.studentId}>
-                        <td className="px-4 py-4">{name}</td>
-                        <td className="px-4 py-4 text-right">{totalCompleted}</td>
-                        <td className="px-4 py-4 text-right">16</td>
-                        <td className="px-4 py-4 text-right">
+                        <td className="whitespace-nowrap px-3 py-4 sm:px-4">{name}</td>
+                        <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">{totalCompleted}</td>
+                        <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">16</td>
+                        <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">
                           {Math.round((totalCompleted / 16) * 100)}%
                         </td>
-                        <td className="px-4 py-4">
+                        <td className="whitespace-nowrap px-3 py-4 sm:px-4">
                           {student.lastCompletedDate
                             ? new Date(
                                 student.lastCompletedDate,

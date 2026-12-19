@@ -319,13 +319,13 @@ export default function TeacherAttendancePage() {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border">
-          <table className="min-w-full divide-y divide-border text-sm">
+          <table className="w-full divide-y divide-border text-sm">
             <thead className="bg-muted">
               <tr>
-                <th className="px-4 py-3 text-left font-semibold">선생님</th>
-                <th className="px-4 py-3 text-left font-semibold">소속</th>
-                <th className="px-4 py-3 text-left font-semibold">상태</th>
-                <th className="px-4 py-3 text-left font-semibold">바로 체크</th>
+                <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-left font-semibold">선생님</th>
+                <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-left font-semibold">소속</th>
+                <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-left font-semibold">상태</th>
+                <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-left font-semibold">바로 체크</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -335,14 +335,14 @@ export default function TeacherAttendancePage() {
                 )
                 return (
                   <tr key={teacher.uid}>
-                    <td className="px-4 py-3 font-medium">
+                    <td className="whitespace-nowrap px-3 py-3 sm:px-4 font-medium">
                       {teacher.displayName}
                     </td>
-                    <td className="px-4 py-3">{teacherAffiliation(teacher)}</td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-3 py-3 sm:px-4">{teacherAffiliation(teacher)}</td>
+                    <td className="whitespace-nowrap px-3 py-3 sm:px-4">
                       {teacherAttendanceLabel(record?.status)}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3 sm:px-4">
                       <div className="flex flex-wrap gap-2">
                         {(
                           [
@@ -381,14 +381,14 @@ export default function TeacherAttendancePage() {
             모임 횟수로 나눕니다.
           </p>
           <div className="overflow-x-auto rounded-lg border">
-            <table className="min-w-full divide-y divide-border text-sm">
+            <table className="w-full divide-y divide-border text-sm">
               <thead className="bg-muted">
                 <tr>
-                  <th className="px-4 py-3 text-left font-semibold">선생님</th>
-                  <th className="px-4 py-3 text-right font-semibold">출석</th>
-                  <th className="px-4 py-3 text-right font-semibold">지각</th>
-                  <th className="px-4 py-3 text-right font-semibold">결석</th>
-                  <th className="px-4 py-3 text-right font-semibold">출석률</th>
+                  <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-left font-semibold">선생님</th>
+                  <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">출석</th>
+                  <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">지각</th>
+                  <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">결석</th>
+                  <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">출석률</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -400,11 +400,11 @@ export default function TeacherAttendancePage() {
                   )
                   return (
                     <tr key={teacher.uid}>
-                      <td className="px-4 py-3">{teacher.displayName}</td>
-                      <td className="px-4 py-3 text-right">{row.present}</td>
-                      <td className="px-4 py-3 text-right">{row.late}</td>
-                      <td className="px-4 py-3 text-right">{row.absent}</td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="whitespace-nowrap px-3 py-3 sm:px-4">{teacher.displayName}</td>
+                      <td className="whitespace-nowrap px-3 py-3 sm:px-4 text-right">{row.present}</td>
+                      <td className="whitespace-nowrap px-3 py-3 sm:px-4 text-right">{row.late}</td>
+                      <td className="whitespace-nowrap px-3 py-3 sm:px-4 text-right">{row.absent}</td>
+                      <td className="whitespace-nowrap px-3 py-3 sm:px-4 text-right">
                         {formatAttendanceRate(row.rate)}
                       </td>
                     </tr>
