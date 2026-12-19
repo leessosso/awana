@@ -154,12 +154,10 @@ export default function TeacherStatisticsPage() {
       ) : selectedSemester ? (
         <p className={captionClass}>
           {selectedSemester.name} · {selectedSemester.startDate} ~{' '}
-          {selectedSemester.endDate} · 지각은 출석으로 인정합니다.
+          {selectedSemester.endDate}
         </p>
       ) : (
-        <p className={captionClass}>
-          전체 기간의 선생님 출석을 집계합니다. 지각은 출석으로 인정합니다.
-        </p>
+        <p className={captionClass}>전체 기간의 선생님 출석을 집계합니다.</p>
       )}
 
       {loading ? (
@@ -183,7 +181,7 @@ export default function TeacherStatisticsPage() {
             <StatCard
               title="전체 평균 출석률"
               value={formatAttendanceRate(averageRate)}
-              subtitle="지각 포함, 모임이 없으면 -"
+              subtitle="모임이 없으면 -"
               icon={<CheckCircle className="h-8 w-8" />}
             />
           </div>
@@ -239,8 +237,7 @@ export default function TeacherStatisticsPage() {
           <div className="space-y-4">
             <h2 className="text-xl font-semibold">선생님별 학기 출석</h2>
             <p className={captionClass}>
-              출석률은 출석과 지각을 더한 뒤 모임 횟수로 나눕니다. 지각 횟수는
-              따로 표시합니다.
+              출석률은 선택한 기간의 모임 횟수를 분모로 계산합니다.
             </p>
             <div className="space-y-3 md:hidden">
               {teacherRows.map(({ teacher, stats }) => (
@@ -252,14 +249,10 @@ export default function TeacherStatisticsPage() {
                         {roleLabel(teacher)} · {affiliationLabel(teacher)}
                       </p>
                     </div>
-                    <dl className="grid grid-cols-4 gap-2 text-center text-sm">
+                    <dl className="grid grid-cols-3 gap-2 text-center text-sm">
                       <div>
                         <dt className="text-muted-foreground">출석</dt>
                         <dd className="font-medium">{stats.present}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-muted-foreground">지각</dt>
-                        <dd className="font-medium">{stats.late}</dd>
                       </div>
                       <div>
                         <dt className="text-muted-foreground">결석</dt>
@@ -294,7 +287,6 @@ export default function TeacherStatisticsPage() {
                           역할·소속
                         </th>
                         <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">출석</th>
-                        <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">지각</th>
                         <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">결석</th>
                         <th className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">
                           출석률
@@ -309,7 +301,6 @@ export default function TeacherStatisticsPage() {
                             {roleLabel(teacher)} · {affiliationLabel(teacher)}
                           </td>
                           <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">{stats.present}</td>
-                          <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">{stats.late}</td>
                           <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">{stats.absent}</td>
                           <td className="whitespace-nowrap px-3 py-4 sm:px-4 text-right">
                             {formatAttendanceRate(stats.rate)}
@@ -319,7 +310,7 @@ export default function TeacherStatisticsPage() {
                       {teacherRows.length === 0 ? (
                         <tr>
                           <td
-                            colSpan={6}
+                            colSpan={5}
                             className="px-4 py-8 text-center text-muted-foreground"
                           >
                             선생님 데이터가 없습니다.

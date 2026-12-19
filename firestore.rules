@@ -413,7 +413,7 @@ service cloud.firestore {
         && data.teacherName.size() <= 80
         && data.date is string
         && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
-        && data.status in ['present', 'late', 'absent']
+        && data.status in ['present', 'absent']
         && data.checkedBy is string
         && data.checkedBy.size() > 0
         && data.createdAt is timestamp;

@@ -1,6 +1,9 @@
 import { AttendanceStatus, type Attendance } from '../models/Attendance'
 import {
   TeacherAttendanceStatus,
+  isTeacherAttended,
+  normalizeTeacherAttendanceStatus,
+  teacherAttendanceLabel,
   type TeacherAttendance,
 } from '../models/TeacherAttendance'
 import type { Semester } from '../models/Semester'
@@ -39,14 +42,14 @@ function studentRecord(
 function teacherRecord(
   teacherId: string,
   date: string,
-  status: TeacherAttendanceStatus,
+  status: TeacherAttendanceStatus | 'late',
 ): TeacherAttendance {
   return {
     id: `${date}_${teacherId}`,
     teacherId,
     teacherName: teacherId,
     date,
-    status,
+    status: status as TeacherAttendanceStatus,
     checkedBy: 'ops',
     createdAt: new Date(`${date}T00:00:00.000Z`),
   }
@@ -83,24 +86,53 @@ assert(empty.rate === null, '모임이 없으면 출석률은 계산하지 않�
 assert(formatAttendanceRate(empty.rate) === '-', '모임이 없으면 -로 표시한다')
 assert(formatAttendanceRate(66.6) === '67%', '출석률은 반올림해 표시한다')
 
+assert(
+  !('LATE' in TeacherAttendanceStatus),
+  '선생님 출석 상태에서 지각을 제거한다',
+)
+assert(
+  Object.values(TeacherAttendanceStatus).join(',') === 'present,absent',
+  '선생님 출석은 출석과 결석만 저장한다',
+)
+assert(
+  normalizeTeacherAttendanceStatus('late') === TeacherAttendanceStatus.PRESENT,
+  '예전 지각 값은 출석으로 읽는다',
+)
+assert(
+  normalizeTeacherAttendanceStatus('present') ===
+    TeacherAttendanceStatus.PRESENT,
+  '출석 값은 그대로 읽는다',
+)
+assert(
+  normalizeTeacherAttendanceStatus('absent') === TeacherAttendanceStatus.ABSENT,
+  '결석 값은 그대로 읽는다',
+)
+assert(isTeacherAttended('late'), '예전 지각 값도 출석으로 본다')
+assert(!isTeacherAttended('absent'), '결석은 출석으로 보지 않는다')
+assert(
+  teacherAttendanceLabel(normalizeTeacherAttendanceStatus('late')) === '출석',
+  '예전 지각 값은 출석으로 표시한다',
+)
+
 const teacherRecords = [
   teacherRecord('t1', '2026-03-08', TeacherAttendanceStatus.PRESENT),
-  teacherRecord('t2', '2026-03-08', TeacherAttendanceStatus.LATE),
-  teacherRecord('t1', '2026-03-15', TeacherAttendanceStatus.LATE),
+  teacherRecord('t2', '2026-03-08', 'late'),
+  teacherRecord('t1', '2026-03-15', 'late'),
   teacherRecord('t2', '2026-03-15', TeacherAttendanceStatus.ABSENT),
   teacherRecord('t1', '2026-08-02', TeacherAttendanceStatus.PRESENT),
 ]
 
 const teacher1 = teacherSemesterAttendance('t1', teacherRecords, semester)
-assert(teacher1.present === 1, '선생님 출석 횟수')
-assert(teacher1.late === 1, '지각은 따로 센다')
-assert(teacher1.attended === 2, '지각은 출석으로 인정한다')
-assert(teacher1.rate === 100, '지각을 포함한 선생님 출석률')
+assert(teacher1.present === 2, '예전 지각 기록도 출석 횟수에 넣는다')
+assert(teacher1.attended === 2, '선생님 출석으로 인정한 횟수')
+assert(teacher1.absent === 0, '모두 출석이면 결석은 0이다')
+assert(teacher1.rate === 100, '선생님 출석률은 출석/모임이다')
+assert(!('late' in teacher1), '선생님 집계에서 지각 횟수를 뺀다')
 
 const teacher2 = teacherSemesterAttendance('t2', teacherRecords, semester)
-assert(teacher2.late === 1, '선생님 지각 횟수')
+assert(teacher2.present === 1, '예전 지각 기록은 출석으로 센다')
 assert(teacher2.absent === 1, '선생님 결석 횟수')
-assert(teacher2.attended === 1, '지각만 출석으로 인정한다')
+assert(teacher2.attended === 1, '출석으로 인정한 횟수')
 assert(teacher2.rate === 50, '선생님 출석률 50%')
 
 assert(

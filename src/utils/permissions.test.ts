@@ -1,4 +1,5 @@
 import { OfficerPosition, TeacherPosition, UserRole, type User } from '../models/User'
+import { TeacherAttendanceStatus } from '../models/TeacherAttendance'
 import {
   PermissionLevel,
   canAccessOfficerBoard,
@@ -67,6 +68,13 @@ assert(
 )
 assert(!('LEADER' in UserRole), 'UserRole.LEADER를 제거한다')
 assert(!('CLUB_LEADER' in TeacherPosition), 'TeacherPosition.CLUB_LEADER를 제거한다')
+assert(!('LATE' in TeacherAttendanceStatus), '선생님 출석에서 지각 상태를 제거한다')
+assert(
+  Object.values(TeacherAttendanceStatus).every(
+    (status) => status === 'present' || status === 'absent',
+  ),
+  '선생님 출석 상태는 출석과 결석만 허용한다',
+)
 
 const legacyAdmin = person({
   uid: 'legacy-admin',
