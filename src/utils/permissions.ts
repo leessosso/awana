@@ -128,6 +128,26 @@ export function canManageAttendance(user: User | null): boolean {
   return hasPermission(user, PermissionLevel.HEAD_TEACHER)
 }
 
+/** 학기 추가·수정·삭제. 조회는 활성 교사와 승인된 학부모. */
+export function canManageSemesters(user: User | null): boolean {
+  return isChurchManager(user)
+}
+
+export function canReadSemesters(user: User | null): boolean {
+  if (!isAccountActive(user) || !user) return false
+  return isTeacher(user) || isParent(user)
+}
+
+/** 선생님 출석 조회. 활성 교사만. 학부모는 볼 수 없다. */
+export function canReadTeacherAttendance(user: User | null): boolean {
+  return isAccountActive(user) && isTeacher(user)
+}
+
+/** 선생님 출석 체크·수정·삭제. 관리자급만. */
+export function canManageTeacherAttendance(user: User | null): boolean {
+  return isChurchManager(user)
+}
+
 export function canManageHandbook(user: User | null): boolean {
   return hasPermission(user, PermissionLevel.HEAD_TEACHER)
 }

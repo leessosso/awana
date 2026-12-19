@@ -11,12 +11,17 @@ import DashboardPage from '../pages/DashboardPage'
 import StudentsPage from '../pages/students/StudentsPage'
 import StudentDetailPage from '../pages/students/StudentDetailPage'
 import AttendancePage from '../pages/attendance/AttendancePage'
+import TeacherAttendancePage from '../pages/attendance/TeacherAttendancePage'
+import { AttendanceSectionLayout } from '../pages/attendance/AttendanceSectionLayout'
 import HandbookPage from '../pages/handbook/HandbookPage'
 import { HandbookSectionLayout } from '../pages/handbook/HandbookSectionLayout'
 import StudentHandbookDetailPage from '../pages/handbook/StudentHandbookDetailPage'
 import ReportsPage from '../pages/reports/ReportsPage'
 import StudentProgressReportPage from '../pages/reports/StudentProgressReportPage'
 import ChurchStatisticsPage from '../pages/reports/ChurchStatisticsPage'
+import StudentStatisticsPage from '../pages/reports/StudentStatisticsPage'
+import TeacherStatisticsPage from '../pages/reports/TeacherStatisticsPage'
+import { StatisticsSectionLayout } from '../pages/reports/StatisticsSectionLayout'
 import GameTimePage from '../pages/game-time/GameTimePage'
 import { GameTimeSectionLayout } from '../pages/game-time/GameTimeSectionLayout'
 import GameTimeRevealPage from '../pages/game-time/GameTimeRevealPage'
@@ -104,9 +109,18 @@ export const router = createBrowserRouter(
           element: <StudentDetailPage />,
         },
         {
-          path: 'attendance',
-          element: <AttendancePage />,
-          loader: attendanceLoader,
+          element: <AttendanceSectionLayout />,
+          children: [
+            {
+              path: 'attendance',
+              element: <AttendancePage />,
+              loader: attendanceLoader,
+            },
+            {
+              path: 'attendance/teachers',
+              element: <TeacherAttendancePage />,
+            },
+          ],
         },
         {
           element: <HandbookSectionLayout />,
@@ -149,7 +163,20 @@ export const router = createBrowserRouter(
         {
           path: 'reports/church-statistics',
           element: <ChurchStatisticsPage />,
-          loader: churchStatisticsLoader,
+        },
+        {
+          element: <StatisticsSectionLayout />,
+          children: [
+            {
+              path: 'reports/student-statistics',
+              element: <StudentStatisticsPage />,
+              loader: churchStatisticsLoader,
+            },
+            {
+              path: 'reports/teacher-statistics',
+              element: <TeacherStatisticsPage />,
+            },
+          ],
         },
         {
           element: <GameTimeSectionLayout />,

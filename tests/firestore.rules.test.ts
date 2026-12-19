@@ -102,6 +102,22 @@ async function seed(env: RulesTestEnvironment) {
       body: '본문',
       createdBy: 'teacher',
     })
+    await setDoc(doc(db, 'semesters', 'semester-1'), {
+      name: '2026 상반기',
+      startDate: '2026-03-01',
+      endDate: '2026-07-31',
+      isActive: true,
+      createdBy: 'ops',
+      createdAt: Timestamp.fromDate(new Date('2026-03-01T00:00:00.000Z')),
+    })
+    await setDoc(doc(db, 'teacherAttendance', '2026-03-08_teacher'), {
+      teacherId: 'teacher',
+      teacherName: '담임',
+      date: '2026-03-08',
+      status: 'present',
+      checkedBy: 'ops',
+      createdAt: Timestamp.fromDate(new Date('2026-03-08T00:00:00.000Z')),
+    })
     await setDoc(doc(db, 'parentLinks', 'link-1'), {
       parentUid: 'parent',
       status: 'pending',
@@ -309,6 +325,97 @@ async function main() {
         specialNote: deleteField(),
         visitNote: deleteField(),
       }),
+    )
+
+    const semesterPayload = {
+      name: '2026 하반기',
+      startDate: '2026-08-01',
+      endDate: '2026-12-31',
+      isActive: true,
+      createdBy: 'ops',
+      createdAt: Timestamp.now(),
+    }
+    await assertSucceeds(getDoc(doc(teacher, 'semesters', 'semester-1')))
+    await assertSucceeds(getDocs(collection(parent, 'semesters')))
+    await assertFails(
+      setDoc(doc(teacher, 'semesters', 'semester-teacher'), {
+        ...semesterPayload,
+        createdBy: 'teacher',
+      }),
+    )
+    await assertFails(
+      updateDoc(doc(teacher, 'semesters', 'semester-1'), { name: '담임이 고침' }),
+    )
+    await assertFails(deleteDoc(doc(assistant, 'semesters', 'semester-1')))
+    await assertFails(
+      setDoc(doc(parent, 'semesters', 'semester-parent'), {
+        ...semesterPayload,
+        createdBy: 'parent',
+      }),
+    )
+    await assertSucceeds(
+      setDoc(doc(ops, 'semesters', 'semester-ops'), semesterPayload),
+    )
+    await assertSucceeds(
+      updateDoc(doc(officer, 'semesters', 'semester-1'), {
+        name: '2026 상반기 수정',
+        updatedAt: Timestamp.now(),
+      }),
+    )
+    await assertFails(
+      setDoc(doc(ops, 'semesters', 'semester-bad'), {
+        ...semesterPayload,
+        startDate: '2026-12-31',
+        endDate: '2026-08-01',
+      }),
+    )
+
+    await assertSucceeds(getDoc(doc(teacher, 'teacherAttendance', '2026-03-08_teacher')))
+    await assertSucceeds(getDocs(collection(assistant, 'teacherAttendance')))
+    await assertFails(getDoc(doc(parent, 'teacherAttendance', '2026-03-08_teacher')))
+    await assertFails(getDocs(collection(parent, 'teacherAttendance')))
+    await assertFails(
+      setDoc(doc(teacher, 'teacherAttendance', '2026-03-15_teacher'), {
+        teacherId: 'teacher',
+        teacherName: '담임',
+        date: '2026-03-15',
+        status: 'late',
+        checkedBy: 'teacher',
+        createdAt: Timestamp.now(),
+      }),
+    )
+    await assertFails(
+      setDoc(doc(parent, 'teacherAttendance', '2026-03-15_teacher'), {
+        teacherId: 'teacher',
+        teacherName: '담임',
+        date: '2026-03-15',
+        status: 'present',
+        checkedBy: 'parent',
+        createdAt: Timestamp.now(),
+      }),
+    )
+    await assertSucceeds(
+      setDoc(doc(ops, 'teacherAttendance', '2026-03-15_teacher'), {
+        teacherId: 'teacher',
+        teacherName: '담임',
+        date: '2026-03-15',
+        status: 'late',
+        checkedBy: 'ops',
+        createdAt: Timestamp.now(),
+      }),
+    )
+    await assertSucceeds(
+      updateDoc(doc(officer, 'teacherAttendance', '2026-03-08_teacher'), {
+        status: 'absent',
+        checkedBy: 'officer',
+        updatedAt: Timestamp.now(),
+      }),
+    )
+    await assertFails(
+      deleteDoc(doc(teacher, 'teacherAttendance', '2026-03-08_teacher')),
+    )
+    await assertSucceeds(
+      deleteDoc(doc(ops, 'teacherAttendance', '2026-03-15_teacher')),
     )
   } finally {
     await env.cleanup()

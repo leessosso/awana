@@ -1,13 +1,10 @@
 import {
   User as PersonIcon,
   Users as GroupIcon,
-  GraduationCap as SchoolIcon,
   BarChart3 as BarChartIcon,
-  FileText as AssessmentIcon,
 } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { Card, CardContent } from '../../components/ui/Card'
-import { Badge } from '../../components/ui/Badge'
 import { useNavigate } from 'react-router-dom'
 import { PageTitle } from '../../components/ui/PageTitle'
 
@@ -16,8 +13,6 @@ interface ReportCard {
   description: string
   icon: React.ReactNode
   path: string
-  color: 'primary' | 'secondary' | 'success' | 'warning' | 'info'
-  status: 'available' | 'coming-soon'
 }
 
 export default function ReportsPage() {
@@ -30,87 +25,46 @@ export default function ReportsPage() {
         '개별 학생의 핸드북 진도와 출석 현황을 확인할 수 있는 상세 보고서입니다.',
       icon: <PersonIcon />,
       path: '/reports/student-progress',
-      color: 'primary',
-      status: 'available',
     },
     {
-      title: '교회 통계 대시보드',
+      title: '학생 통계',
       description:
-        '교회 전체 학생 수, 출석율, 진도율 등의 종합 통계를 제공합니다.',
+        '학기별 학생 수, 모임 횟수, 출석률, 클럽별 현황과 핸드북 진도를 봅니다.',
       icon: <BarChartIcon />,
-      path: '/reports/church-statistics',
-      color: 'success',
-      status: 'available',
+      path: '/reports/student-statistics',
     },
     {
-      title: '클럽별 보고서',
+      title: '선생님 통계',
       description:
-        'SPARKS, T&T, Trek 등 클럽별 학생 현황과 진도 통계를 확인합니다.',
-      icon: <SchoolIcon />,
-      path: '/reports/club-reports',
-      color: 'info',
-      status: 'coming-soon',
-    },
-    {
-      title: '출석 분석 보고서',
-      description: '월별/주별 출석 현황과 패턴을 분석한 상세 보고서입니다.',
-      icon: <AssessmentIcon />,
-      path: '/reports/attendance-analysis',
-      color: 'warning',
-      status: 'coming-soon',
-    },
-    {
-      title: '진도율 분석 보고서',
-      description: '학생들의 핸드북 진도율을 분석하고 개선 방향을 제시합니다.',
+        '학기별 선생님 수, 모임 횟수, 출석률과 역할·소속별 현황을 봅니다.',
       icon: <GroupIcon />,
-      path: '/reports/progress-analysis',
-      color: 'secondary',
-      status: 'coming-soon',
+      path: '/reports/teacher-statistics',
     },
   ]
 
-  const handleReportClick = (report: ReportCard) => {
-    if (report.status === 'available') {
-      navigate(report.path)
-    }
-  }
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 py-4">
       <PageTitle>자료방</PageTitle>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {reportCards.map((report, index) => (
+        {reportCards.map((report) => (
           <Card
-            key={index}
-            className={`cursor-pointer transition-all hover:shadow-lg ${
-              report.status === 'coming-soon'
-                ? 'opacity-70'
-                : 'hover:-translate-y-1'
-            }`}
-            onClick={() => handleReportClick(report)}
+            key={report.path}
+            className="cursor-pointer transition-all hover:-translate-y-1 hover:shadow-lg"
+            onClick={() => navigate(report.path)}
           >
-            <CardContent className="p-6 flex flex-col h-full">
-              <div className="flex items-center mb-4">
-                <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center mr-3">
+            <CardContent className="flex h-full flex-col p-6">
+              <div className="mb-4 flex items-center">
+                <div className="mr-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
                   {report.icon}
                 </div>
-                <div className="flex-grow">
-                  <h3 className="font-semibold text-lg">{report.title}</h3>
-                  {report.status === 'coming-soon' && (
-                    <Badge variant="outline" className="mt-1">
-                      준비중
-                    </Badge>
-                  )}
-                </div>
+                <h3 className="text-lg font-semibold">{report.title}</h3>
               </div>
-              <p className="text-muted-foreground text-sm flex-grow">
+              <p className="flex-grow text-sm text-muted-foreground">
                 {report.description}
               </p>
-              {report.status === 'available' && (
-                <div className="mt-4">
-                  <Button size="sm">보기</Button>
-                </div>
-              )}
+              <div className="mt-4">
+                <Button size="sm">보기</Button>
+              </div>
             </CardContent>
           </Card>
         ))}

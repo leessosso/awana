@@ -7,6 +7,10 @@ import {
   canCreateTeacherAccount,
   canDeleteUser,
   canManageAttendance,
+  canManageSemesters,
+  canManageTeacherAttendance,
+  canReadSemesters,
+  canReadTeacherAttendance,
   canManageChurchData,
   canManageHandbook,
   canManageNews,
@@ -98,6 +102,10 @@ assert(
   '담임 관리자는 다른 소식을 관리한다',
 )
 assert(canManageAttendance(legacyAdmin), '담임 관리자는 출석을 관리한다')
+assert(canManageSemesters(legacyAdmin), '담임 관리자는 학기를 관리한다')
+assert(canReadSemesters(legacyAdmin), '담임 관리자는 학기를 읽는다')
+assert(canManageTeacherAttendance(legacyAdmin), '담임 관리자는 선생님 출석을 관리한다')
+assert(canReadTeacherAttendance(legacyAdmin), '담임 관리자는 선생님 출석을 읽는다')
 assert(canManageHandbook(legacyAdmin), '담임 관리자는 핸드북을 관리한다')
 assert(canReviewParentLinks(legacyAdmin), '담임 관리자는 학부모 연결을 승인한다')
 assert(canNarrowToOwnStudents(legacyAdmin), '담임 관리자는 내 담당으로 좁힐 수 있다')
@@ -163,6 +171,8 @@ assert(canManageUsers(officer), '임원은 사용자 목록과 활성 상태를 
 assert(canCreateTeacherAccount(officer), '임원은 선생님 계정을 만들 수 있다')
 assert(canManageNews(officer), '임원은 소식을 작성한다')
 assert(canReviewParentLinks(officer), '임원은 학부모 연결을 승인한다')
+assert(canManageSemesters(officer), '임원은 학기를 관리한다')
+assert(canManageTeacherAttendance(officer), '임원은 선생님 출석을 관리한다')
 assert(
   !canChangeUserActive(officer, flaggedAdmin),
   '임원은 관리자 계정의 활성 상태를 바꾸지 못한다',
@@ -213,6 +223,10 @@ assert(!isChurchManager(plainTeacher), '담임 선생님은 관리자급이 아�
 assert(!canManageStudents(plainTeacher), '일반 선생님은 학생 정보를 바꾸지 못한다')
 assert(!canReviewParentLinks(plainTeacher), '일반 선생님은 학부모 연결을 승인하지 못한다')
 assert(!canManageUsers(plainTeacher), '일반 선생님은 사용자 관리를 하지 못한다')
+assert(!canManageSemesters(plainTeacher), '일반 선생님은 학기를 바꾸지 못한다')
+assert(canReadSemesters(plainTeacher), '일반 선생님은 학기를 읽는다')
+assert(!canManageTeacherAttendance(plainTeacher), '일반 선생님은 선생님 출석을 바꾸지 못한다')
+assert(canReadTeacherAttendance(plainTeacher), '일반 선생님은 선생님 출석을 읽는다')
 assert(
   !canCreateTeacherAccount(plainTeacher),
   '직책만 있는 운영 외 선생님은 계정을 만들지 못한다',
@@ -232,6 +246,8 @@ assert(canManageUsers(operations), '운영 선생님은 사용자 관리를 한�
 assert(canManageNews(operations), '운영 선생님은 소식을 작성한다')
 assert(canReviewParentLinks(operations), '운영 선생님은 학부모 연결을 승인한다')
 assert(canManageStudents(operations), '운영 선생님은 학생 정보를 바꾼다')
+assert(canManageSemesters(operations), '운영 선생님은 학기를 관리한다')
+assert(canManageTeacherAttendance(operations), '운영 선생님은 선생님 출석을 관리한다')
 assert(
   canCreateTeacherAccount(operations),
   '운영 선생님은 선생님 계정을 만든다',
@@ -268,6 +284,9 @@ assert(!canManageNews(assistant), '보조 선생님은 소식을 작성하지 �
 assert(!canManageStudents(assistant), '보조 선생님은 학생 정보를 바꾸지 못한다')
 assert(!canReviewParentLinks(assistant), '보조 선생님은 학부모 연결을 승인하지 못한다')
 assert(!canManageUsers(assistant), '보조 선생님은 사용자 관리를 하지 못한다')
+assert(!canManageSemesters(assistant), '보조 선생님은 학기를 바꾸지 못한다')
+assert(canReadTeacherAttendance(assistant), '보조 선생님은 선생님 출석을 읽는다')
+assert(!canManageTeacherAttendance(assistant), '보조 선생님은 선생님 출석을 바꾸지 못한다')
 assert(!canCreateTeacherAccount(assistant), '보조 선생님은 선생님 계정을 만들지 못한다')
 assert(!canAccessOfficerBoard(assistant), '보조 선생님은 임원 게시판에 들어가지 못한다')
 assert(
@@ -280,6 +299,10 @@ assert(!canManageNews(parentWithFlag), '학부모는 소식을 작성하지 못�
 assert(!canReviewParentLinks(parentWithFlag), '학부모는 학부모 연결을 승인하지 못한다')
 assert(!canManageStudents(parentWithFlag), '학부모는 학생 정보를 바꾸지 못한다')
 assert(!canManageUsers(parentWithFlag), '학부모는 사용자 관리를 하지 못한다')
+assert(!canManageSemesters(parentWithFlag), '학부모는 학기를 바꾸지 못한다')
+assert(canReadSemesters(parentWithFlag), '학부모는 자녀 학기 출석률을 위해 학기를 읽는다')
+assert(!canReadTeacherAttendance(parentWithFlag), '학부모는 선생님 출석을 읽지 못한다')
+assert(!canManageTeacherAttendance(parentWithFlag), '학부모는 선생님 출석을 바꾸지 못한다')
 
 const adminTeacher = person({
   uid: 'teacher',
@@ -325,6 +348,10 @@ assert(!canAccessTeacherBoard(inactive), '비활성 계정은 게시판에 들�
 assert(!canManageUsers(inactive), '비활성 계정은 사용자 관리를 하지 못한다')
 assert(!canCreateTeacherAccount(inactive), '비활성 계정은 선생님 계정을 만들지 못한다')
 assert(!canManageChurchData(inactive), '비활성 관리자는 교회 전체를 보지 못한다')
+assert(!canManageSemesters(inactive), '비활성 계정은 학기를 바꾸지 못한다')
+assert(!canReadSemesters(inactive), '비활성 계정은 학기를 읽지 못한다')
+assert(!canReadTeacherAttendance(inactive), '비활성 계정은 선생님 출석을 읽지 못한다')
+assert(!canManageTeacherAttendance(inactive), '비활성 계정은 선생님 출석을 바꾸지 못한다')
 assert(!canViewReports(inactive), '비활성 관리자는 리포트를 보지 못한다')
 assert(!canAccessOfficerBoard(inactive), '비활성 관리자는 임원 게시판에 들어가지 못한다')
 assert(

@@ -17,6 +17,7 @@ import { Club } from '../../constants/clubs'
 import { getTeacherTeamLabel } from '../../constants/teacherAssignment'
 import { RosterScopeToggle, type RosterScope } from '../../components/students'
 import {
+  canManageSemesters,
   canManageStudents,
   canNarrowToOwnStudents,
   getScopedTeacherId,
@@ -39,6 +40,20 @@ import { DataTable } from '../../components/data-visualization/DataTable'
 import { StudentFormDialog } from '../../components/forms'
 import { errorText, notifyError, notifyQuiet } from '../../lib/notify'
 import type { ColumnDef } from '@tanstack/react-table'
+import { SemesterSelect } from '../../components/attendance/SemesterSelect'
+import { SemesterManageDialog } from '../../components/attendance/SemesterManageDialog'
+import { listSemesters } from '../../services/semesterService'
+import { getAllAttendance } from '../../services/attendanceService'
+import type { Semester } from '../../models/Semester'
+import type { Attendance } from '../../models/Attendance'
+import {
+  formatAttendanceRate,
+  pickCurrentSemester,
+  studentSemesterAttendance,
+  uniqueMeetingDates,
+} from '../../utils/attendanceRate'
+import { koreanDateKey } from '../../utils/date'
+import { captionClass } from '../../components/ui/typeScale'
 
 const EMPTY_STUDENTS: Student[] = []
 const EMPTY_TEACHERS: User[] = []
@@ -97,7 +112,7 @@ export default function AttendancePage() {
     return koreanTime.toISOString().split('T')[0]
   }
 
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [selectedDate, setSelectedDate] = useState(() => {
     const requested = searchParams.get('date')
     return requested && /^\d{4}-\d{2}-\d{2}$/.test(requested)
@@ -106,6 +121,45 @@ export default function AttendancePage() {
   })
   const [searchTerm, setSearchTerm] = useState('')
   const [studentDialogOpen, setStudentDialogOpen] = useState(false)
+  const [semesters, setSemesters] = useState<Semester[]>([])
+  const [semesterRecords, setSemesterRecords] = useState<Attendance[]>([])
+  const [semesterDialogOpen, setSemesterDialogOpen] = useState(false)
+  const currentSemester = pickCurrentSemester(semesters, koreanDateKey())
+  const requestedSemester = searchParams.get('semester')
+  const selectedSemesterId =
+    requestedSemester === 'all'
+      ? ''
+      : requestedSemester || currentSemester?.id || ''
+  const selectedSemester =
+    semesters.find((semester) => semester.id === selectedSemesterId) || null
+  const canManageSemester = canManageSemesters(user)
+
+  const reloadSemesters = async () => {
+    const items = await listSemesters()
+    setSemesters(items)
+    return items
+  }
+
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const [items, records] = await Promise.all([
+          listSemesters(),
+          getAllAttendance(),
+        ])
+        if (cancelled) return
+        setSemesters(items)
+        setSemesterRecords(records)
+      } catch {
+        if (!cancelled) setSemesters([])
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [user])
   const [rosterScope, setRosterScope] = useState<RosterScope>('all')
   const showOwnScope = canNarrowToOwnStudents(user)
   const ownTeacherId = getScopedTeacherId(user)
@@ -161,6 +215,7 @@ export default function AttendancePage() {
       }
 
       await fetchAttendances(selectedDate)
+      setSemesterRecords(await getAllAttendance())
       const label = status === AttendanceStatus.PRESENT ? '출석' : '결석'
       notifyQuiet(`${student.name} ${label}을 저장했습니다.`)
     } catch (error) {
@@ -338,8 +393,19 @@ export default function AttendancePage() {
     <div className="space-y-6">
       {/* 모바일 우선 헤더 */}
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col sm:flex-row justify-end items-start sm:items-center gap-4">
-          <div className="flex gap-2 w-full sm:w-auto">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <SemesterSelect
+            semesters={semesters}
+            value={selectedSemesterId}
+            canManage={canManageSemester}
+            onManage={() => setSemesterDialogOpen(true)}
+            onChange={(semesterId) => {
+              const next = new URLSearchParams(searchParams)
+              next.set('semester', semesterId || 'all')
+              setSearchParams(next, { replace: true })
+            }}
+          />
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             {canManageStudents(user) ? (
               <Button
                 onClick={() => setStudentDialogOpen(true)}
@@ -353,12 +419,36 @@ export default function AttendancePage() {
             <Input
               type="date"
               value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
+              onChange={(e) => {
+                setSelectedDate(e.target.value)
+                const next = new URLSearchParams(searchParams)
+                next.set('date', e.target.value)
+                setSearchParams(next, { replace: true })
+              }}
               className="w-full sm:w-[180px]"
               style={{ colorScheme: 'light dark' }}
             />
           </div>
         </div>
+
+        {semesters.length === 0 ? (
+          <p className={captionClass}>
+            등록된 학기가 없어도 날짜별 출석 체크는 그대로 할 수 있습니다.
+            {canManageSemester
+              ? ' 학기 관리에서 기간을 추가하면 학기별 출석률을 볼 수 있습니다.'
+              : ''}
+          </p>
+        ) : selectedSemester ? (
+          <p className={captionClass}>
+            {selectedSemester.name} · {selectedSemester.startDate} ~{' '}
+            {selectedSemester.endDate} · 모임{' '}
+            {uniqueMeetingDates(semesterRecords, selectedSemester).length}회
+          </p>
+        ) : (
+          <p className={captionClass}>
+            전체 기간의 출석 기록을 기준으로 날짜별 체크를 합니다.
+          </p>
+        )}
 
         {/* 날짜 표시 및 통계 배지들 */}
         <div className="flex gap-2 items-center justify-between overflow-x-auto">
@@ -547,6 +637,47 @@ export default function AttendancePage() {
         <DataTable data={tableData} columns={columns} searchable={false} />
       )}
 
+      {selectedSemester && scopedStudents.length > 0 ? (
+        <div className="space-y-3">
+          <h2 className="text-xl font-semibold">학기 출석률</h2>
+          <p className={captionClass}>
+            출석률은 선택한 학기 동안 출석 기록이 있는 모임 횟수를 기준으로
+            계산합니다. 모임이 없으면 -로 표시합니다.
+          </p>
+          <div className="overflow-x-auto rounded-lg border">
+            <table className="min-w-full divide-y divide-border text-sm">
+              <thead className="bg-muted">
+                <tr>
+                  <th className="px-4 py-3 text-left font-semibold">학생</th>
+                  <th className="px-4 py-3 text-right font-semibold">출석</th>
+                  <th className="px-4 py-3 text-right font-semibold">결석</th>
+                  <th className="px-4 py-3 text-right font-semibold">출석률</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {scopedStudents.map((student) => {
+                  const row = studentSemesterAttendance(
+                    student.id,
+                    semesterRecords,
+                    selectedSemester,
+                  )
+                  return (
+                    <tr key={student.id}>
+                      <td className="px-4 py-3">{student.name}</td>
+                      <td className="px-4 py-3 text-right">{row.present}</td>
+                      <td className="px-4 py-3 text-right">{row.absent}</td>
+                      <td className="px-4 py-3 text-right">
+                        {formatAttendanceRate(row.rate)}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+
       {/* 모바일 출결 체크 FAB */}
       {isMobile && !studentDialogOpen && (
         <>
@@ -560,6 +691,18 @@ export default function AttendancePage() {
           </Button>
         </>
       )}
+
+      {canManageSemester && user ? (
+        <SemesterManageDialog
+          open={semesterDialogOpen}
+          onOpenChange={setSemesterDialogOpen}
+          semesters={semesters}
+          createdBy={user.uid}
+          onChanged={async () => {
+            await reloadSemesters()
+          }}
+        />
+      ) : null}
 
       {/* 학생 추가 다이얼로그 */}
       <StudentFormDialog
