@@ -21,6 +21,14 @@ import {
 } from '../../lib/sparks/sparksProgressPlan'
 import { getStudent } from '../../services/studentService'
 import { getAttendanceByStudent } from '../../services/attendanceService'
+import { listSemesters } from '../../services/semesterService'
+import type { Semester } from '../../models/Semester'
+import {
+  formatAttendanceRate,
+  pickCurrentSemester,
+  studentSemesterAttendance,
+} from '../../utils/attendanceRate'
+import { koreanDateKey } from '../../utils/date'
 import { getHandbookProgressByStudent } from '../../services/handbookService'
 import { getStudentHandbookSummary } from '../../services/sparksHandbookService'
 import { RecentNewsList } from '../../components/board/RecentNewsList'
@@ -41,6 +49,7 @@ interface ChildRecord {
   attendance: Attendance[]
   sparks: StudentHandbookSummary | null
   handbook: HandbookProgress[]
+  semester: Semester | null
 }
 
 function sparksHasProgress(summary: StudentHandbookSummary | null) {
@@ -106,6 +115,8 @@ export default function ParentDashboard() {
         const approved = parentLinks.filter(
           (link) => link.status === 'approved' && link.studentId,
         )
+        const semesters = await listSemesters().catch(() => [] as Semester[])
+        const currentSemester = pickCurrentSemester(semesters, koreanDateKey())
         const records = await Promise.all(
           approved.map(async (link) => {
             const studentId = link.studentId || ''
@@ -117,7 +128,14 @@ export default function ParentDashboard() {
                 () => [] as HandbookProgress[],
               ),
             ])
-            return { link, student, attendance, sparks, handbook }
+            return {
+              link,
+              student,
+              attendance,
+              sparks,
+              handbook,
+              semester: currentSemester,
+            }
           }),
         )
         if (cancelled) return
@@ -335,6 +353,18 @@ function ChildPanels({
           <CardTitle>출석 기록</CardTitle>
         </CardHeader>
         <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+          {record.semester && record.student ? (
+            <p className="mb-3 text-sm text-muted-foreground">
+              {record.semester.name} 출석률{' '}
+              {formatAttendanceRate(
+                studentSemesterAttendance(
+                  record.student.id,
+                  record.attendance,
+                  record.semester,
+                ).rate,
+              )}
+            </p>
+          ) : null}
           {attendance.length === 0 ? (
             <p className="text-sm text-muted-foreground">아직 출석 기록이 없습니다.</p>
           ) : (

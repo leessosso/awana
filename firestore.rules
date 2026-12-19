@@ -377,6 +377,58 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
+    function validSemester(data) {
+      return data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 80
+        && data.startDate is string
+        && data.startDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.endDate is string
+        && data.endDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.startDate <= data.endDate
+        && data.isActive is bool
+        && data.createdBy is string
+        && data.createdBy.size() > 0
+        && data.createdAt is timestamp;
+    }
+
+    // 학기. 조회는 활성 교사와 학부모. 추가·수정·삭제는 관리자급만.
+    match /semesters/{semesterId} {
+      allow read: if isStaff() || isParent();
+      allow create: if isChurchManager()
+        && validSemester(request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if isChurchManager()
+        && validSemester(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isChurchManager();
+    }
+
+    function validTeacherAttendance(data) {
+      return data.teacherId is string
+        && data.teacherId.size() > 0
+        && data.teacherName is string
+        && data.teacherName.size() > 0
+        && data.teacherName.size() <= 80
+        && data.date is string
+        && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.status in ['present', 'late', 'absent']
+        && data.checkedBy is string
+        && data.checkedBy.size() > 0
+        && data.createdAt is timestamp;
+    }
+
+    // 선생님 출석. 활성 교사만 읽고, 체크·수정·삭제는 관리자급만.
+    // 학부모는 읽기와 쓰기를 모두 막는다.
+    match /teacherAttendance/{recordId} {
+      allow read: if isStaff();
+      allow create, update: if isChurchManager()
+        && validTeacherAttendance(request.resource.data)
+        && request.resource.data.checkedBy == request.auth.uid;
+      allow delete: if isChurchManager();
+    }
+
     match /handbookProgress/{progressId} {
       allow read: if isStaff() || canReadChild(resource.data.studentId);
       allow write: if isStaff();
