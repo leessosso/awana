@@ -122,7 +122,7 @@ export function Navigation() {
             data-app-logo=""
             className={appLogoClass}
           >
-            AWANA LMS
+            AWANA 731
           </NavLink>
 
           {/* 데스크톱 네비게이션 */}
