@@ -49,7 +49,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-3xl">AWANA LMS</CardTitle>
+          <CardTitle className="text-3xl">AWANA 731</CardTitle>
           <CardDescription>
             선생님은 이름, 관리자는 이메일, 학부모는 휴대폰 번호로 로그인하세요
           </CardDescription>
