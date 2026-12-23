@@ -18,6 +18,9 @@ import {
   canManageNewsPost,
   canManageOfficerPost,
   canManageStudents,
+  canManageProfilePhotos,
+  canReadStudentPhoto,
+  canReadTeacherPhoto,
   canEditVisitRecord,
   canWriteVisitRecord,
   canManageTeacherPost,
@@ -158,8 +161,27 @@ const parentWithFlag = person({
   role: UserRole.PARENT,
   isAdmin: true,
 })
+const linkedParent = person({
+  uid: 'parent-linked',
+  role: UserRole.PARENT,
+  linkedStudentIds: ['student-1'],
+})
 assert(!isAdmin(parentWithFlag), '학부모는 관리자 플래그가 있어도 관리자가 아니다')
 assert(!canCreateTeacherAccount(parentWithFlag), '학부모는 선생님 계정을 만들지 못한다')
+assert(!canManageProfilePhotos(parentWithFlag), '학부모는 프로필 사진을 바꾸지 못한다')
+assert(!canReadTeacherPhoto(parentWithFlag), '학부모는 선생님 사진을 보지 못한다')
+assert(
+  !canReadStudentPhoto(parentWithFlag, 'student-1'),
+  '연결되지 않은 학부모는 학생 사진을 보지 못한다',
+)
+assert(
+  canReadStudentPhoto(linkedParent, 'student-1'),
+  '승인된 학부모는 본인 자녀 사진을 본다',
+)
+assert(
+  !canReadStudentPhoto(linkedParent, 'student-2'),
+  '학부모는 다른 학생 사진을 보지 못한다',
+)
 
 const officer = person({
   uid: 'officer',
@@ -181,6 +203,7 @@ assert(canManageNews(officer), '임원은 소식을 작성한다')
 assert(canReviewParentLinks(officer), '임원은 학부모 연결을 승인한다')
 assert(canManageSemesters(officer), '임원은 학기를 관리한다')
 assert(canManageTeacherAttendance(officer), '임원은 선생님 출석을 관리한다')
+assert(canManageProfilePhotos(officer), '임원은 프로필 사진을 바꾼다')
 assert(
   !canChangeUserActive(officer, flaggedAdmin),
   '임원은 관리자 계정의 활성 상태를 바꾸지 못한다',
@@ -229,6 +252,9 @@ assert(
 assert(!canManageNews(plainTeacher), '일반 선생님은 소식을 작성하지 못한다')
 assert(!isChurchManager(plainTeacher), '담임 선생님은 관리자급이 아니다')
 assert(!canManageStudents(plainTeacher), '일반 선생님은 학생 정보를 바꾸지 못한다')
+assert(!canManageProfilePhotos(plainTeacher), '일반 선생님은 프로필 사진을 바꾸지 못한다')
+assert(canReadStudentPhoto(plainTeacher, 'student-1'), '일반 선생님은 학생 사진을 본다')
+assert(canReadTeacherPhoto(plainTeacher), '일반 선생님은 선생님 사진을 본다')
 assert(!canReviewParentLinks(plainTeacher), '일반 선생님은 학부모 연결을 승인하지 못한다')
 assert(!canManageUsers(plainTeacher), '일반 선생님은 사용자 관리를 하지 못한다')
 assert(!canManageSemesters(plainTeacher), '일반 선생님은 학기를 바꾸지 못한다')
@@ -254,6 +280,7 @@ assert(canManageUsers(operations), '운영 선생님은 사용자 관리를 한�
 assert(canManageNews(operations), '운영 선생님은 소식을 작성한다')
 assert(canReviewParentLinks(operations), '운영 선생님은 학부모 연결을 승인한다')
 assert(canManageStudents(operations), '운영 선생님은 학생 정보를 바꾼다')
+assert(canManageProfilePhotos(operations), '운영 선생님은 프로필 사진을 바꾼다')
 assert(canManageSemesters(operations), '운영 선생님은 학기를 관리한다')
 assert(canManageTeacherAttendance(operations), '운영 선생님은 선생님 출석을 관리한다')
 assert(

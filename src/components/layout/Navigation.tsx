@@ -4,10 +4,10 @@ import { ChevronDown, Menu as MenuIcon, Moon, Sun, ArrowRight } from 'lucide-rea
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '../../store/authStore'
 import { UserRole } from '../../models/User'
-import { canAccessOfficerBoard } from '../../utils/permissions'
+import { canAccessOfficerBoard, isParent } from '../../utils/permissions'
 import { isSessionFeaturePath, SESSION_PRESENT_PATH } from '../../pages/session/sessionNavigation'
 import { useTheme } from '../../contexts/ThemeContext'
-import { Avatar, AvatarFallback } from '../ui/avatar'
+import { ProfileAvatar } from '../photos/ProfileAvatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -180,11 +180,18 @@ export function Navigation() {
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <button className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
-                  <Avatar className="h-8 w-8">
-                    <AvatarFallback className="bg-primary text-primary-foreground text-sm">
+                  {user && !isParent(user) ? (
+                    <ProfileAvatar
+                      kind="user"
+                      id={user.uid}
+                      name={user.displayName}
+                      className="h-8 w-8"
+                    />
+                  ) : (
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm text-primary-foreground">
                       {getInitials(user?.displayName)}
-                    </AvatarFallback>
-                  </Avatar>
+                    </span>
+                  )}
                   <div className="text-left">
                     <div className="text-sm font-medium text-foreground">
                       {accountLabel}
@@ -263,11 +270,17 @@ export function Navigation() {
                 {user && (
                   <div className="mt-6 mb-4">
                     <div className="flex items-center gap-3 px-2 py-3">
-                      <Avatar className="h-10 w-10">
-                        <AvatarFallback className="bg-primary text-primary-foreground">
+                      {!isParent(user) ? (
+                        <ProfileAvatar
+                          kind="user"
+                          id={user.uid}
+                          name={user.displayName}
+                        />
+                      ) : (
+                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground">
                           {getInitials(user.displayName)}
-                        </AvatarFallback>
-                      </Avatar>
+                        </span>
+                      )}
                       <div>
                         <div className="text-sm font-medium">
                           {accountLabel}

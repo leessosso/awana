@@ -1,7 +1,6 @@
 import {
   Edit as EditIcon,
   Trash2 as DeleteIcon,
-  User as PersonIcon,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import type { Student } from '../../models/Student'
@@ -15,6 +14,7 @@ import { teamColors } from '../../models/GameTimeScore'
 import { getTeacherTeamLabel } from '../../constants/teacherAssignment'
 import { getCurrentTeacherId, resolveStudentTeam } from '../../utils/studentTeam'
 import { errorText, notifyError, notifySuccess } from '../../lib/notify'
+import { ProfileAvatar } from '../photos/ProfileAvatar'
 
 interface StudentCardProps {
   student: Student
@@ -105,9 +105,12 @@ export function StudentCard({
                   className="mr-3"
                 />
               )}
-              <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center mr-3">
-                <PersonIcon className="w-5 h-5 text-primary-foreground" />
-              </div>
+              <ProfileAvatar
+                kind="student"
+                id={student.id}
+                name={student.name}
+                className="mr-3"
+              />
               <button
                 type="button"
                 className="flex-grow text-left"

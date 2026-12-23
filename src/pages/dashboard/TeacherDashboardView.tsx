@@ -5,6 +5,7 @@ import { PageTitle } from '../../components/ui/PageTitle'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card'
 import { cn } from '../../lib/utils'
 import type { TeacherDashboardView } from './teacherDashboardModel'
+import { ProfileAvatar } from '../../components/photos/ProfileAvatar'
 
 interface TeacherDashboardViewProps {
   view: TeacherDashboardView
@@ -132,14 +133,21 @@ export function TeacherDashboardView({
             {view.assignedStudents.map((student) => (
               <li key={student.id}>
                 <Card>
-                  <CardContent className="flex items-baseline justify-between gap-3 p-4">
-                    <Link
-                      to={student.to}
-                      className="text-base font-medium underline-offset-4 hover:underline"
-                    >
-                      {student.name}
-                    </Link>
-                    <span className="text-sm text-muted-foreground">{student.meta}</span>
+                  <CardContent className="flex items-center justify-between gap-3 p-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <ProfileAvatar
+                        kind="student"
+                        id={student.id}
+                        name={student.name}
+                      />
+                      <Link
+                        to={student.to}
+                        className="truncate text-base font-medium underline-offset-4 hover:underline"
+                      >
+                        {student.name}
+                      </Link>
+                    </div>
+                    <span className="shrink-0 text-sm text-muted-foreground">{student.meta}</span>
                   </CardContent>
                 </Card>
               </li>
@@ -163,14 +171,21 @@ export function TeacherDashboardView({
               <li key={student.id}>
                 <Card>
                   <CardContent className="space-y-2 p-4 sm:p-6">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <Link
-                        to={student.to}
-                        className="text-base font-medium underline-offset-4 hover:underline"
-                      >
-                        {student.name}
-                      </Link>
-                      <span className="text-sm text-muted-foreground">{student.meta}</span>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <ProfileAvatar
+                          kind="student"
+                          id={student.id}
+                          name={student.name}
+                        />
+                        <Link
+                          to={student.to}
+                          className="truncate text-base font-medium underline-offset-4 hover:underline"
+                        >
+                          {student.name}
+                        </Link>
+                      </div>
+                      <span className="shrink-0 text-sm text-muted-foreground">{student.meta}</span>
                     </div>
                     <ul className="space-y-1 text-sm">
                       {student.reasons.map((reason) => (

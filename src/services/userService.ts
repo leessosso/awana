@@ -270,6 +270,7 @@ export async function deleteInactiveAccount(
   try {
     await commitWrites(database, writes)
     const userBatch = writeBatch(database)
+    userBatch.delete(doc(database, 'users', account.uid, 'photo', 'profile'))
     userBatch.delete(doc(database, 'users', account.uid))
     await userBatch.commit()
   } catch (error) {

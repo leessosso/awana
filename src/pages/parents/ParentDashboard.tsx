@@ -42,6 +42,7 @@ import {
 import { formatDateShort } from '../../utils/date'
 import { errorText, notifyError, notifySuccess } from '../../lib/notify'
 import { cn } from '../../lib/utils'
+import { ProfileAvatar } from '../../components/photos/ProfileAvatar'
 
 interface ChildRecord {
   link: ParentLink
@@ -346,7 +347,17 @@ function ChildPanels({
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-semibold">{name}</h2>
+      <div className="flex min-w-0 items-center gap-3">
+        {record.student?.id ? (
+          <ProfileAvatar
+            kind="student"
+            id={record.student.id}
+            name={name}
+            className="h-12 w-12"
+          />
+        ) : null}
+        <h2 className="text-xl font-semibold">{name}</h2>
+      </div>
 
       <Card>
         <CardHeader className="p-4 sm:p-6">

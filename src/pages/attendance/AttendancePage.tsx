@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLoaderData, useRevalidator, useSearchParams } from 'react-router-dom'
 import {
-  User as UserIcon,
   CheckCircle2,
   Circle,
   Calendar,
@@ -35,7 +34,7 @@ import { Input } from '../../components/ui'
 import { Card, CardContent } from '../../components/ui'
 import { Badge } from '../../components/ui'
 import { Alert, AlertDescription } from '../../components/ui'
-import { Avatar, AvatarFallback } from '../../components/ui'
+import { ProfileAvatar } from '../../components/photos/ProfileAvatar'
 import { DataTable } from '../../components/data-visualization/DataTable'
 import { StudentFormDialog } from '../../components/forms'
 import { errorText, notifyError, notifyQuiet } from '../../lib/notify'
@@ -299,6 +298,12 @@ export default function AttendancePage() {
       header: '학생 이름',
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
+          <ProfileAvatar
+            kind="student"
+            id={row.original.id}
+            name={row.original.name}
+            className="h-8 w-8"
+          />
           <Link
             to={`/students/${row.original.id}`}
             className="font-medium underline-offset-4 hover:underline"
@@ -543,11 +548,11 @@ export default function AttendancePage() {
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4 flex-1">
-                      <Avatar className="h-10 w-10 bg-primary">
-                        <AvatarFallback className="bg-primary text-primary-foreground">
-                          <UserIcon className="h-5 w-5" />
-                        </AvatarFallback>
-                      </Avatar>
+                      <ProfileAvatar
+                        kind="student"
+                        id={student.id}
+                        name={student.name}
+                      />
                       <div>
                         <Link
                           to={`/students/${student.id}`}
