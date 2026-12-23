@@ -66,6 +66,7 @@ import {
 import { normalizeLoginInput } from '../utils/loginIdentity'
 import { errorText, notifyError, notifySuccess } from '../lib/notify'
 import { ParentLinksSection } from './parents/ParentLinksPage'
+import { ProfilePhotoEditor } from '../components/photos/ProfilePhotoEditor'
 
 const INITIAL_TEACHER_PASSWORD = '123456'
 const DEFAULT_TEACHER_PROGRAM: TeacherProgram = 'Sparks'
@@ -794,7 +795,7 @@ export default function SettingsPage() {
                       className="rounded-md border p-3 space-y-3"
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <div className={inactive ? 'opacity-60' : undefined}>
+                        <div className={`min-w-0 ${inactive ? 'opacity-60' : ''}`}>
                           <p className="font-medium">
                             {teacher.displayName}{' '}
                             {inactive ? (
@@ -857,6 +858,13 @@ export default function SettingsPage() {
                           )}
                         </div>
                       </div>
+                      {parentAccount ? null : (
+                        <ProfilePhotoEditor
+                          kind="user"
+                          id={teacher.uid}
+                          name={teacher.displayName}
+                        />
+                      )}
                       {parentAccount ? null : (
                       <div className="grid gap-2 md:grid-cols-3">
                         <Select

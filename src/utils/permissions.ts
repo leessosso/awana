@@ -113,6 +113,26 @@ export function canManageStudents(user: User | null): boolean {
   return isChurchManager(user)
 }
 
+/** 학생·선생님 프로필 사진 업로드·변경·삭제. 일반 선생님과 학부모는 불가. */
+export function canManageProfilePhotos(user: User | null): boolean {
+  return isChurchManager(user)
+}
+
+/** 학생 프로필 사진 조회. 교직원은 전체, 학부모는 승인된 자녀만. */
+export function canReadStudentPhoto(
+  user: User | null,
+  studentId: string,
+): boolean {
+  if (!isAccountActive(user) || !user || !studentId) return false
+  if (isTeacher(user)) return true
+  return isParent(user) && (user.linkedStudentIds || []).includes(studentId)
+}
+
+/** 선생님 프로필 사진 조회. 활성 교직원만. 학부모는 볼 수 없다. */
+export function canReadTeacherPhoto(user: User | null): boolean {
+  return isAccountActive(user) && isTeacher(user)
+}
+
 /** 심방 기록 추가. 활성 선생님이면 담임·보조도 된다. 학부모는 제외한다. */
 export function canWriteVisitRecord(user: User | null): boolean {
   return isAccountActive(user) && isTeacher(user)

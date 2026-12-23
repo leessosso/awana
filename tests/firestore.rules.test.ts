@@ -78,6 +78,10 @@ async function seed(env: RulesTestEnvironment) {
       specialNote: '알레르기',
       visitNote: '지난 심방',
     })
+    await setDoc(doc(db, 'students', 'student-2'), {
+      name: '다른아이',
+      club: 'T&T',
+    })
     await setDoc(
       doc(db, 'users', 'assistant'),
       userDoc({
@@ -436,6 +440,66 @@ async function main() {
     )
     await assertSucceeds(
       deleteDoc(doc(ops, 'teacherAttendance', '2026-03-15_teacher')),
+    )
+
+    const jpegDataUrl =
+      'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA='
+    const photoPayload = (updatedBy: string) => ({
+      dataUrl: jpegDataUrl,
+      mimeType: 'image/jpeg',
+      byteSize: 120,
+      width: 1,
+      height: 1,
+      updatedAt: Timestamp.now(),
+      updatedBy,
+    })
+
+    await assertFails(
+      setDoc(doc(teacher, 'students', 'student-1', 'photo', 'profile'), photoPayload('teacher')),
+    )
+    await assertFails(
+      setDoc(doc(parent, 'students', 'student-1', 'photo', 'profile'), photoPayload('parent')),
+    )
+    await assertSucceeds(
+      setDoc(doc(ops, 'students', 'student-1', 'photo', 'profile'), photoPayload('ops')),
+    )
+    await assertSucceeds(getDoc(doc(teacher, 'students', 'student-1', 'photo', 'profile')))
+    await assertSucceeds(getDoc(doc(assistant, 'students', 'student-1', 'photo', 'profile')))
+    await assertSucceeds(getDoc(doc(parent, 'students', 'student-1', 'photo', 'profile')))
+    await assertSucceeds(
+      setDoc(doc(ops, 'students', 'student-2', 'photo', 'profile'), photoPayload('ops')),
+    )
+    await assertFails(getDoc(doc(parent, 'students', 'student-2', 'photo', 'profile')))
+    await assertFails(
+      setDoc(doc(ops, 'students', 'student-1', 'photo', 'profile'), {
+        ...photoPayload('ops'),
+        dataUrl: 'data:image/png;base64,aaaa',
+        mimeType: 'image/png',
+      }),
+    )
+    await assertFails(
+      setDoc(doc(officer, 'students', 'student-1', 'photo', 'profile'), {
+        ...photoPayload('officer'),
+        dataUrl: `data:image/jpeg;base64,${'A'.repeat(120000)}`,
+        byteSize: 90000,
+      }),
+    )
+    await assertSucceeds(
+      setDoc(doc(officer, 'users', 'teacher', 'photo', 'profile'), photoPayload('officer')),
+    )
+    await assertSucceeds(getDoc(doc(teacher, 'users', 'ops', 'photo', 'profile')))
+    await assertFails(getDoc(doc(parent, 'users', 'teacher', 'photo', 'profile')))
+    await assertFails(
+      setDoc(doc(teacher, 'users', 'ops', 'photo', 'profile'), photoPayload('teacher')),
+    )
+    await assertFails(
+      setDoc(doc(ops, 'users', 'parent', 'photo', 'profile'), photoPayload('ops')),
+    )
+    await assertSucceeds(
+      deleteDoc(doc(ops, 'students', 'student-1', 'photo', 'profile')),
+    )
+    await assertFails(
+      deleteDoc(doc(teacher, 'users', 'teacher', 'photo', 'profile')),
     )
   } finally {
     await env.cleanup()

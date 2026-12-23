@@ -256,6 +256,19 @@ service cloud.firestore {
       allow delete: if isAdmin()
         && request.auth.uid != userId
         && resource.data.get('isActive', true) == false;
+
+      // 선생님 얼굴 사진. 목록 문서와 분리해 users 조회 페이로드를 키우지 않는다.
+      // 학부모는 선생님 사진을 읽지 못한다.
+      match /photo/{photoId} {
+        allow get: if isStaff() && photoId == 'profile';
+        allow list: if isStaff();
+        allow create, update: if isChurchManager()
+          && photoId == 'profile'
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.role != 'parent'
+          && validProfilePhoto(request.resource.data);
+        allow delete: if isChurchManager() && photoId == 'profile';
+      }
     }
 
     // 로그인 전 이름 또는 휴대폰 번호 -> 이메일
@@ -304,6 +317,42 @@ service cloud.firestore {
         );
     }
 
+    function validProfilePhoto(data) {
+      return data.keys().hasOnly([
+          'dataUrl',
+          'mimeType',
+          'byteSize',
+          'width',
+          'height',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.dataUrl is string
+        && data.dataUrl.size() > 32
+        && data.dataUrl.size() <= 120000
+        && (
+          (
+            data.mimeType == 'image/jpeg'
+            && data.dataUrl.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')
+          )
+          || (
+            data.mimeType == 'image/webp'
+            && data.dataUrl.matches('^data:image/webp;base64,[A-Za-z0-9+/=]+$')
+          )
+        )
+        && data.byteSize is int
+        && data.byteSize > 0
+        && data.byteSize <= 90000
+        && data.width is int
+        && data.width > 0
+        && data.width <= 256
+        && data.height is int
+        && data.height > 0
+        && data.height <= 256
+        && data.updatedAt is timestamp
+        && data.updatedBy == request.auth.uid;
+    }
+
     function validVisitRecord(data) {
       return data.target is string
         && data.target.size() > 0
@@ -347,6 +396,17 @@ service cloud.firestore {
           && docId == 'profile'
           && validPrivateProfile(request.resource.data);
         allow delete: if isChurchManager();
+      }
+
+      // 학생 얼굴 사진. 학부모는 승인·연결된 자녀만 읽는다.
+      match /photo/{photoId} {
+        allow get: if photoId == 'profile' && (isStaff() || canReadChild(studentId));
+        allow list: if isStaff();
+        allow create, update: if isChurchManager()
+          && photoId == 'profile'
+          && exists(/databases/$(database)/documents/students/$(studentId))
+          && validProfilePhoto(request.resource.data);
+        allow delete: if isChurchManager() && photoId == 'profile';
       }
 
       match /visitRecords/{recordId} {

@@ -419,9 +419,13 @@ export async function deleteStudent(studentId: string): Promise<void> {
       const visitSnap = await getDocs(
         collection(db, 'students', studentId, 'visitRecords'),
       )
+      const photoSnap = await getDocs(
+        collection(db, 'students', studentId, 'photo'),
+      )
       const batch = writeBatch(db)
       privateSnap.docs.forEach((item) => batch.delete(item.ref))
       visitSnap.docs.forEach((item) => batch.delete(item.ref))
+      photoSnap.docs.forEach((item) => batch.delete(item.ref))
       batch.delete(doc(db, 'students', studentId))
       await batch.commit()
     } catch (error) {

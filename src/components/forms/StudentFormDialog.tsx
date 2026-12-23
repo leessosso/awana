@@ -37,6 +37,7 @@ import {
 } from '../ui/select'
 import { errorText, notifyError, notifySuccess } from '../../lib/notify'
 import { getPrivateProfile } from '../../services/studentPrivateService'
+import { ProfilePhotoEditor } from '../photos/ProfilePhotoEditor'
 
 interface StudentFormDialogProps {
   open: boolean
@@ -269,6 +270,10 @@ export function StudentFormDialog({
                 : '새로운 학생을 등록합니다.'}
           </DialogDescription>
         </DialogHeader>
+
+        {student ? (
+          <ProfilePhotoEditor kind="student" id={student.id} name={student.name} />
+        ) : null}
 
         <fieldset disabled={readOnly} className="min-w-0 space-y-4 border-0 p-0">
           {/* 이름 */}

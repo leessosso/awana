@@ -14,6 +14,7 @@ import { formatDate } from '../../utils/date'
 import { canEditVisitRecord, canManageStudents, canWriteVisitRecord } from '../../utils/permissions'
 import { resolveStudentTeam } from '../../utils/studentTeam'
 import { errorText, notifyError, notifySuccess } from '../../lib/notify'
+import { ProfilePhotoEditor } from '../../components/photos/ProfilePhotoEditor'
 import {
   createVisitRecord,
   deleteVisitRecord,
@@ -61,17 +62,20 @@ export function StudentInfoView({
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+        <div className="min-w-0 space-y-3">
           <p className="text-sm text-muted-foreground">
             <Link to="/students" className="underline-offset-4 hover:underline">
               학생 관리
             </Link>
           </p>
-          <PageTitle className="mt-1">{student.name}</PageTitle>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {clubLabel(student.club)}
-            {team ? ` · ${getTeacherTeamLabel(team)}` : ''} · 담당 {teacherName}
-          </p>
+          <ProfilePhotoEditor kind="student" id={student.id} name={student.name} />
+          <div className="min-w-0">
+            <PageTitle>{student.name}</PageTitle>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {clubLabel(student.club)}
+              {team ? ` · ${getTeacherTeamLabel(team)}` : ''} · 담당 {teacherName}
+            </p>
+          </div>
         </div>
         {canEditProfile && onEdit ? (
           <Button type="button" variant="outline" className="h-11" onClick={onEdit}>

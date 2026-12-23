@@ -43,6 +43,7 @@ import {
 } from '../../utils/attendanceRate'
 import { koreanDateKey } from '../../utils/date'
 import { errorText, notifyError, notifyQuiet } from '../../lib/notify'
+import { ProfileAvatar } from '../../components/photos/ProfileAvatar'
 
 function teacherAffiliation(teacher: User) {
   const parts = [
@@ -289,9 +290,16 @@ export default function TeacherAttendancePage() {
             return (
               <Card key={teacher.uid}>
                 <CardContent className="space-y-3 p-4">
-                  <div>
-                    <p className="font-semibold">{teacher.displayName}</p>
-                    <p className={captionClass}>{teacherAffiliation(teacher)}</p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <ProfileAvatar
+                      kind="user"
+                      id={teacher.uid}
+                      name={teacher.displayName}
+                    />
+                    <div className="min-w-0">
+                      <p className="font-semibold">{teacher.displayName}</p>
+                      <p className={captionClass}>{teacherAffiliation(teacher)}</p>
+                    </div>
                   </div>
                   <p className="text-sm">
                     {teacherAttendanceLabel(record?.status)}
@@ -340,7 +348,15 @@ export default function TeacherAttendancePage() {
                 return (
                   <tr key={teacher.uid}>
                     <td className="whitespace-nowrap px-3 py-3 sm:px-4 font-medium">
-                      {teacher.displayName}
+                      <div className="flex items-center gap-2">
+                        <ProfileAvatar
+                          kind="user"
+                          id={teacher.uid}
+                          name={teacher.displayName}
+                          className="h-8 w-8"
+                        />
+                        {teacher.displayName}
+                      </div>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 sm:px-4">{teacherAffiliation(teacher)}</td>
                     <td className="whitespace-nowrap px-3 py-3 sm:px-4">
