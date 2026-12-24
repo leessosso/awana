@@ -1,5 +1,6 @@
 import { PDFDocument } from 'pdf-lib'
 import fontkit from '@pdf-lib/fontkit'
+import { drawSparksAchievementCardHeader } from './achievementCardHeader'
 import { AttendanceStatus, type Attendance } from '../../models/Attendance'
 import type { Student } from '../../models/Student'
 import type { JewelSectionProgress } from '../../models/SparksHandbookProgress'
@@ -120,6 +121,8 @@ function drawAttendance(
 export async function fillSparksAchievementCard(
   template: ArrayBuffer,
   fontBytes: ArrayBuffer,
+  sparksLogoBytes: ArrayBuffer,
+  churchLogoBytes: ArrayBuffer,
   {
     student,
     progress,
@@ -131,10 +134,14 @@ export async function fillSparksAchievementCard(
   const pdfDoc = await PDFDocument.load(template)
   pdfDoc.registerFontkit(fontkit)
   const font = await pdfDoc.embedFont(fontBytes)
+  const sparksLogo = await pdfDoc.embedPng(sparksLogoBytes)
+  const churchLogo = await pdfDoc.embedPng(churchLogoBytes)
   const page = pdfDoc.getPages()[0]
   if (!page) {
     throw new Error('Sparks 성취기록카드 PDF 페이지를 찾을 수 없습니다.')
   }
+
+  drawSparksAchievementCardHeader(page, font, sparksLogo, churchLogo)
 
   const marks = student.achievementMarks
   const registered = student.clubRegisteredDate || student.createdAt

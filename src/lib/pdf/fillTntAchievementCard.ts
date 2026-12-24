@@ -1,5 +1,6 @@
 import { PDFDocument } from 'pdf-lib'
 import fontkit from '@pdf-lib/fontkit'
+import { drawTntAchievementCardHeader } from './achievementCardHeader'
 import { AttendanceStatus, type Attendance } from '../../models/Attendance'
 import type { Student } from '../../models/Student'
 import {
@@ -292,14 +293,21 @@ function drawBook(
 export async function fillTntAchievementCard(
   template: ArrayBuffer,
   fontBytes: ArrayBuffer,
+  tntLogoBytes: ArrayBuffer,
+  churchLogoBytes: ArrayBuffer,
   { student, attendance, years }: FillTntAchievementCardParams,
 ) {
   const pdfDoc = await PDFDocument.load(template)
   pdfDoc.registerFontkit(fontkit)
   const font = await pdfDoc.embedFont(fontBytes)
+  const tntLogo = await pdfDoc.embedPng(tntLogoBytes)
+  const churchLogo = await pdfDoc.embedPng(churchLogoBytes)
   const pages = pdfDoc.getPages()
 
-  pages.forEach((page) => drawHeader(page, font, student))
+  pages.forEach((page) => {
+    drawTntAchievementCardHeader(page, font, tntLogo, churchLogo)
+    drawHeader(page, font, student)
+  })
 
   TNT_BOOKS.forEach((book) => {
     const page = pages[tntPageIndex(book.track)]
