@@ -1,6 +1,7 @@
 import { rgb, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib'
 
 export const CHURCH_LOGO_PATH = 'logos/deungchon-church.png'
+export const SPARKS_LOGO_PATH = 'logos/sparks.png'
 export const TNT_LOGO_PATH = 'logos/tnt.png'
 
 const SPARKS_PAGE_HEIGHT = 842
@@ -61,44 +62,52 @@ function drawLogo({
 export function drawSparksAchievementCardHeader(
   page: PDFPage,
   font: PDFFont,
+  sparksLogo: PDFImage,
   churchLogo: PDFImage,
 ) {
-  // 템플릿의 영문 SPARKS 제목만 가리고, 기존 스팍스 로고는 그대로 둔다.
+  // 템플릿에 박힌 스팍스 로고와 SPARKS 제목을 모두 가린 뒤 다시 배치한다.
   page.drawRectangle({
-    x: 238,
+    x: 30,
     y: SPARKS_PAGE_HEIGHT - 58.8,
-    width: 330,
-    height: 28.5,
+    width: 540,
+    height: 30.8,
     color: rgb(1, 1, 1),
   })
 
-  const sparksLogoRight = 233.6
-  const sparksLogoTop = 33.1
-  const sparksLogoHeight = 21.3
-  const logoCenter = sparksLogoTop + sparksLogoHeight / 2
+  const tableLeft = 36.4
   const tableRight = 565.2
+  const tableCenter = (tableLeft + tableRight) / 2
+  const sparksHeight = 22
   const churchHeight = 24
+  const bandCenter = 43.75
+  const sparksTop = bandCenter - sparksHeight / 2
   const churchWidth = churchHeight * (churchLogo.width / churchLogo.height)
   const churchX = tableRight - churchWidth
-  const churchTop = logoCenter - churchHeight / 2
+
+  drawLogo({
+    page,
+    image: sparksLogo,
+    x: tableLeft,
+    top: sparksTop,
+    height: sparksHeight,
+    pageHeight: SPARKS_PAGE_HEIGHT,
+  })
 
   drawLogo({
     page,
     image: churchLogo,
     x: churchX,
-    top: churchTop,
+    top: bandCenter - churchHeight / 2,
     height: churchHeight,
     pageHeight: SPARKS_PAGE_HEIGHT,
   })
 
-  const titleLeft = sparksLogoRight + 8
-  const titleRight = churchX - 10
   drawCenteredTitle({
     page,
     font,
     text: '스팍스 성취기록카드',
-    centerX: (titleLeft + titleRight) / 2,
-    centerTop: logoCenter,
+    centerX: tableCenter,
+    centerTop: bandCenter,
     size: 17,
     pageHeight: SPARKS_PAGE_HEIGHT,
   })

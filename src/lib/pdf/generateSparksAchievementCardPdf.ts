@@ -10,8 +10,15 @@ export type { FillSparksAchievementCardParams }
 export async function generateSparksAchievementCardPdf(
   params: FillSparksAchievementCardParams,
 ) {
-  const { template, fontBytes, churchLogoBytes } = await loadSparksCardAssets()
-  return fillSparksAchievementCard(template, fontBytes, churchLogoBytes, params)
+  const { template, fontBytes, sparksLogoBytes, churchLogoBytes } =
+    await loadSparksCardAssets()
+  return fillSparksAchievementCard(
+    template,
+    fontBytes,
+    sparksLogoBytes,
+    churchLogoBytes,
+    params,
+  )
 }
 
 export function createSparksAchievementCardFilename(studentName: string) {

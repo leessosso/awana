@@ -1,5 +1,9 @@
 import koreanFontUrl from '../../assets/fonts/NanumGothic-Regular.ttf?url'
-import { CHURCH_LOGO_PATH, TNT_LOGO_PATH } from './achievementCardHeader'
+import {
+  CHURCH_LOGO_PATH,
+  SPARKS_LOGO_PATH,
+  TNT_LOGO_PATH,
+} from './achievementCardHeader'
 import { SPARKS_TEMPLATE_PATH } from './sparksAchievementCardLayout'
 import { TNT_TEMPLATE_PATH } from './tntAchievementCardLayout'
 
@@ -17,12 +21,13 @@ export async function fetchAssetBytes(url: string, label: string) {
 }
 
 export async function loadSparksCardAssets() {
-  const [template, fontBytes, churchLogoBytes] = await Promise.all([
+  const [template, fontBytes, sparksLogoBytes, churchLogoBytes] = await Promise.all([
     fetchAssetBytes(getAssetUrl(SPARKS_TEMPLATE_PATH), 'Sparks 양식'),
     fetchAssetBytes(koreanFontUrl, '한글 폰트'),
+    fetchAssetBytes(getAssetUrl(SPARKS_LOGO_PATH), '스팍스 로고'),
     fetchAssetBytes(getAssetUrl(CHURCH_LOGO_PATH), '등촌교회 로고'),
   ])
-  return { template, fontBytes, churchLogoBytes }
+  return { template, fontBytes, sparksLogoBytes, churchLogoBytes }
 }
 
 export async function loadTntCardAssets() {
