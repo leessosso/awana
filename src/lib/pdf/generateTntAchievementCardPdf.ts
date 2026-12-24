@@ -2,20 +2,23 @@ import {
   fillTntAchievementCard,
   type FillTntAchievementCardParams,
 } from './fillTntAchievementCard'
-import { loadCardTemplateAndFont } from './loadCardAssets'
+import { loadTntCardAssets } from './loadCardAssets'
 import { achievementCardFilename } from './pdfDrawing'
-import { TNT_TEMPLATE_PATH } from './tntAchievementCardLayout'
 
 export type { FillTntAchievementCardParams }
 
 export async function generateTntAchievementCardPdf(
   params: FillTntAchievementCardParams,
 ) {
-  const [template, fontBytes] = await loadCardTemplateAndFont(
-    TNT_TEMPLATE_PATH,
-    'T&T 양식',
+  const { template, fontBytes, tntLogoBytes, churchLogoBytes } =
+    await loadTntCardAssets()
+  return fillTntAchievementCard(
+    template,
+    fontBytes,
+    tntLogoBytes,
+    churchLogoBytes,
+    params,
   )
-  return fillTntAchievementCard(template, fontBytes, params)
 }
 
 export function createTntAchievementCardFilename(studentName: string) {
