@@ -11,7 +11,6 @@ import type { Student } from '../../models/Student'
 import type { TeamActivitySession } from '../../models/TeamActivityScore'
 import type { TeacherProgram, TeacherTeam, User } from '../../models/User'
 import { canManageNews, canReviewParentLinks } from '../../utils/permissions'
-import { SESSION_PRESENT_PATH } from '../session/sessionNavigation'
 import {
   isAssignedToTeacher,
   resolveStudentTeam,
@@ -227,9 +226,6 @@ export function buildTeacherDashboard(input: TeacherDashboardInput): TeacherDash
     now,
   })
 
-  const scoreProgram = input.user.program || 'Sparks'
-  const meetingQuery = `date=${meeting.dateKey}&program=${encodeURIComponent(scoreProgram)}`
-
   return {
     greeting: `안녕하세요, ${input.user.displayName || '선생님'}님`,
     subtitle: subtitle(input.user, canToggleScope, input.showAll),
@@ -246,11 +242,7 @@ export function buildTeacherDashboard(input: TeacherDashboardInput): TeacherDash
     tasks,
     meetingTitle: meeting.headline,
     meetingDetail: meeting.detail,
-    meetingLinks: [
-      { label: '출석 체크', to: `/attendance?date=${meeting.dateKey}` },
-      { label: '진행 슬라이드', to: SESSION_PRESENT_PATH },
-      { label: '점수 입력', to: `/team-activity-score?${meetingQuery}` },
-    ],
+    meetingLinks: meetingShortcutLinks(input.user, meeting),
     watchNote:
       '연속 결석: 출석이 기록된 최근 모임부터 거슬러, 결석이 2회 이상 이어진 아이입니다. 출석 표시가 없는 모임은 결석으로 세지 않고 그 앞에서 멈춥니다. 진도 정체: 최근 21일 동안 새 통과 기록이 없는 아이입니다. Sparks는 세 권을 모두 마친 아이와, 등록한 지 21일이 안 된 아이를 빼니다. T&T 통과일은 발견·Silver·Gold 칸에 적힌 날짜입니다.',
     watchStudents: watch.slice(0, WATCH_LIMIT),
@@ -568,6 +560,19 @@ function subtitle(user: User, canToggleScope: boolean, showAll: boolean): string
     user.team ? getTeacherTeamLabel(user.team) : '',
   ].filter(Boolean)
   return `내 담당 · ${parts.join(' ')}`
+}
+
+function meetingShortcutLinks(
+  user: User,
+  meeting: MeetingInfo,
+): { label: string; to: string }[] {
+  const program = user.program || 'Sparks'
+  const meetingQuery = `date=${meeting.dateKey}&program=${encodeURIComponent(program)}`
+  return [
+    { label: '핸드북 검사', to: `/handbook?${meetingQuery}` },
+    { label: '팀활동 점수', to: `/team-activity-score?${meetingQuery}` },
+    { label: '출석 관리', to: `/attendance?date=${meeting.dateKey}` },
+  ]
 }
 
 function meetingFrom(dateKey: string, today: string, inferred: boolean, detail: string): MeetingInfo {

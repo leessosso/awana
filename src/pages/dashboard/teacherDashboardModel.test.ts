@@ -201,9 +201,50 @@ assert(
   '담당 아이 이름은 학생 정보로 연결한다',
 )
 
+const sparksMeetingLinks = view([]).meetingLinks
 assert(
-  view([]).meetingLinks.find((link) => link.label === '진행 슬라이드')?.to === '/session/present',
-  '이번 모임 진행 슬라이드는 진행대를 연다',
+  sparksMeetingLinks.map((link) => link.label).join() === '핸드북 검사,팀활동 점수,출석 관리',
+  '이번 모임 바로가기는 핸드북 검사, 팀활동 점수, 출석 관리 순서다',
+)
+assert(
+  sparksMeetingLinks.every((link) => link.label !== '진행 슬라이드'),
+  '이번 모임 바로가기에는 진행 슬라이드가 없다',
+)
+assert(
+  sparksMeetingLinks[0]?.to === '/handbook?date=2026-12-15&program=Sparks',
+  '핸드북 검사는 담당 클럽과 이번 모임 날짜로 연다',
+)
+assert(
+  sparksMeetingLinks[1]?.to === '/team-activity-score?date=2026-12-15&program=Sparks',
+  '팀활동 점수는 담당 클럽과 이번 모임 날짜로 연다',
+)
+assert(
+  sparksMeetingLinks[2]?.to === '/attendance?date=2026-12-15',
+  '출석 관리는 이번 모임 날짜로 연다',
+)
+
+const tntTeacher = teacher({ uid: 'tnt-1', displayName: '티앤티선생', program: 'T&T', team: 'blue' })
+const tntLinks = buildTeacherDashboard({
+  user: tntTeacher,
+  students: [],
+  attendances: [],
+  sparksSummaries: [],
+  handbookProgress: [],
+  news: [],
+  pendingParentLinks: [],
+  teamScores: [],
+  teamScoresLoaded: false,
+  teachers: [tntTeacher],
+  showAll: false,
+  now,
+}).meetingLinks
+assert(
+  tntLinks[0]?.to === '/handbook?date=2026-12-15&program=T%26T',
+  'T&T 선생님의 핸드북 검사는 T&T 클럽으로 연다',
+)
+assert(
+  tntLinks[1]?.to === '/team-activity-score?date=2026-12-15&program=T%26T',
+  'T&T 선생님의 팀활동 점수는 T&T 클럽으로 연다',
 )
 
 console.log('teacher dashboard team scope ok')

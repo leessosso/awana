@@ -2,7 +2,7 @@ import { slidesForPresentation, type SessionSlide } from './sessionPlan'
 
 export const SESSION_CHANNEL = 'awana-session-live'
 
-/** 메뉴와 대시보드에서 진행 슬라이드를 열 때 바로 들어가는 진행대 */
+/** 메뉴에서 진행 슬라이드를 열 때 바로 들어가는 진행대 */
 export const SESSION_PRESENT_PATH = '/session/present'
 
 /** 한 화면, 진행대, 관객 화면처럼 진행 슬라이드에 속한 주소인지 */
