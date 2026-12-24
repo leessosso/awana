@@ -21,6 +21,9 @@ import { Badge } from '../../components/ui'
 import { Alert, AlertDescription } from '../../components/ui'
 import { errorText, notifyError, notifyQuiet, notifySuccess } from '../../lib/notify'
 import { choiceRowClass, groupHeadingClass } from '../../components/ui/typeScale'
+import { koreanDateKey } from '../../utils/date'
+import { canEditSaturdayRecord } from '../../utils/saturdayRecordLock'
+import { SaturdayRecordLockNotice } from '../../components/attendance/SaturdayRecordLockNotice'
 const TEAMS = ['green', 'yellow', 'blue', 'red'] as const
 
 const teamButtonClassNames = {
@@ -35,15 +38,9 @@ export default function GameTimePage() {
   const { user } = useAuthStore()
   const [searchParams, setSearchParams] = useSearchParams()
 
-  // 한국 시간 기준 오늘 날짜 계산
-  const getKoreanDateString = () => {
-    const now = new Date()
-    const koreanTime = new Date(now.getTime() + 9 * 60 * 60 * 1000)
-    return koreanTime.toISOString().split('T')[0]
-  }
-
-  const selectedDate = searchParams.get('date') || getKoreanDateString()
+  const selectedDate = searchParams.get('date') || koreanDateKey()
   const selectedProgram = (searchParams.get('program') as GameTimeProgram) || Club.SPARKS
+  const canEditSelectedDate = canEditSaturdayRecord(user, selectedDate)
 
   const handleDateChange = (date: string) => {
     setIsEditing(false)
@@ -85,16 +82,14 @@ export default function GameTimePage() {
   }, [currentSession, isEditing])
 
   // 오늘 날짜인지 확인
-  const isToday = () => {
-    const today = getKoreanDateString()
-    return selectedDate === today
-  }
+  const isToday = () => selectedDate === koreanDateKey()
 
   // 게임 점수 추가/차감
   const handleAddGameScore = (
     team: 'green' | 'yellow' | 'blue' | 'red',
     score: number,
   ) => {
+    if (!canEditSelectedDate) return
     const newScoreEvent: ScoreEvent = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
       team,
@@ -108,6 +103,7 @@ export default function GameTimePage() {
 
   // 게임 점수 삭제
   const handleDeleteGameScore = (id: string) => {
+    if (!canEditSelectedDate) return
     const removed = gameScores.find((gs) => gs.id === id)
     setGameScores(gameScores.filter((gs) => gs.id !== id))
     setIsEditing(true)
@@ -165,7 +161,7 @@ export default function GameTimePage() {
 
   // 저장
   const handleSave = async () => {
-    if (!user) return
+    if (!user || !canEditSelectedDate) return
 
     try {
       const sessionData: GameTimeSessionFormData = {
@@ -190,7 +186,7 @@ export default function GameTimePage() {
 
   // 삭제
   const handleDelete = async () => {
-    if (!currentSession) return
+    if (!currentSession || !canEditSelectedDate) return
 
     if (
       !confirm(`정말로 이 ${selectedProgram} 게임시간 기록을 삭제하시겠습니까?`)
@@ -254,7 +250,7 @@ export default function GameTimePage() {
           </label>
         </div>
         <div className="ml-auto flex gap-2">
-          {currentSession && isToday() ? (
+          {currentSession && isToday() && canEditSelectedDate ? (
             <Button
               variant="destructive"
               onClick={handleDelete}
@@ -264,7 +260,10 @@ export default function GameTimePage() {
               삭제
             </Button>
           ) : null}
-          <Button onClick={handleSave} disabled={isLoading || !isEditing}>
+          <Button
+            onClick={handleSave}
+            disabled={isLoading || !isEditing || !canEditSelectedDate}
+          >
             {currentSession ? (
               <>
                 <Edit className="mr-1 h-4 w-4" />
@@ -286,6 +285,8 @@ export default function GameTimePage() {
         </Alert>
       ) : null}
 
+      <SaturdayRecordLockNotice locked={!canEditSelectedDate} />
+
       <div className="flex min-h-0 flex-1 flex-col gap-3 [@media(orientation:landscape)_and_(min-height:560px)]:flex-row-reverse">
         <section className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 [@media(orientation:landscape)_and_(min-height:560px)]:min-w-0 [@media(orientation:landscape)_and_(min-height:560px)]:flex-1 [@media(orientation:landscape)_and_(min-height:560px)]:content-start">
           {TEAMS.map((team) => {
@@ -306,7 +307,7 @@ export default function GameTimePage() {
                       variant="outline"
                       onClick={() => handleAddGameScore(team, score)}
                       className={`h-12 touch-manipulation px-1 text-base font-semibold [@media(orientation:landscape)_and_(min-height:560px)]:h-[clamp(3.25rem,11vh,6.25rem)] ${teamButtonClassNames[team]}`}
-                      disabled={isLoading}
+                      disabled={isLoading || !canEditSelectedDate}
                     >
                       +{score}
                     </Button>
@@ -384,7 +385,7 @@ export default function GameTimePage() {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleDeleteGameScore(event.id)}
-                        disabled={isLoading}
+                        disabled={isLoading || !canEditSelectedDate}
                         className="h-11 w-11 p-0"
                       >
                         <X className="h-3.5 w-3.5" />

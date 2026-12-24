@@ -52,7 +52,9 @@ import {
   uniqueMeetingDates,
 } from '../../utils/attendanceRate'
 import { koreanDateKey } from '../../utils/date'
+import { canEditSaturdayRecord } from '../../utils/saturdayRecordLock'
 import { captionClass } from '../../components/ui/typeScale'
+import { SaturdayRecordLockNotice } from '../../components/attendance/SaturdayRecordLockNotice'
 
 const EMPTY_STUDENTS: Student[] = []
 const EMPTY_TEACHERS: User[] = []
@@ -103,21 +105,14 @@ export default function AttendancePage() {
   const teachers = loaderData?.teachers ?? EMPTY_TEACHERS
 
 
-  // 한국 시간 기준 오늘 날짜 계산
-  const getKoreanDateString = () => {
-    const now = new Date()
-    // 한국 시간으로 변환 (UTC+9)
-    const koreanTime = new Date(now.getTime() + 9 * 60 * 60 * 1000)
-    return koreanTime.toISOString().split('T')[0]
-  }
-
   const [searchParams, setSearchParams] = useSearchParams()
   const [selectedDate, setSelectedDate] = useState(() => {
     const requested = searchParams.get('date')
     return requested && /^\d{4}-\d{2}-\d{2}$/.test(requested)
       ? requested
-      : getKoreanDateString()
+      : koreanDateKey()
   })
+  const canEditSelectedDate = canEditSaturdayRecord(user, selectedDate)
   const [searchTerm, setSearchTerm] = useState('')
   const [studentDialogOpen, setStudentDialogOpen] = useState(false)
   const [semesters, setSemesters] = useState<Semester[]>([])
@@ -175,7 +170,7 @@ export default function AttendancePage() {
 
   // 날짜 변경 시 출석 데이터 다시 가져오기
   useEffect(() => {
-    if (user && selectedDate !== getKoreanDateString()) {
+    if (user && selectedDate !== koreanDateKey()) {
       fetchAttendances(selectedDate)
     }
   }, [user, selectedDate, fetchAttendances])
@@ -184,7 +179,7 @@ export default function AttendancePage() {
     student: Student,
     status: AttendanceStatus,
   ) => {
-    if (!user) return
+    if (!user || !canEditSelectedDate) return
 
     try {
       const existingAttendances =
@@ -369,6 +364,7 @@ export default function AttendancePage() {
                   ? 'default'
                   : 'outline'
               }
+              disabled={!canEditSelectedDate}
               onClick={() =>
                 handleAttendanceChange(student, AttendanceStatus.PRESENT)
               }
@@ -382,6 +378,7 @@ export default function AttendancePage() {
                   ? 'default'
                   : 'outline'
               }
+              disabled={!canEditSelectedDate}
               onClick={() =>
                 handleAttendanceChange(student, AttendanceStatus.ABSENT)
               }
@@ -455,12 +452,14 @@ export default function AttendancePage() {
           </p>
         )}
 
+        <SaturdayRecordLockNotice locked={!canEditSelectedDate} />
+
         {/* 날짜 표시 및 통계 배지들 */}
         <div className="flex gap-2 items-center justify-between overflow-x-auto">
           <div className="flex items-center gap-2 text-sm text-muted-foreground whitespace-nowrap">
             <Calendar className="h-4 w-4" />
             <span
-              className={`font-medium ${selectedDate === getKoreanDateString() ? 'text-primary font-semibold' : ''}`}
+              className={`font-medium ${selectedDate === koreanDateKey() ? 'text-primary font-semibold' : ''}`}
             >
               {new Date(selectedDate).toLocaleDateString('ko-KR', {
                 year: 'numeric',
@@ -603,6 +602,7 @@ export default function AttendancePage() {
                                 ? 'default'
                                 : 'outline'
                             }
+                            disabled={!canEditSelectedDate}
                             onClick={() =>
                               handleAttendanceChange(
                                 student,
@@ -619,6 +619,7 @@ export default function AttendancePage() {
                                 ? 'default'
                                 : 'outline'
                             }
+                            disabled={!canEditSelectedDate}
                             onClick={() =>
                               handleAttendanceChange(
                                 student,

@@ -7,26 +7,31 @@ import { Input } from '../ui/Input'
 import type { Student } from '../../models/Student'
 import { TNT_BOOKS, countTntSectionMarks, type TntBookId } from '../../lib/pdf/achievementMarks'
 import { useStudentStore } from '../../store/studentStore'
+import { useAuthStore } from '../../store/authStore'
 import { TntSectionGrid } from './TntSectionGrid'
 import { errorText, notifyError, notifyQuiet } from '../../lib/notify'
-
-function todayInputValue() {
-  const date = new Date()
-  const month = `${date.getMonth() + 1}`.padStart(2, '0')
-  const day = `${date.getDate()}`.padStart(2, '0')
-  return `${date.getFullYear()}-${month}-${day}`
-}
+import { koreanDateKey } from '../../utils/date'
+import {
+  canChangeSaturdayMark,
+  canEditSaturdayRecordNow,
+} from '../../utils/saturdayRecordLock'
+import { isChurchManager } from '../../utils/permissions'
+import { SaturdayRecordLockNotice } from '../attendance/SaturdayRecordLockNotice'
 
 export function TntHandbookPanel({ student }: { student: Student }) {
   const navigate = useNavigate()
+  const { user } = useAuthStore()
   const { students, setAchievementMark } = useStudentStore()
   const live = students.find((item) => item.id === student.id) || student
   const marks = live.achievementMarks || {}
   const [book, setBook] = useState<TntBookId>('adventure_1')
-  const [stampDate, setStampDate] = useState(todayInputValue())
+  const [stampDate, setStampDate] = useState(koreanDateKey())
   const [error, setError] = useState('')
+  const canEditToday = canEditSaturdayRecordNow(user)
+  const manager = isChurchManager(user)
 
   const toggle = (key: string, next: string | null) => {
+    if (!canChangeSaturdayMark(user, marks[key], next)) return
     void setAchievementMark(live.id, key, next)
       .then(() => {
         notifyQuiet(next ? '통과일을 저장했습니다.' : '통과일을 지웠습니다.')
@@ -49,6 +54,7 @@ export function TntHandbookPanel({ student }: { student: Student }) {
       </div>
 
       <Card className="space-y-4 p-4">
+        <SaturdayRecordLockNotice locked={!canEditToday} />
         <p className="text-sm text-muted-foreground">
           칸을 누르면 아래 날짜로 통과가 기록되고, 다시 누르면 지워집니다. 지금까지 {countTntSectionMarks(marks)}칸입니다.
         </p>
@@ -57,7 +63,12 @@ export function TntHandbookPanel({ student }: { student: Student }) {
           <Input
             type="date"
             value={stampDate}
-            onChange={(event) => setStampDate(event.target.value || todayInputValue())}
+            disabled={!canEditToday}
+            onChange={(event) => {
+              const next = event.target.value || koreanDateKey()
+              if (!manager && next !== koreanDateKey()) return
+              setStampDate(next)
+            }}
           />
         </label>
         <div className="flex flex-wrap gap-2">
@@ -74,7 +85,15 @@ export function TntHandbookPanel({ student }: { student: Student }) {
           ))}
         </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <TntSectionGrid book={book} marks={marks} stampDate={stampDate} onToggle={toggle} />
+        <TntSectionGrid
+          book={book}
+          marks={marks}
+          stampDate={stampDate}
+          onToggle={toggle}
+          canToggle={(key) =>
+            canChangeSaturdayMark(user, marks[key], marks[key] ? null : stampDate)
+          }
+        />
       </Card>
     </div>
   )

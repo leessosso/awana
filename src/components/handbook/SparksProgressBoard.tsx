@@ -18,6 +18,13 @@ import {
 import type { JewelSectionProgress, SparksHandbook } from '../../models/SparksHandbookProgress'
 import { generateJewelSections, sectionToString } from '../../constants/sparksHandbooks'
 import { errorText, notifyError, notifySuccess } from '../../lib/notify'
+import { useAuthStore } from '../../store/authStore'
+import { koreanDateKey } from '../../utils/date'
+import {
+  canEditSaturdayRecord,
+  canEditSaturdayRecordNow,
+} from '../../utils/saturdayRecordLock'
+import { SaturdayRecordLockNotice } from '../attendance/SaturdayRecordLockNotice'
 import {
   SPARKS_RANK_TOTAL,
   SPARKS_WORKBOOK_STEPS,
@@ -68,8 +75,18 @@ export function SparksProgressBoard({
   onChangeDate,
   onRemove,
 }: SparksProgressBoardProps) {
+  const { user } = useAuthStore()
+  const canEditToday = canEditSaturdayRecordNow(user)
+  const canEditRecordDate = (completedDate: Date) =>
+    canEditSaturdayRecord(user, koreanDateKey(completedDate))
   const bookRecords = records.filter((record) => record.handbook === handbook)
   const [editor, setEditor] = useState<EditorState | null>(null)
+  const editorRecord = editor?.recordId
+    ? records.find((record) => record.id === editor.recordId)
+    : undefined
+  const canSaveEditor = editor?.recordId
+    ? Boolean(editorRecord && canEditRecordDate(editorRecord.completedDate))
+    : canEditToday
   const [dateError, setDateError] = useState('')
   const pendingRef = useRef(new Set<string>())
   const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string>>(new Set())
@@ -102,6 +119,7 @@ export function SparksProgressBoard({
   }
 
   const completeToday = (key: string, draft: SparksProgressDraft) => {
+    if (!canEditToday) return
     void run(
       key,
       () => onComplete({ ...draft, completedDate: new Date() }),
@@ -115,7 +133,12 @@ export function SparksProgressBoard({
   }
 
   const saveEditor = async () => {
-    if (!editor || !editor.iso) return
+    if (!editor || !editor.iso || !canSaveEditor) return
+    if (!canEditSaturdayRecord(user, editor.iso)) {
+      setDateError('한국 시간 토요일 당일 날짜만 기록할 수 있습니다.')
+      notifyError('한국 시간 토요일 당일 날짜만 기록할 수 있습니다.')
+      return
+    }
     if (isFutureIso(editor.iso)) {
       setDateError('오늘 이후 날짜는 기록할 수 없습니다.')
       notifyError('오늘 이후 날짜는 기록할 수 없습니다.')
@@ -144,7 +167,7 @@ export function SparksProgressBoard({
   }
 
   const removeCurrent = async () => {
-    if (!editor?.recordId) return
+    if (!editor?.recordId || !canSaveEditor) return
     const current = editor
     setEditor(null)
     await run(
@@ -164,6 +187,7 @@ export function SparksProgressBoard({
 
   return (
     <div className="space-y-6">
+      <SaturdayRecordLockNotice locked={!canEditToday} />
       <p className="text-sm text-muted-foreground">
         칸을 누르면 오늘 날짜로 완료됩니다. 달력으로 지난 날짜를 고치거나, 완료한 칸을 다시 눌러 날짜를 바꿀 수 있습니다.
         {legacyOpen
@@ -192,6 +216,9 @@ export function SparksProgressBoard({
                 label={`승급 ${rankIndex}`}
                 dateLabel={record ? formatProgressMonthDay(record.completedDate) : ''}
                 pending={pendingKeys.has(`rank-${rankIndex}`)}
+                readOnly={
+                  record ? !canEditRecordDate(record.completedDate) : !canEditToday
+                }
                 onPress={() => {
                   if (record) {
                     openEditor({
@@ -250,6 +277,8 @@ export function SparksProgressBoard({
                 },
           })
         }
+        canEditToday={canEditToday}
+        canEditRecordDate={canEditRecordDate}
       />
       <JewelBlock
         title="초록 보석"
@@ -284,6 +313,8 @@ export function SparksProgressBoard({
                 },
           })
         }
+        canEditToday={canEditToday}
+        canEditRecordDate={canEditRecordDate}
       />
 
       <section className="space-y-2">
@@ -305,6 +336,9 @@ export function SparksProgressBoard({
                 label={label}
                 dateLabel={record ? formatProgressMonthDay(record.completedDate) : ''}
                 locked={!!reviewLock}
+                readOnly={
+                  record ? !canEditRecordDate(record.completedDate) : !canEditToday
+                }
                 pending={pendingKeys.has(`review-${reviewIndex}`)}
                 onPress={() => {
                   if (reviewLock) {
@@ -374,6 +408,11 @@ export function SparksProgressBoard({
                     label={String(workbookIndex)}
                     dateLabel={record ? formatProgressMonthDay(record.completedDate) : ''}
                     locked={!!workbookLock}
+                    readOnly={
+                      record
+                        ? !canEditRecordDate(record.completedDate)
+                        : !canEditToday
+                    }
                     pending={pendingKeys.has(`${track.id}-${workbookIndex}`)}
                     onPress={() => {
                       if (workbookLock) {
@@ -416,10 +455,12 @@ export function SparksProgressBoard({
             <DialogTitle>{editor?.title}</DialogTitle>
             <DialogDescription>확인한 날짜입니다. 오늘보다 뒤는 고를 수 없습니다.</DialogDescription>
           </DialogHeader>
+          <SaturdayRecordLockNotice locked={!canSaveEditor} />
           <Input
             type="date"
             max={localTodayIso()}
             value={editor?.iso || ''}
+            disabled={!canSaveEditor}
             onChange={(event) => {
               const value = event.target.value
               if (value && isFutureIso(value)) {
@@ -433,14 +474,14 @@ export function SparksProgressBoard({
           {dateError ? <p className="text-sm text-destructive">{dateError}</p> : null}
           <div className="flex flex-wrap justify-end gap-2">
             {editor?.recordId ? (
-              <Button variant="destructive" size="sm" onClick={() => void removeCurrent()} disabled={pendingKeys.has('editor')}>
+              <Button variant="destructive" size="sm" onClick={() => void removeCurrent()} disabled={pendingKeys.has('editor') || !canSaveEditor}>
                 완료 취소
               </Button>
             ) : null}
             <Button variant="outline" size="sm" onClick={() => setEditor(null)}>
               닫기
             </Button>
-            <Button size="sm" onClick={() => void saveEditor()} disabled={pendingKeys.has('editor') || !editor?.iso}>
+            <Button size="sm" onClick={() => void saveEditor()} disabled={pendingKeys.has('editor') || !editor?.iso || !canSaveEditor}>
               날짜 저장
             </Button>
           </div>
@@ -469,6 +510,8 @@ function JewelBlock({
   onLocked,
   onCompleteToday,
   onEdit,
+  canEditToday,
+  canEditRecordDate,
 }: {
   title: string
   tone: 'red' | 'green'
@@ -479,6 +522,8 @@ function JewelBlock({
   onLocked: (message: string) => void
   onCompleteToday: (section: JewelSection) => void
   onEdit: (section: JewelSection, record: JewelSectionProgress | undefined) => void
+  canEditToday: boolean
+  canEditRecordDate: (completedDate: Date) => boolean
 }) {
   const done = records.filter(
     (record) => record.kind === 'jewel' && record.jewelType === jewelType && record.section,
@@ -505,6 +550,9 @@ function JewelBlock({
               label={sectionToString(section)}
               dateLabel={record ? formatProgressMonthDay(record.completedDate) : ''}
               locked={!!lockedMessage}
+              readOnly={
+                record ? !canEditRecordDate(record.completedDate) : !canEditToday
+              }
               pending={pendingKeys.has(key)}
               onPress={() => {
                 if (lockedMessage) {
@@ -536,6 +584,7 @@ function ProgressCell({
   label,
   dateLabel,
   locked,
+  readOnly,
   pending,
   onPress,
   onPickDate,
@@ -543,6 +592,7 @@ function ProgressCell({
   label: string
   dateLabel: string
   locked?: boolean
+  readOnly?: boolean
   pending?: boolean
   onPress: () => void
   onPickDate: () => void
@@ -561,7 +611,7 @@ function ProgressCell({
         type="button"
         className="flex min-w-0 flex-1 flex-col items-center justify-center px-1 py-1 text-center"
         onClick={onPress}
-        disabled={pending}
+        disabled={pending || Boolean(readOnly && !dateLabel)}
       >
         <span className="text-xs font-medium leading-tight">{label}</span>
         {dateLabel ? (
@@ -573,7 +623,7 @@ function ProgressCell({
           <Lock className="mt-0.5 h-3 w-3" />
         ) : null}
       </button>
-      {locked ? null : (
+      {locked || readOnly ? null : (
         <button
           type="button"
           className="flex w-8 items-center justify-center border-l"

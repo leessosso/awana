@@ -447,6 +447,7 @@ export async function setAchievementMark(
   }
   await updateDoc(doc(db, 'students', studentId), {
     [`achievementMarks.${key}`]: value ? value : deleteField(),
+    achievementMarkPatchKey: key,
   })
 }
 

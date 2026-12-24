@@ -23,6 +23,12 @@ import type { Attendance } from '../../models/Attendance'
 import { useStudentStore } from '../../store/studentStore'
 import { useAuthStore } from '../../store/authStore'
 import { isChurchManager } from '../../utils/permissions'
+import { koreanDateKey } from '../../utils/date'
+import {
+  canChangeSaturdayMark,
+  canEditSaturdayRecordNow,
+} from '../../utils/saturdayRecordLock'
+import { SaturdayRecordLockNotice } from '../attendance/SaturdayRecordLockNotice'
 import * as attendanceService from '../../services/attendanceService'
 import * as sparksHandbookService from '../../services/sparksHandbookService'
 import * as userService from '../../services/userService'
@@ -63,7 +69,7 @@ function dateInputValue(date?: Date) {
 }
 
 function todayInputValue() {
-  return dateInputValue(new Date())
+  return koreanDateKey()
 }
 
 export function AchievementCardDialog({
@@ -72,7 +78,9 @@ export function AchievementCardDialog({
   onOpenChange,
 }: AchievementCardDialogProps) {
   const { students, updateStudent, setAchievementMark } = useStudentStore()
-  const canEditProfile = isChurchManager(useAuthStore((state) => state.user))
+  const user = useAuthStore((state) => state.user)
+  const canEditProfile = isChurchManager(user)
+  const canEditMarksToday = canEditSaturdayRecordNow(user)
   const liveStudent = students.find((item) => item.id === student.id) || student
   const marks = liveStudent.achievementMarks || {}
   const isSparks = liveStudent.club === Club.SPARKS
@@ -224,6 +232,7 @@ export function AchievementCardDialog({
   }
 
   const setMark = (key: string, value: string | null) => {
+    if (!canChangeSaturdayMark(user, marks[key], value)) return
     void setAchievementMark(liveStudent.id, key, value)
       .then(() => {
         notifyQuiet('카드 항목을 저장했습니다.')
@@ -390,6 +399,8 @@ export function AchievementCardDialog({
             )}
           </fieldset>
 
+          <SaturdayRecordLockNotice locked={!canEditMarksToday} />
+
           <p className="text-sm text-muted-foreground">
             담당 교사: {teacherName || '미배정'}
             {canEditProfile
@@ -413,12 +424,20 @@ export function AchievementCardDialog({
                           <Input
                             value={marks[field.key] || ''}
                             placeholder={teacherName}
+                            disabled={!canEditMarksToday}
                             onChange={(event) => setMark(field.key, event.target.value || null)}
                           />
                         ) : (
                           <Input
                             type="date"
                             value={marks[field.key] || ''}
+                            disabled={
+                              !canChangeSaturdayMark(
+                                user,
+                                marks[field.key],
+                                marks[field.key] || koreanDateKey(),
+                              )
+                            }
                             onChange={(event) => setMark(field.key, event.target.value || null)}
                           />
                         )}
@@ -439,6 +458,7 @@ export function AchievementCardDialog({
                       inputMode="numeric"
                       placeholder="예: 2026"
                       value={marks[tntYearKey(item.id)] || ''}
+                      disabled={!canEditMarksToday}
                       onChange={(event) =>
                         setMark(tntYearKey(item.id), event.target.value.replace(/[^\d]/g, '') || null)
                       }
@@ -451,7 +471,12 @@ export function AchievementCardDialog({
                 <Input
                   type="date"
                   value={stampDate}
-                  onChange={(event) => setStampDate(event.target.value || todayInputValue())}
+                  disabled={!canEditMarksToday}
+                  onChange={(event) => {
+                    const next = event.target.value || todayInputValue()
+                    if (!canEditProfile && next !== koreanDateKey()) return
+                    setStampDate(next)
+                  }}
                 />
               </Field>
 
@@ -473,15 +498,39 @@ export function AchievementCardDialog({
                 track={book.startsWith('challenge') ? 'challenge' : 'adventure'}
                 marks={marks}
                 onChange={setMark}
+                canEditDate={(key) =>
+                  canChangeSaturdayMark(
+                    user,
+                    marks[key],
+                    marks[key] || koreanDateKey(),
+                  )
+                }
               />
 
-              <AwardFields book={book} marks={marks} onChange={setMark} />
+              <AwardFields
+                book={book}
+                marks={marks}
+                onChange={setMark}
+                canEditMarksToday={canEditMarksToday}
+                canEditDoneDate={canChangeSaturdayMark(
+                  user,
+                  marks[tntAwardKey(book, 'done')],
+                  marks[tntAwardKey(book, 'done')] || koreanDateKey(),
+                )}
+              />
 
               <TntSectionGrid
                 book={book}
                 marks={marks}
                 stampDate={stampDate}
                 onToggle={setMark}
+                canToggle={(key) =>
+                  canChangeSaturdayMark(
+                    user,
+                    marks[key],
+                    marks[key] ? null : stampDate,
+                  )
+                }
               />
             </div>
           )}
@@ -516,10 +565,12 @@ function StartZoneFields({
   track,
   marks,
   onChange,
+  canEditDate,
 }: {
   track: TntTrack
   marks: Record<string, string>
   onChange: (key: string, value: string | null) => void
+  canEditDate: (key: string) => boolean
 }) {
   return (
     <div>
@@ -533,6 +584,7 @@ function StartZoneFields({
               <Input
                 type="date"
                 value={marks[key] || ''}
+                disabled={!canEditDate(key)}
                 onChange={(event) => onChange(key, event.target.value || null)}
               />
             </label>
@@ -547,10 +599,14 @@ function AwardFields({
   book,
   marks,
   onChange,
+  canEditMarksToday,
+  canEditDoneDate,
 }: {
   book: TntBookId
   marks: Record<string, string>
   onChange: (key: string, value: string | null) => void
+  canEditMarksToday: boolean
+  canEditDoneDate: boolean
 }) {
   return (
     <div className="grid gap-3 sm:grid-cols-3">
@@ -559,6 +615,7 @@ function AwardFields({
           type="checkbox"
           className="h-5 w-5"
           checked={marks[tntAwardKey(book, 'club')] === '1'}
+          disabled={!canEditMarksToday}
           onChange={(event) =>
             onChange(tntAwardKey(book, 'club'), event.target.checked ? '1' : null)
           }
@@ -570,6 +627,7 @@ function AwardFields({
           type="checkbox"
           className="h-5 w-5"
           checked={marks[tntAwardKey(book, 'sunday')] === '1'}
+          disabled={!canEditMarksToday}
           onChange={(event) =>
             onChange(tntAwardKey(book, 'sunday'), event.target.checked ? '1' : null)
           }
@@ -581,6 +639,7 @@ function AwardFields({
         <Input
           type="date"
           value={marks[tntAwardKey(book, 'done')] || ''}
+          disabled={!canEditDoneDate}
           onChange={(event) => onChange(tntAwardKey(book, 'done'), event.target.value || null)}
         />
       </label>
