@@ -58,6 +58,9 @@ import { AttendanceStatus } from '../../models/Attendance'
 import { useMobile } from '../../hooks/useMobile'
 import type { User } from '../../models/User'
 import type { Student } from '../../models/Student'
+import { koreanDateKey } from '../../utils/date'
+import { canEditSaturdayRecord } from '../../utils/saturdayRecordLock'
+import { SaturdayRecordLockNotice } from '../../components/attendance/SaturdayRecordLockNotice'
 
 const teamOrder: TeamKey[] = ['green', 'yellow', 'blue', 'red']
 const metricOrder: Array<{
@@ -83,12 +86,6 @@ const metricOrder: Array<{
     point: teamActivityScoreRules.sectionPasses,
   },
 ]
-
-function getKoreanDateString() {
-  const now = new Date()
-  const koreanTime = new Date(now.getTime() + 9 * 60 * 60 * 1000)
-  return koreanTime.toISOString().split('T')[0]
-}
 
 function calculateRankings(
   scores: Record<TeamKey, number>,
@@ -116,8 +113,9 @@ export default function TeamActivityScorePage() {
   const isMobile = useMobile()
   const { user } = useAuthStore()
   const [searchParams, setSearchParams] = useSearchParams()
-  const selectedDate = searchParams.get('date') || getKoreanDateString()
+  const selectedDate = searchParams.get('date') || koreanDateKey()
   const selectedProgram = (searchParams.get('program') as TeamActivityProgram) || Club.SPARKS
+  const canEditSelectedDate = canEditSaturdayRecord(user, selectedDate)
 
   const handleDateChange = (date: string) => {
     setIsEditing(false)
@@ -248,7 +246,7 @@ export default function TeamActivityScorePage() {
     key: keyof TeamActivityCounts,
     nextValue: number,
   ) => {
-    if (!hasTeacherAssignment || !canEditCurrentProgram) return
+    if (!hasTeacherAssignment || !canEditCurrentProgram || !canEditSelectedDate) return
     if (isScopedTeacher && teacherTeam && team !== teacherTeam) return
 
     const safeValue = Math.max(0, nextValue)
@@ -297,7 +295,7 @@ export default function TeamActivityScorePage() {
   }
 
   const handleSave = async () => {
-    if (!user || !hasTeacherAssignment || !canEditCurrentProgram) return
+    if (!user || !hasTeacherAssignment || !canEditCurrentProgram || !canEditSelectedDate) return
 
     try {
       if (isScopedTeacher && teacherTeam && user.uid) {
@@ -446,6 +444,7 @@ export default function TeamActivityScorePage() {
   }
 
   const handleStudentToggle = (studentId: string) => {
+    if (!canEditSelectedDate) return
     const nextSelected = new Set(selectedAttendances)
     if (nextSelected.has(studentId)) {
       nextSelected.delete(studentId)
@@ -456,7 +455,7 @@ export default function TeamActivityScorePage() {
   }
 
   const handleSaveAttendance = async () => {
-    if (!user) return
+    if (!user || !canEditSelectedDate) return
 
     try {
       const existingAttendances =
@@ -556,6 +555,8 @@ export default function TeamActivityScorePage() {
         </Alert>
       )}
 
+      <SaturdayRecordLockNotice locked={!canEditSelectedDate} />
+
       {!hasTeacherAssignment && (
         <Alert variant="destructive">
           <AlertDescription>
@@ -641,7 +642,7 @@ export default function TeamActivityScorePage() {
                         onChange={(nextValue) =>
                           handleCountChange(team, metric.key, nextValue)
                         }
-                        disabled={isLoading}
+                        disabled={isLoading || !canEditSelectedDate}
                       />
                     </div>
                   ))}
@@ -668,7 +669,8 @@ export default function TeamActivityScorePage() {
               isLoading ||
               !isEditing ||
               !hasTeacherAssignment ||
-              !canEditCurrentProgram
+              !canEditCurrentProgram ||
+              !canEditSelectedDate
             }
           >
             {currentSession ? (
@@ -767,6 +769,8 @@ export default function TeamActivityScorePage() {
             </DialogDescription>
           </DialogHeader>
 
+          <SaturdayRecordLockNotice locked={!canEditSelectedDate} />
+
           <div className="mb-4">
               <Input
                 type="date"
@@ -787,7 +791,7 @@ export default function TeamActivityScorePage() {
                 <div
                   key={student.id}
                   onClick={() => handleStudentToggle(student.id)}
-                  className={`flex items-center justify-between min-h-12 px-4 py-3 rounded-lg border cursor-pointer text-base ${
+                  className={`flex items-center justify-between min-h-12 px-4 py-3 rounded-lg border text-base ${canEditSelectedDate ? 'cursor-pointer' : 'cursor-default opacity-70'} ${
                     selectedAttendances.has(student.id)
                       ? 'bg-primary text-primary-foreground border-primary'
                       : 'bg-card border-border'
@@ -820,6 +824,7 @@ export default function TeamActivityScorePage() {
             </Button>
             <Button
               onClick={handleSaveAttendance}
+              disabled={!canEditSelectedDate}
               className="px-6 py-2 shadow-md hover:shadow-lg transition-all"
             >
               <CheckCircle className="w-4 h-4 mr-2" />

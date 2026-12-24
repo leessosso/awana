@@ -173,14 +173,20 @@ async function main() {
     await assertFails(
       updateDoc(doc(teacher, 'students', 'student-1'), { name: '바꾼 이름' }),
     )
-    await assertSucceeds(
+    await assertFails(
       updateDoc(doc(teacher, 'students', 'student-1'), {
-        'achievementMarks.section_1': '2026-03-01',
+        'achievementMarks.sparks_entrance_1': '2026-03-01',
+        achievementMarkPatchKey: 'sparks_entrance_1',
       }),
     )
-    const marked = await getDoc(doc(teacher, 'students', 'student-1'))
+    await assertSucceeds(
+      updateDoc(doc(ops, 'students', 'student-1'), {
+        'achievementMarks.sparks_entrance_1': '2026-03-01',
+      }),
+    )
+    const marked = await getDoc(doc(ops, 'students', 'student-1'))
     const marks = marked.data()?.achievementMarks as Record<string, string>
-    if (marks.section_1 !== '2026-03-01' || marks.entrance !== '2026-01-01') {
+    if (marks.sparks_entrance_1 !== '2026-03-01' || marks.entrance !== '2026-01-01') {
       throw new Error('통과일만 갱신되어야 합니다.')
     }
     await assertSucceeds(

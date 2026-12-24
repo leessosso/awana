@@ -76,6 +76,92 @@ service cloud.firestore {
       return isOfficer() || isOperationsTeacher();
     }
 
+    // 한국 시간(UTC+9, 서머타임 없음). request.time에 9시간을 더하면
+    // timestamp의 UTC 연월일·요일이 한국 달력과 같아진다.
+    // dayOfWeek(): 1=월 … 6=토, 7=일.
+    function kstNow() {
+      return request.time + duration.value(9, 'h');
+    }
+
+    function pad2(value) {
+      return value < 10 ? '0' + string(value) : string(value);
+    }
+
+    function timestampKstDateKey(value) {
+      let kst = value + duration.value(9, 'h');
+      return string(kst.year()) + '-' + pad2(kst.month()) + '-' + pad2(kst.day());
+    }
+
+    function kstTodayKey() {
+      return timestampKstDateKey(request.time);
+    }
+
+    function isSaturdayKst() {
+      return kstNow().dayOfWeek() == 6;
+    }
+
+    function timestampDateKeyOrEmpty(value) {
+      return value is timestamp ? timestampKstDateKey(value) : '';
+    }
+
+    function stringDateKeyOrEmpty(value) {
+      return value is string && value.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        ? value
+        : '';
+    }
+
+    function optionalDateFieldMatchesToday(data, field) {
+      return !data.keys().hasAny([field])
+        || timestampDateKeyOrEmpty(data[field]) == kstTodayKey()
+        || stringDateKeyOrEmpty(data[field]) == kstTodayKey();
+    }
+
+    function docIdDateOk(docId) {
+      return !docId.matches('^\\d{4}-\\d{2}-\\d{2}([_-].*)?$')
+        || docId.matches('^' + kstTodayKey() + '([_-].*)?$');
+    }
+
+    // 날짜 필드가 없으면 일반 선생님 쓰기를 막는다.
+    function datedRecordMatchesToday(data, docId) {
+      return data.keys().hasAny(['date', 'sessionDate', 'completedDate'])
+        && optionalDateFieldMatchesToday(data, 'date')
+        && optionalDateFieldMatchesToday(data, 'sessionDate')
+        && optionalDateFieldMatchesToday(data, 'completedDate')
+        && docIdDateOk(docId);
+    }
+
+    function staffMayCreateDatedRecord(docId) {
+      return isStaff() && (
+        isChurchManager()
+        || (
+          isSaturdayKst()
+          && datedRecordMatchesToday(request.resource.data, docId)
+        )
+      );
+    }
+
+    function staffMayUpdateDatedRecord(docId) {
+      return isStaff() && (
+        isChurchManager()
+        || (
+          isSaturdayKst()
+          && datedRecordMatchesToday(resource.data, docId)
+          && datedRecordMatchesToday(request.resource.data, docId)
+        )
+      );
+    }
+
+    function staffMayDeleteDatedRecord(docId) {
+      return isStaff() && (
+        isChurchManager()
+        || (
+          isSaturdayKst()
+          && datedRecordMatchesToday(resource.data, docId)
+        )
+      );
+    }
+
+
     function sameLinkedStudents() {
       return request.resource.data.get('linkedStudentIds', [])
         == resource.data.get('linkedStudentIds', []);
@@ -371,6 +457,58 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // 성취기록 칸 이름. 494개 목록을 그대로 두면 규칙 평가 한도를 넘긴다.
+    function isKnownAchievementMarkKey(key) {
+      return key is string && (
+        key.matches('^sparks_award_club_[1-4]$')
+        || key.matches('^sparks_award_sunday_[12]$')
+        || key.matches('^sparks_entrance_([1-6]|date)$')
+        || key.matches('^sparks_rank_(hang_glider|sky_stormer|wing_runner)_[1-8]$')
+        || key.matches('^sparks_review_hang_glider_([1-9]|1[0-9]|2[01])$')
+        || key.matches('^sparks_review_sky_stormer_([1-9]|[12][0-9]|30)$')
+        || key.matches('^sparks_review_wing_runner_([1-9]|1[0-9]|2[0-5])$')
+        || key.matches('^sparks_teacher_(hang_glider|sky_stormer|wing_runner)$')
+        || key.matches('^sparks_workbook_(hang_glider|sky_stormer|wing_runner)_(landing|passenger|passport|takeoff)_[1-5]$')
+        || key.matches('^tnt_award_(adventure|challenge)_[12]_(club|done|sunday)$')
+        || key.matches('^tnt_discovery_(adventure|challenge)_[12]_[1-8]_[1-7]$')
+        || key.matches('^tnt_(gold|silver)_(adventure|challenge)_[12]_[1-8]$')
+        || key.matches('^tnt_start_(adventure|challenge)_[1-7]$')
+        || key.matches('^tnt_year_(adventure|challenge)_[12]$')
+      );
+    }
+
+    function isDateString(value) {
+      return value is string && value.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function markKeyUnchangedOrToday(before, after, key, today) {
+      let oldVal = before.get(key, '');
+      let newVal = after.get(key, '');
+      return oldVal == newVal
+        || (
+          (!isDateString(oldVal) || oldVal == today)
+          && (newVal == '' || !isDateString(newVal) || newVal == today)
+        );
+    }
+
+
+    function staffSaturdayAchievementMarksOk() {
+      let before = resource.data.get('achievementMarks', {});
+      let after = request.resource.data.get('achievementMarks', {});
+      let key = request.resource.data.get('achievementMarkPatchKey', '');
+      let today = kstTodayKey();
+      return isSaturdayKst()
+        && before is map
+        && after is map
+        && key is string
+        && isKnownAchievementMarkKey(key)
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['achievementMarks', 'achievementMarkPatchKey'])
+        && after.diff(before).affectedKeys().hasOnly([key])
+        && markKeyUnchangedOrToday(before, after, key, today);
+    }
+
+
     match /students/{studentId} {
       allow get: if isStaff() || canReadChild(studentId);
       allow list: if isStaff();
@@ -385,7 +523,8 @@ service cloud.firestore {
         || (
           isStaff()
           && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['achievementMarks'])
+              .hasOnly(['achievementMarks', 'achievementMarkPatchKey'])
+          && staffSaturdayAchievementMarksOk()
         )
       );
 
@@ -434,8 +573,11 @@ service cloud.firestore {
 
     match /attendance/{attendanceId} {
       allow read: if isStaff() || canReadChild(resource.data.studentId);
-      allow write: if isStaff();
+      allow create: if staffMayCreateDatedRecord(attendanceId);
+      allow update: if staffMayUpdateDatedRecord(attendanceId);
+      allow delete: if staffMayDeleteDatedRecord(attendanceId);
     }
+
 
     function validSemester(data) {
       return data.name is string
@@ -491,44 +633,66 @@ service cloud.firestore {
 
     match /handbookProgress/{progressId} {
       allow read: if isStaff() || canReadChild(resource.data.studentId);
-      allow write: if isStaff();
+      allow create: if staffMayCreateDatedRecord(progressId);
+      allow update: if staffMayUpdateDatedRecord(progressId);
+      allow delete: if staffMayDeleteDatedRecord(progressId);
     }
+
 
     match /handbook-progress/{progressId} {
       allow read: if isStaff() || canReadChild(resource.data.studentId);
-      allow write: if isStaff();
+      allow create: if staffMayCreateDatedRecord(progressId);
+      allow update: if staffMayUpdateDatedRecord(progressId);
+      allow delete: if staffMayDeleteDatedRecord(progressId);
     }
+
 
     // 이전에는 비로그인 포함 전체 공개였다. 학부모는 승인된 자녀만 읽는다.
     match /sparksHandbookProgress/{progressId} {
       allow read: if isStaff() || canReadChild(resource.data.studentId);
-      allow write: if isStaff();
+      allow create: if staffMayCreateDatedRecord(progressId);
+      allow update: if staffMayUpdateDatedRecord(progressId);
+      allow delete: if staffMayDeleteDatedRecord(progressId);
     }
 
+
     match /gameTimeSessions/{sessionId} {
-      allow read, write: if isStaff();
+      allow read: if isStaff();
+      allow create: if staffMayCreateDatedRecord(sessionId);
+      allow update: if staffMayUpdateDatedRecord(sessionId);
+      allow delete: if staffMayDeleteDatedRecord(sessionId);
     }
     match /gameTimeSessions {
       allow list: if isStaff();
     }
 
+
     match /sparksGameTimeSessions/{sessionId} {
-      allow read, write: if isStaff();
+      allow read: if isStaff();
+      allow create: if staffMayCreateDatedRecord(sessionId);
+      allow update: if staffMayUpdateDatedRecord(sessionId);
+      allow delete: if staffMayDeleteDatedRecord(sessionId);
     }
     match /sparksGameTimeSessions {
       allow list: if isStaff();
     }
 
+
     match /tntGameTimeSessions/{sessionId} {
-      allow read, write: if isStaff();
+      allow read: if isStaff();
+      allow create: if staffMayCreateDatedRecord(sessionId);
+      allow update: if staffMayUpdateDatedRecord(sessionId);
+      allow delete: if staffMayDeleteDatedRecord(sessionId);
     }
     match /tntGameTimeSessions {
       allow list: if isStaff();
     }
 
+
     match /teamActivityScores/{sessionId} {
       allow read: if isStaff();
-      allow create, update: if isStaff();
+      allow create: if staffMayCreateDatedRecord(sessionId);
+      allow update: if staffMayUpdateDatedRecord(sessionId);
       allow delete: if isAdmin();
     }
     match /teamActivityScores {

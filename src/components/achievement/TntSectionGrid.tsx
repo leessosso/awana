@@ -6,6 +6,7 @@ interface TntSectionGridProps {
   marks: Record<string, string>
   onToggle: (key: string, next: string | null) => void
   stampDate: string
+  canToggle?: (key: string) => boolean
 }
 
 function formatDay(value?: string) {
@@ -19,16 +20,19 @@ function CellButton({
   label,
   value,
   onClick,
+  disabled,
 }: {
   label: string
   value?: string
   onClick: () => void
+  disabled?: boolean
 }) {
   const filled = Boolean(value)
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       className={`min-h-11 rounded-md border text-xs font-medium ${
         filled
           ? 'border-primary bg-primary/10 text-foreground'
@@ -46,8 +50,10 @@ export function TntSectionGrid({
   marks,
   onToggle,
   stampDate,
+  canToggle,
 }: TntSectionGridProps) {
   const toggle = (key: string) => {
+    if (canToggle && !canToggle(key)) return
     onToggle(key, marks[key] ? null : stampDate)
   }
 
@@ -79,6 +85,7 @@ export function TntSectionGrid({
                       key={key}
                       label={`${row}-${column}`}
                       value={marks[key]}
+                      disabled={canToggle ? !canToggle(key) : false}
                       onClick={() => toggle(key)}
                     />
                   )
@@ -104,6 +111,7 @@ export function TntSectionGrid({
                     key={key}
                     label={`${row}`}
                     value={marks[key]}
+                    disabled={canToggle ? !canToggle(key) : false}
                     onClick={() => toggle(key)}
                   />
                 )

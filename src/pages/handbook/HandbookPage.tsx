@@ -36,6 +36,12 @@ import type { Student } from '../../models/Student';
 import { errorText, notifyError, notifySuccess } from '../../lib/notify';
 import { cn } from '@/lib/utils';
 import { groupHeadingClass } from '../../components/ui/typeScale';
+import { koreanDateKey } from '../../utils/date';
+import {
+  canEditSaturdayRecord,
+  canEditSaturdayRecordNow,
+} from '../../utils/saturdayRecordLock';
+import { SaturdayRecordLockNotice } from '../../components/attendance/SaturdayRecordLockNotice';
 
 type HandbookTableRow = {
   id: string
@@ -90,7 +96,9 @@ export default function HandbookPage() {
   const [studentsByTeacher, setStudentsByTeacher] = useState<Map<string, Student[]>>(new Map());
     const isMobile = useMobile();
   const [attendanceDialogOpen, setAttendanceDialogOpen] = useState(false);
-  const selectedDate = searchParams.get('date') || new Date().toISOString().split('T')[0];
+  const selectedDate = searchParams.get('date') || koreanDateKey();
+  const canEditSelectedDate = canEditSaturdayRecord(user, selectedDate);
+  const canEditTodayProgress = canEditSaturdayRecordNow(user);
   const [selectedAttendances, setSelectedAttendances] = useState<Set<string>>(new Set());
 
         // 선택된 클럽 학생들의 진도 요약 가져오기
@@ -169,7 +177,7 @@ export default function HandbookPage() {
   };
 
   const handleQuickCompleteClick = async (student: Student) => {
-    if (!user) return;
+    if (!user || !canEditTodayProgress) return;
 
     try {
       const nextSection = await completeNextSection(student.id);
@@ -204,7 +212,7 @@ export default function HandbookPage() {
   };
 
   const handleSaveAttendance = async () => {
-    if (!user) return;
+    if (!user || !canEditSelectedDate) return;
 
     try {
       // 기존 출결 데이터 삭제 후 새로 생성
@@ -245,6 +253,7 @@ export default function HandbookPage() {
   };
 
   const handleStudentToggle = (studentId: string) => {
+    if (!canEditSelectedDate) return;
     const newSelected = new Set(selectedAttendances);
     if (newSelected.has(studentId)) {
       newSelected.delete(studentId);
@@ -256,19 +265,13 @@ export default function HandbookPage() {
 
 
   const getTodayCompletedCount = (studentId: string): number => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
+    const today = koreanDateKey();
     const studentProgress = studentProgresses.get(studentId);
     if (!studentProgress) return 0;
 
-    return studentProgress.filter(progress => {
-      const completedDate = new Date(progress.completedDate);
-      return completedDate >= today && completedDate < tomorrow;
-    }).length;
+    return studentProgress.filter(
+      (progress) => koreanDateKey(progress.completedDate) === today,
+    ).length;
   };
 
   // 데스크톱 테이블용 데이터 준비
@@ -306,6 +309,7 @@ export default function HandbookPage() {
         <Button
           variant="outline"
           aria-busy={pending}
+          disabled={!canEditTodayProgress}
           onClick={(e) => {
             e.stopPropagation();
             handleQuickCompleteClick(row.original.quickComplete);
@@ -405,6 +409,10 @@ export default function HandbookPage() {
         </Alert>
       )}
 
+      <SaturdayRecordLockNotice
+        locked={!canEditTodayProgress || !canEditSelectedDate}
+      />
+
       {/* 모바일: 선생님별 카드 형태 */}
       <div className="block md:hidden">
         {showInitialLoading ? (
@@ -449,6 +457,7 @@ export default function HandbookPage() {
                               {selectedClub === Club.SPARKS && (
                                 <Button
                                   aria-busy={(pendingCounts[student.id] || 0) > 0}
+                                  disabled={!canEditTodayProgress}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleQuickCompleteClick(student);
@@ -534,6 +543,8 @@ export default function HandbookPage() {
             </DialogDescription>
           </DialogHeader>
 
+          <SaturdayRecordLockNotice locked={!canEditSelectedDate} />
+
           {/* 날짜 선택 */}
           <div className="mb-4">
             <Input
@@ -571,7 +582,7 @@ export default function HandbookPage() {
                       <div
                         key={student.id}
                         onClick={() => handleStudentToggle(student.id)}
-                        className={`flex items-center justify-between p-2 rounded-lg border cursor-pointer text-sm ${selectedAttendances.has(student.id)
+                        className={`flex items-center justify-between p-2 rounded-lg border text-sm ${canEditSelectedDate ? 'cursor-pointer' : 'cursor-default opacity-70'} ${selectedAttendances.has(student.id)
                           ? 'bg-primary text-primary-foreground border-primary'
                           : 'bg-card border-border'
                           }`}
@@ -605,6 +616,7 @@ export default function HandbookPage() {
             </Button>
             <Button
               onClick={handleSaveAttendance}
+              disabled={!canEditSelectedDate}
               className="px-6 py-2 shadow-md hover:shadow-lg transition-all"
             >
               <CheckCircle className="w-4 h-4 mr-2" />
