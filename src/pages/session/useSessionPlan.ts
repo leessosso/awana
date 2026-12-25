@@ -63,7 +63,7 @@ export function useSessionPlan() {
       const revision = latestRef.current
       const normalized = normalizeSessionSlides(slidesRef.current)
       void saveSessionPlan(normalized, revision).catch(() => {
-        notifyError('모임 순서를 서버에 저장하지 못했습니다.')
+        notifyError('진행 순서를 서버에 저장하지 못했습니다.')
       })
     },
     [],
@@ -99,7 +99,7 @@ export function useSessionPlan() {
           } catch {
             if (revision !== latestRef.current) return
             setStatus('local')
-            notifyError('모임 순서를 서버에 저장하지 못했습니다.')
+            notifyError('진행 순서를 서버에 저장하지 못했습니다.')
           }
         })
         .catch(() => {

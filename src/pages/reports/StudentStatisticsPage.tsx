@@ -172,7 +172,7 @@ export default function StudentStatisticsPage() {
           icon={<Users className="h-8 w-8" />}
         />
         <StatCard
-          title="학기 모임 횟수"
+          title="학기 수업 횟수"
           value={meetings}
           subtitle="출석 기록이 있는 날짜"
           icon={<CheckCircle className="h-8 w-8" />}
@@ -180,7 +180,7 @@ export default function StudentStatisticsPage() {
         <StatCard
           title="전체 평균 출석률"
           value={formatAttendanceRate(averageRate)}
-          subtitle="모임이 없으면 -"
+          subtitle="수업이 없으면 -"
           icon={<CheckCircle className="h-8 w-8" />}
         />
         <StatCard
@@ -232,7 +232,7 @@ export default function StudentStatisticsPage() {
       <div className="space-y-4">
         <h2 className="text-xl font-semibold">학생별 학기 출석</h2>
         <p className={captionClass}>
-          출석률은 선택한 기간의 모임 횟수를 분모로 계산합니다.
+          출석률은 선택한 기간의 수업 횟수를 분모로 계산합니다.
         </p>
         <Card>
           <CardContent className="p-0">

@@ -29,14 +29,14 @@ export default function ReportsPage() {
     {
       title: '학생 통계',
       description:
-        '학기별 학생 수, 모임 횟수, 출석률, 클럽별 현황과 핸드북 진도를 봅니다.',
+        '학기별 학생 수, 수업 횟수, 출석률, 클럽별 현황과 핸드북 진도를 봅니다.',
       icon: <BarChartIcon />,
       path: '/reports/student-statistics',
     },
     {
       title: '선생님 통계',
       description:
-        '학기별 선생님 수, 모임 횟수, 출석률과 역할·소속별 현황을 봅니다.',
+        '학기별 선생님 수, 수업 횟수, 출석률과 역할·소속별 현황을 봅니다.',
       icon: <GroupIcon />,
       path: '/reports/teacher-statistics',
     },
