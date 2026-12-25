@@ -120,13 +120,13 @@ export function Navigation() {
           <NavLink
             to={homePath}
             data-app-logo=""
-            className={appLogoClass}
+            className={`${appLogoClass} rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
           >
             AWANA 731
           </NavLink>
 
           {/* 데스크톱 네비게이션 */}
-          <nav className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto px-3 text-sm font-medium text-muted-foreground md:flex">
+          <nav className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto px-3 py-1 text-sm font-medium text-muted-foreground md:flex">
             {visibleNavItems.map((item) => (
               <NavLink
                 key={item.to}
@@ -134,7 +134,7 @@ export function Navigation() {
                 end={item.to === '/game-time' ? false : Boolean(item.end)}
                 className={() =>
                   cn(
-                    'inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-sm font-medium transition-colors hover:text-foreground',
+                    'inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-sm font-medium transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     itemActive(item)
                       ? 'bg-muted text-foreground'
                       : undefined,
@@ -150,7 +150,7 @@ export function Navigation() {
                   <button
                     type="button"
                     className={cn(
-                      'inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 text-sm font-medium transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring',
+                      'inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 text-sm font-medium transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       moreActive ? 'bg-muted text-foreground' : undefined,
                     )}
                   >
@@ -179,7 +179,7 @@ export function Navigation() {
           <div className="hidden items-center gap-4 md:flex">
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
+                <button className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                   {user && !isParent(user) ? (
                     <ProfileAvatar
                       kind="user"
