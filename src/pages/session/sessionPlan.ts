@@ -347,12 +347,25 @@ export function mediaSourceFromInput(provider: 'youtube' | 'drive', raw: string)
   return drive?.[1] ?? value
 }
 
-/** 저장할 때만 주소에서 영상 아이디를 뽑는다. 입력 중에는 원문을 유지한다. */
+/**
+ * 선택 필드(subtitle, slidesUrl)는 값이 없을 때 키 자체를 두지 않는다.
+ * 키가 있고 값이 undefined이면 Firestore가 저장을 거부하므로,
+ * 저장된 진행 순서를 서버에 다시 쓰지 못하게 된다.
+ */
+function withoutUndefinedFields<T extends SessionSlide>(slide: T): T {
+  return Object.fromEntries(
+    Object.entries(slide).filter(([, value]) => value !== undefined),
+  ) as T
+}
+
+/** 저장할 때만 주소에서 영상 아이디를 뽑고, 값이 없는 선택 필드는 뺀다. 입력 중에는 원문을 유지한다. */
 export function normalizeSessionSlides(slides: SessionSlide[]): SessionSlide[] {
   return slides.map((slide) =>
-    slide.kind === 'media'
-      ? { ...slide, sourceId: mediaSourceFromInput(slide.provider, slide.sourceId) }
-      : slide,
+    withoutUndefinedFields(
+      slide.kind === 'media'
+        ? { ...slide, sourceId: mediaSourceFromInput(slide.provider, slide.sourceId) }
+        : slide,
+    ),
   )
 }
 
@@ -378,7 +391,7 @@ function parseSessionSlide(value: unknown): SessionSlide | null {
           label: slide.label,
           kind: 'sermon',
           title: slide.title,
-          subtitle: typeof slide.subtitle === 'string' ? slide.subtitle : undefined,
+          ...(typeof slide.subtitle === 'string' ? { subtitle: slide.subtitle } : {}),
           slidesUrl: typeof rawUrl === 'string' ? rawUrl : '',
         }
       }
@@ -388,7 +401,7 @@ function parseSessionSlide(value: unknown): SessionSlide | null {
             label: slide.label,
             kind: 'title',
             title: slide.title,
-            subtitle: typeof slide.subtitle === 'string' ? slide.subtitle : undefined,
+            ...(typeof slide.subtitle === 'string' ? { subtitle: slide.subtitle } : {}),
           }
         : null
     case 'pledge':
@@ -419,8 +432,8 @@ function parseSessionSlide(value: unknown): SessionSlide | null {
             label: slide.label,
             kind: 'sermon',
             title: slide.title,
-            subtitle: typeof slide.subtitle === 'string' ? slide.subtitle : undefined,
-            slidesUrl: typeof slide.slidesUrl === 'string' ? slide.slidesUrl : undefined,
+            ...(typeof slide.subtitle === 'string' ? { subtitle: slide.subtitle } : {}),
+            ...(typeof slide.slidesUrl === 'string' ? { slidesUrl: slide.slidesUrl } : {}),
           }
         : null
     case 'lesson':

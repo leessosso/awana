@@ -3,6 +3,7 @@ import { db, isFirebaseConfigured } from '../config/firebase'
 import { readClientRevision } from '../pages/session/sessionNavigation'
 import {
   cloneDefaultSlides,
+  normalizeSessionSlides,
   parseSessionSlides,
   type SessionSlide,
 } from '../pages/session/sessionPlan'
@@ -64,8 +65,9 @@ export async function saveSessionPlan(slides: SessionSlide[], clientRevision: nu
     const snapshot = await transaction.get(ref)
     const current = snapshot.exists() ? (readClientRevision(snapshot.data()) ?? 0) : 0
     if (current > clientRevision) return
+    // 어느 경로로 들어온 슬라이드든 값이 undefined인 필드가 있으면 저장 전체가 거부되므로 쓰기 직전에 한 번 더 뺀다.
     transaction.set(ref, {
-      slides,
+      slides: normalizeSessionSlides(slides),
       clientRevision,
       updatedAt: Timestamp.now(),
     })
