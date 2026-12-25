@@ -219,7 +219,7 @@ export default function TeacherAttendancePage() {
       ) : selectedSemester ? (
         <p className={captionClass}>
           {selectedSemester.name} · {selectedSemester.startDate} ~{' '}
-          {selectedSemester.endDate} · 모임{' '}
+          {selectedSemester.endDate} · 수업{' '}
           {uniqueMeetingDates(records, selectedSemester).length}회
         </p>
       ) : (
@@ -396,8 +396,8 @@ export default function TeacherAttendancePage() {
         <div className="space-y-3">
           <h2 className="text-xl font-semibold">학기 출석률</h2>
           <p className={captionClass}>
-            출석률은 선택한 학기 동안 선생님 출석 기록이 있는 모임 횟수를
-            기준으로 계산합니다. 모임이 없으면 -로 표시합니다.
+            출석률은 선택한 학기 동안 선생님 출석 기록이 있는 수업 횟수를
+            기준으로 계산합니다. 수업이 없으면 -로 표시합니다.
           </p>
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full divide-y divide-border text-sm">

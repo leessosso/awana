@@ -134,7 +134,7 @@ export function inferMeeting(attendances: Attendance[], now = new Date()): Meeti
   ].sort()
 
   if (dates.length === 0) {
-    return meetingFrom(today, today, false, '출석이 기록된 모임이 아직 없습니다. 바로가기는 오늘 날짜로 엽니다.')
+    return meetingFrom(today, today, false, '출석이 기록된 수업이 아직 없습니다. 바로가기는 오늘 날짜로 엽니다.')
   }
 
   const counts = [0, 0, 0, 0, 0, 0, 0]
@@ -158,7 +158,7 @@ export function inferMeeting(attendances: Attendance[], now = new Date()): Meeti
       false,
       isToday
         ? '오늘 출석이 기록되어 있습니다. 같은 요일이 반복된 기록은 아직 부족합니다.'
-        : `최근 출석 기록은 ${formatKey(latest)}입니다. 반복되는 모임 요일을 정하기에는 기록이 부족합니다.`,
+        : `최근 출석 기록은 ${formatKey(latest)}입니다. 반복되는 수업 요일을 정하기에는 기록이 부족합니다.`,
     )
   }
 
@@ -244,7 +244,7 @@ export function buildTeacherDashboard(input: TeacherDashboardInput): TeacherDash
     meetingDetail: meeting.detail,
     meetingLinks: meetingShortcutLinks(input.user, meeting),
     watchNote:
-      '연속 결석: 출석이 기록된 최근 모임부터 거슬러, 결석이 2회 이상 이어진 아이입니다. 출석 표시가 없는 모임은 결석으로 세지 않고 그 앞에서 멈춥니다. 진도 정체: 최근 21일 동안 새 통과 기록이 없는 아이입니다. Sparks는 세 권을 모두 마친 아이와, 등록한 지 21일이 안 된 아이를 빼니다. T&T 통과일은 발견·Silver·Gold 칸에 적힌 날짜입니다.',
+      '연속 결석: 출석이 기록된 최근 수업부터 거슬러, 결석이 2회 이상 이어진 아이입니다. 출석 표시가 없는 수업은 결석으로 세지 않고 그 앞에서 멈춥니다. 진도 정체: 최근 21일 동안 새 통과 기록이 없는 아이입니다. Sparks는 세 권을 모두 마친 아이와, 등록한 지 21일이 안 된 아이를 뺍니다. T&T 통과일은 발견·Silver·Gold 칸에 적힌 날짜입니다.',
     watchStudents: watch.slice(0, WATCH_LIMIT),
     watchHiddenCount: Math.max(0, watch.length - WATCH_LIMIT),
     assignedStudents: assignedStudentRows(active, input.user, teachers, now),
@@ -571,19 +571,26 @@ function meetingShortcutLinks(
   return [
     { label: '핸드북 검사', to: `/handbook?${meetingQuery}` },
     { label: '팀활동 점수', to: `/team-activity-score?${meetingQuery}` },
-    { label: '출석 관리', to: `/attendance?date=${meeting.dateKey}` },
+    { label: '출석 체크', to: `/attendance?date=${meeting.dateKey}` },
   ]
 }
 
 function meetingFrom(dateKey: string, today: string, inferred: boolean, detail: string): MeetingInfo {
   const isToday = dateKey === today
-  const when = isToday ? '오늘' : inferred ? '다음 모임' : '최근 기록'
+  const weekday = weekdayIndex(dateKey)
+  const when = isToday
+    ? '오늘'
+    : inferred
+      ? weekday === 6
+        ? '다음 토요일'
+        : '다음 수업'
+      : '최근 기록'
   return {
     dateKey,
     isToday,
-    weekdayLabel: WEEKDAYS[weekdayIndex(dateKey)],
+    weekdayLabel: WEEKDAYS[weekday],
     detail,
-    headline: `${formatKey(dateKey)} ${WEEKDAYS[weekdayIndex(dateKey)]}요일 · ${when}`,
+    headline: `${formatKey(dateKey)} ${WEEKDAYS[weekday]}요일 · ${when}`,
   }
 }
 

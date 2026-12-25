@@ -101,7 +101,7 @@ export function TeacherDashboardView({
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">이번 모임</h2>
+        <h2 className="text-xl font-semibold">이번 주 어와나</h2>
         <Card>
           <CardHeader className="p-4 sm:p-6">
             <CardTitle>{view.meetingTitle}</CardTitle>

@@ -31,7 +31,7 @@ type NavItem = { to: string; label: string; end?: boolean }
 
 const primaryNavItems: NavItem[] = [
   { to: '/dashboard', label: '대시보드', end: true },
-  { to: '/attendance', label: '출석 관리' },
+  { to: '/attendance', label: '출석 체크' },
   { to: '/handbook', label: '핸드북' },
   { to: '/game-time', label: '게임시간' },
   { to: SESSION_PRESENT_PATH, label: '진행 슬라이드' },

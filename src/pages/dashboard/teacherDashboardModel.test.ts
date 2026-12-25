@@ -1,8 +1,10 @@
 import { Club } from '../../constants'
+import { AttendanceStatus, type Attendance } from '../../models/Attendance'
 import type { Student } from '../../models/Student'
 import { UserRole, type User } from '../../models/User'
 import {
   buildTeacherDashboard,
+  inferMeeting,
   type TeacherDashboardInput,
 } from './teacherDashboardModel'
 
@@ -134,7 +136,7 @@ assert(
       team: 'red',
     }),
   ]) === '0',
-  '다른 팀, 학생 문서에 적힌 다른 팀, 다른 클럽은 빼다',
+  '다른 팀, 학생 문서에 적힌 다른 팀, 다른 클럽은 뺀다',
 )
 
 assert(
@@ -203,24 +205,61 @@ assert(
 
 const sparksMeetingLinks = view([]).meetingLinks
 assert(
-  sparksMeetingLinks.map((link) => link.label).join() === '핸드북 검사,팀활동 점수,출석 관리',
-  '이번 모임 바로가기는 핸드북 검사, 팀활동 점수, 출석 관리 순서다',
+  sparksMeetingLinks.map((link) => link.label).join() === '핸드북 검사,팀활동 점수,출석 체크',
+  '이번 주 어와나 바로가기는 핸드북 검사, 팀활동 점수, 출석 체크 순서다',
 )
 assert(
   sparksMeetingLinks.every((link) => link.label !== '진행 슬라이드'),
-  '이번 모임 바로가기에는 진행 슬라이드가 없다',
+  '이번 주 어와나 바로가기에는 진행 슬라이드가 없다',
 )
 assert(
   sparksMeetingLinks[0]?.to === '/handbook?date=2026-12-15&program=Sparks',
-  '핸드북 검사는 담당 클럽과 이번 모임 날짜로 연다',
+  '핸드북 검사는 담당 클럽과 이번 주 어와나 날짜로 연다',
 )
 assert(
   sparksMeetingLinks[1]?.to === '/team-activity-score?date=2026-12-15&program=Sparks',
-  '팀활동 점수는 담당 클럽과 이번 모임 날짜로 연다',
+  '팀활동 점수는 담당 클럽과 이번 주 어와나 날짜로 연다',
 )
 assert(
   sparksMeetingLinks[2]?.to === '/attendance?date=2026-12-15',
-  '출석 관리는 이번 모임 날짜로 연다',
+  '출석 체크는 이번 주 어와나 날짜로 연다',
+)
+
+function attendanceOn(date: string): Attendance {
+  return {
+    id: `att-${date}`,
+    studentId: 'mine',
+    date: new Date(`${date}T00:00:00.000Z`),
+    status: AttendanceStatus.PRESENT,
+    checkedBy: 'me',
+  }
+}
+
+const saturdayMeeting = inferMeeting(
+  [attendanceOn('2026-12-05'), attendanceOn('2026-12-12')],
+  now,
+)
+assert(
+  saturdayMeeting.headline.endsWith('다음 토요일'),
+  '추론한 다음 수업이 토요일이면 다음 토요일로 적는다',
+)
+
+const wednesdayMeeting = inferMeeting(
+  [attendanceOn('2026-12-02'), attendanceOn('2026-12-09')],
+  now,
+)
+assert(
+  wednesdayMeeting.headline.endsWith('다음 수업'),
+  '추론한 다음 수업이 토요일이 아니면 다음 수업으로 적는다',
+)
+
+assert(
+  view([]).watchNote.includes('뺍니다.'),
+  '챙겨야 할 아이 안내에서 제외한다는 말을 뺍니다로 적는다',
+)
+assert(
+  !view([]).watchNote.includes('모임'),
+  '챙겨야 할 아이 안내는 수업 기준으로 적는다',
 )
 
 const tntTeacher = teacher({ uid: 'tnt-1', displayName: '티앤티선생', program: 'T&T', team: 'blue' })
