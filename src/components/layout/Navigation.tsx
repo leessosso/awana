@@ -26,6 +26,8 @@ import {
   SheetTrigger,
 } from '../ui/sheet'
 import { pageContainerClass } from './pageContainer'
+import { InstallAppDialog } from '../pwa/InstallAppGuide'
+import { useInstallAppVisible } from '../../hooks/useInstallPrompt'
 
 type NavItem = { to: string; label: string; end?: boolean }
 
@@ -88,6 +90,8 @@ export function Navigation() {
   }
 
   const isParentUser = user?.role === UserRole.PARENT
+  const [installOpen, setInstallOpen] = useState(false)
+  const installVisible = useInstallAppVisible()
   const visibleNavItems = isParentUser ? parentNavItems : primaryNavItems
   const visibleMoreItems = isParentUser
     ? []
@@ -234,6 +238,11 @@ export function Navigation() {
                     </div>
                   </div>
                 </DropdownMenuItem>
+                {installVisible ? (
+                  <DropdownMenuItem onClick={() => setInstallOpen(true)}>
+                    홈 화면에 추가
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={handleLogout}
@@ -397,6 +406,18 @@ export function Navigation() {
                             )}
                           </div>
                         </button>
+                        {installVisible ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsOpen(false)
+                              setInstallOpen(true)
+                            }}
+                            className="rounded-md px-3 py-2 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                          >
+                            홈 화면에 추가
+                          </button>
+                        ) : null}
                         <button
                           onClick={handleLogout}
                           className="px-3 py-2 rounded-md text-sm font-medium text-left text-destructive hover:bg-muted transition-colors"
@@ -412,6 +433,7 @@ export function Navigation() {
           </Sheet>
         </div>
       </header>
-    </>
+      <InstallAppDialog open={installOpen} onOpenChange={setInstallOpen} />
+</>
   )
 }

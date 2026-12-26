@@ -13,6 +13,7 @@ import {
   CardDescription,
 } from '../../components/ui/Card'
 import { Alert, AlertDescription } from '../../components/ui/Alert'
+import { InstallAppLoginHint } from '../../components/pwa/InstallAppGuide'
 
 export default function LoginPage() {
   const [loginId, setLoginId] = useState('')
@@ -46,7 +47,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="flex min-h-screen flex-col items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="text-3xl">AWANA 731</CardTitle>
@@ -164,6 +165,7 @@ export default function LoginPage() {
           </form>
         </CardContent>
       </Card>
+      <InstallAppLoginHint />
     </div>
   )
 }
