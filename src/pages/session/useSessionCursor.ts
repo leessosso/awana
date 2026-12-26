@@ -7,41 +7,49 @@ import {
 } from '../../services/sessionPlanService'
 import {
   SESSION_CHANNEL,
-  edgeSlide,
+  edgeCursor,
   nextClientRevision,
+  normalizeSlidePage,
   readCursorMessage,
   shouldApplyRemoteRevision,
-  stepSlide,
+  stepCursor,
+  type SessionCursor,
 } from './sessionNavigation'
 import type { SessionSlide } from './sessionPlan'
 
-function postCursor(slideId: string, clientRevision: number) {
+function postCursor(slideId: string, page: number, clientRevision: number) {
   if (typeof BroadcastChannel === 'undefined') return
   const channel = new BroadcastChannel(SESSION_CHANNEL)
-  channel.postMessage({ type: 'cursor', slideId, clientRevision })
+  channel.postMessage({ type: 'cursor', slideId, page: normalizeSlidePage(page), clientRevision })
   channel.close()
 }
 
-export function useSessionCursor(slides: SessionSlide[]) {
-  const [slideId, setSlideId] = useState<string | null>(() => readStoredCursor())
-  const slideIdRef = useRef(slideId)
+export function useSessionCursor(
+  slides: SessionSlide[],
+  pageCounts: Readonly<Record<string, number>> = {},
+) {
+  const [cursor, setCursor] = useState<SessionCursor | null>(() => readStoredCursor())
+  const cursorRef = useRef(cursor)
   const seenRef = useRef(0)
   const latestRef = useRef(0)
   const chainRef = useRef(Promise.resolve())
   const warnedRef = useRef(false)
   const slidesRef = useRef(slides)
   slidesRef.current = slides
+  const pageCountsRef = useRef(pageCounts)
+  pageCountsRef.current = pageCounts
 
-  const applyRemote = useCallback((nextId: string | null, revision: number | null) => {
-    if (!nextId) return
+  const applyRemote = useCallback((next: SessionCursor | null, revision: number | null) => {
+    if (!next) return
     if (!shouldApplyRemoteRevision(seenRef.current, revision)) return
     if (revision !== null) seenRef.current = Math.max(seenRef.current, revision)
-    slideIdRef.current = nextId
-    setSlideId(nextId)
+    const normalized: SessionCursor = { slideId: next.slideId, page: normalizeSlidePage(next.page) }
+    cursorRef.current = normalized
+    setCursor(normalized)
   }, [])
 
   useEffect(
-    () => subscribeSessionCursor((nextId, revision) => applyRemote(nextId, revision)),
+    () => subscribeSessionCursor((next, revision) => applyRemote(next, revision)),
     [applyRemote],
   )
 
@@ -51,24 +59,32 @@ export function useSessionCursor(slides: SessionSlide[]) {
     channel.onmessage = (event: MessageEvent<unknown>) => {
       const message = readCursorMessage(event.data)
       if (!message) return
-      applyRemote(message.slideId, message.clientRevision)
+      applyRemote({ slideId: message.slideId, page: message.page }, message.clientRevision)
     }
     return () => channel.close()
   }, [applyRemote])
 
-  const publish = useCallback((nextId: string | null) => {
-    if (!nextId || nextId === slideIdRef.current) return
-    slideIdRef.current = nextId
-    setSlideId(nextId)
+  const publish = useCallback((next: SessionCursor | null) => {
+    if (!next) return
+    const normalized: SessionCursor = { slideId: next.slideId, page: normalizeSlidePage(next.page) }
+    if (
+      cursorRef.current &&
+      cursorRef.current.slideId === normalized.slideId &&
+      cursorRef.current.page === normalized.page
+    ) {
+      return
+    }
+    cursorRef.current = normalized
+    setCursor(normalized)
     const revision = nextClientRevision(Math.max(seenRef.current, latestRef.current))
     latestRef.current = revision
     seenRef.current = revision
-    postCursor(nextId, revision)
+    postCursor(normalized.slideId, normalized.page, revision)
     chainRef.current = chainRef.current
       .then(async () => {
         if (revision !== latestRef.current || revision < seenRef.current) return
         try {
-          const where = await saveSessionCursor(nextId, revision)
+          const where = await saveSessionCursor(normalized.slideId, normalized.page, revision)
           if (where === 'shared') {
             warnedRef.current = false
             return
@@ -91,24 +107,38 @@ export function useSessionCursor(slides: SessionSlide[]) {
 
   const goBy = useCallback(
     (delta: number) => {
-      publish(stepSlide(slidesRef.current, slideIdRef.current, delta))
+      publish(
+        stepCursor(
+          slidesRef.current,
+          cursorRef.current?.slideId ?? null,
+          cursorRef.current?.page ?? 1,
+          delta,
+          pageCountsRef.current,
+        ),
+      )
     },
     [publish],
   )
 
   const goTo = useCallback(
     (id: string) => {
-      publish(id)
+      publish({ slideId: id, page: 1 })
     },
     [publish],
   )
 
   const goEdge = useCallback(
     (edge: 'start' | 'end') => {
-      publish(edgeSlide(slidesRef.current, edge))
+      publish(edgeCursor(slidesRef.current, edge, pageCountsRef.current))
     },
     [publish],
   )
 
-  return { slideId, goBy, goTo, goEdge }
+  return {
+    slideId: cursor?.slideId ?? null,
+    slidePage: cursor?.page ?? 1,
+    goBy,
+    goTo,
+    goEdge,
+  }
 }

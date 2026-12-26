@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import {
   googleSlidesFromInput,
@@ -31,9 +32,11 @@ const textAreaClass =
 export function SlideFields({
   slide,
   onChange,
+  onReloadSlides,
 }: {
   slide: SessionSlide
   onChange: (slide: SessionSlide) => void
+  onReloadSlides?: () => void
 }) {
   const labelField = (
     <Field label="순서에 보일 이름">
@@ -191,6 +194,13 @@ export function SlideFields({
           <p className="text-sm text-muted-foreground">
             이 주소는 말씀 구간에만 쓰입니다. 찬양, 점수, 예식은 그대로입니다. 공유는 ‘링크가 있는 모든 사용자’가 볼 수 있어야 하고, 주소를 넣으면 뒤의 말씀 문장은 진행 화면에서 빠집니다.
           </p>
+          {slidesRef?.mode === 'file' && onReloadSlides ? (
+            <div>
+              <Button type="button" variant="outline" size="sm" onClick={onReloadSlides}>
+                슬라이드 새로 불러오기
+              </Button>
+            </div>
+          ) : null}
           {slidesUrl.trim() && !slidesRef ? (
             <p className="text-sm text-red-600">구글 슬라이드 공유 주소가 아닙니다.</p>
           ) : null}

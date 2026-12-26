@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { PageTitle } from '../../components/ui/PageTitle'
@@ -18,10 +18,12 @@ import {
   addableKinds,
   cloneDefaultSlides,
   createSlide,
+  googleSlidesFromInput,
   slideKindLabels,
   slidesForPresentation,
   type SessionSlide,
 } from './sessionPlan'
+import { useSessionSlidesPdf, type SlidePdfState } from './slidesPdf'
 import { useSessionCursor } from './useSessionCursor'
 import { useSessionPlan, type PlanSaveStatus } from './useSessionPlan'
 import { useSlideKeyboard } from './useSlideKeyboard'
@@ -46,13 +48,34 @@ function runAction(action: SlideKeyAction, goBy: (delta: number) => void, goEdge
   else goEdge('end')
 }
 
-function PreviewFrame({ label, slide }: { label: string; slide: SessionSlide | null }) {
+function formatSlideHeading(prefix: string, slide: SessionSlide | null, page: number, totalPages: number) {
+  if (!slide) return prefix
+  if (totalPages > 1) return `${prefix} · ${slide.label} (${page} / ${totalPages})`
+  return `${prefix} · ${slide.label}`
+}
+
+function PreviewFrame({
+  label,
+  slide,
+  page = 1,
+  pdfDeck,
+  action,
+}: {
+  label: string
+  slide: SessionSlide | null
+  page?: number
+  pdfDeck?: SlidePdfState
+  action?: ReactNode
+}) {
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-2">
-      <h2 className="text-sm font-medium text-foreground">{label}</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-medium text-foreground">{label}</h2>
+        {action}
+      </div>
       <div className="relative min-h-40 flex-1 overflow-hidden rounded-xl bg-black">
         {slide ? (
-          <SessionSlideView slide={slide} preview />
+          <SessionSlideView slide={slide} page={page} pdfDeck={pdfDeck} preview />
         ) : (
           <p className="flex h-full items-center justify-center px-4 text-sm text-white/70">
             다음 순서가 없습니다
@@ -65,12 +88,18 @@ function PreviewFrame({ label, slide }: { label: string; slide: SessionSlide | n
 
 export default function SessionPresentPage() {
   const { slides, status, updateSlides } = useSessionPlan()
-  const { slideId, goBy, goTo, goEdge } = useSessionCursor(slides)
-  const view = resolvePresentation(slides, slideId)
+  const { decks, pageCounts, reloadSlides } = useSessionSlidesPdf(slides)
+  const { slideId, slidePage, goBy, goTo, goEdge } = useSessionCursor(slides, pageCounts)
+  const view = resolvePresentation(slides, slideId, slidePage, pageCounts)
   const [editingId, setEditingId] = useState<string | null>(null)
   const editing = slides.find((slide) => slide.id === (editingId ?? view.slide?.id)) ?? null
   const editingIndex = editing ? slides.findIndex((slide) => slide.id === editing.id) : -1
   const visibleIds = new Set(slidesForPresentation(slides).map((slide) => slide.id))
+  const liveHasPdfSlides = Boolean(
+    view.slide?.kind === 'sermon' &&
+      view.slide.slidesUrl?.trim() &&
+      googleSlidesFromInput(view.slide.slidesUrl)?.mode === 'file',
+  )
 
   useSlideKeyboard((action) => runAction(action, goBy, goEdge))
 
@@ -131,6 +160,11 @@ export default function SessionPresentPage() {
     notifyQuiet('기본 순서로 되돌렸습니다.')
   }
 
+  const handleReloadSlides = () => {
+    reloadSlides()
+    notifyQuiet('구글 슬라이드를 새로 불러옵니다.')
+  }
+
   return (
     <div className="flex flex-col gap-4 py-4 lg:h-[calc(100dvh-6rem)]">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -159,16 +193,10 @@ export default function SessionPresentPage() {
       <div className="grid min-h-0 flex-1 items-start gap-4 lg:grid-cols-[minmax(18rem,24rem)_minmax(0,1fr)]">
         <div className="flex min-h-0 flex-col gap-3 overflow-y-auto lg:h-full">
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => goBy(-1)} disabled={view.index <= 0}>
+            <Button type="button" variant="outline" size="sm" onClick={() => goBy(-1)} disabled={!view.canGoPrev}>
               이전
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => goBy(1)}
-              disabled={view.total === 0 || view.index >= view.total - 1}
-            >
+            <Button type="button" variant="outline" size="sm" onClick={() => goBy(1)} disabled={!view.canGoNext}>
               다음
             </Button>
             {addableKinds.map((kind) => (
@@ -233,7 +261,7 @@ export default function SessionPresentPage() {
                   삭제
                 </Button>
               </div>
-              <SlideFields slide={editing} onChange={changeSlide} />
+              <SlideFields slide={editing} onChange={changeSlide} onReloadSlides={handleReloadSlides} />
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">왼쪽에서 순서를 고르거나 추가하세요.</p>
@@ -241,9 +269,26 @@ export default function SessionPresentPage() {
         </div>
 
         <div className="flex min-h-[28rem] flex-col gap-4 lg:min-h-0">
-          <PreviewFrame label={view.slide ? `지금 · ${view.slide.label}` : '지금'} slide={view.slide} />
-          <div className="h-40 shrink-0">
-            <PreviewFrame label={view.next ? `다음 · ${view.next.label}` : '다음'} slide={view.next} />
+          <PreviewFrame
+            label={formatSlideHeading('지금', view.slide, view.page, view.slideTotalPages)}
+            slide={view.slide}
+            page={view.page}
+            pdfDeck={view.slide ? decks[view.slide.id] : undefined}
+            action={
+              liveHasPdfSlides ? (
+                <Button type="button" variant="outline" size="sm" onClick={handleReloadSlides}>
+                  슬라이드 새로 불러오기
+                </Button>
+              ) : undefined
+            }
+          />
+          <div className="h-44 shrink-0">
+            <PreviewFrame
+              label={formatSlideHeading('다음', view.next, view.nextPage, view.nextTotalPages)}
+              slide={view.next}
+              page={view.nextPage}
+              pdfDeck={view.next ? decks[view.next.id] : undefined}
+            />
           </div>
         </div>
       </div>

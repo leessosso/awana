@@ -1,0 +1,7 @@
+name = "awana-slides-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+routes = [
+  { pattern = "awana-slides.leessosso.uk", custom_domain = true }
+]
