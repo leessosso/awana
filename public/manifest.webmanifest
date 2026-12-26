@@ -1,0 +1,39 @@
+{
+  "id": "/awana/",
+  "name": "AWANA 731",
+  "short_name": "AWANA 731",
+  "description": "등촌교회 영어초중등부 어와나 LMS",
+  "lang": "ko",
+  "start_url": "/awana/",
+  "scope": "/awana/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#123e62",
+  "icons": [
+    {
+      "src": "/awana/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/awana/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/awana/icons/icon-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/awana/icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
