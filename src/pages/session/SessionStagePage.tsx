@@ -5,6 +5,7 @@ import { SessionSlideView } from './SessionSlideView'
 import { openAudienceWindow } from './openAudienceWindow'
 import { resolvePresentation, type SlideKeyAction } from './sessionNavigation'
 import { slidesForPresentation } from './sessionPlan'
+import { useSessionSlidesPdf } from './slidesPdf'
 import { useSessionCursor } from './useSessionCursor'
 import { useSessionPlan } from './useSessionPlan'
 import { useSlideKeyboard } from './useSlideKeyboard'
@@ -22,8 +23,9 @@ function runAction(
 
 export default function SessionStagePage() {
   const { slides } = useSessionPlan()
-  const { slideId, goBy, goTo, goEdge } = useSessionCursor(slides)
-  const view = resolvePresentation(slides, slideId)
+  const { decks, pageCounts } = useSessionSlidesPdf(slides)
+  const { slideId, slidePage, goBy, goTo, goEdge } = useSessionCursor(slides, pageCounts)
+  const view = resolvePresentation(slides, slideId, slidePage, pageCounts)
   const [menuOpen, setMenuOpen] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const { index, total, slide } = view
@@ -86,19 +88,24 @@ export default function SessionStagePage() {
       id="session-stage"
       className={`group/stage relative h-dvh overflow-hidden bg-black ${isFullscreen ? 'is-fullscreen' : ''}`}
     >
-      {slide ? <SessionSlideView key={slide.id} slide={slide} /> : null}
+      {slide ? (
+        <SessionSlideView key={slide.id} slide={slide} page={view.page} pdfDeck={decks[slide.id]} />
+      ) : null}
 
       <div className="absolute inset-x-0 bottom-0 z-50 flex items-center justify-between gap-3 bg-black/55 px-3 py-2 text-sm text-white backdrop-blur">
         <p className="min-w-0 truncate">
           {total === 0 ? '0 / 0' : `${index + 1} / ${total}`}
-          <span className="ml-2 text-white/80">{slide?.label}</span>
+          <span className="ml-2 text-white/80">
+            {slide?.label}
+            {view.slideTotalPages > 1 ? ` (${view.page} / ${view.slideTotalPages})` : ''}
+          </span>
         </p>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             className="rounded-md px-3 py-1.5 hover:bg-white/15 disabled:opacity-40"
             onClick={() => goBy(-1)}
-            disabled={index === 0}
+            disabled={!view.canGoPrev}
           >
             이전
           </button>
@@ -106,7 +113,7 @@ export default function SessionStagePage() {
             type="button"
             className="rounded-md px-3 py-1.5 hover:bg-white/15 disabled:opacity-40"
             onClick={() => goBy(1)}
-            disabled={total === 0 || index === total - 1}
+            disabled={!view.canGoNext}
           >
             다음
           </button>

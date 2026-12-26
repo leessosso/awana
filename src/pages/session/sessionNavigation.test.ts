@@ -5,17 +5,21 @@ import {
   cursorAfterRemove,
   isSessionFeaturePath,
   SESSION_PRESENT_PATH,
+  buildSessionCursorPayload,
+  edgeCursor,
   edgeSlide,
   insertSlide,
   moveSlide,
   nextClientRevision,
   otherScreen,
   readCursorMessage,
+  readReloadMessage,
   readPlanMessage,
   removeSlide,
   resolvePresentation,
   shouldApplyRemoteRevision,
   slideKeyAction,
+  stepCursor,
   stepSlide,
   type PlacementScreen,
 } from './sessionNavigation'
@@ -125,5 +129,85 @@ assert(isSessionFeaturePath('/session/present'), '진행대도 진행 슬라이�
 assert(isSessionFeaturePath('/session/show'), '관객 화면도 진행 슬라이드다')
 assert(isSessionFeaturePath('/session/edit'), '예전 편집 주소도 진행 슬라이드다')
 assert(isSessionFeaturePath('/sessions') === false, '다른 주소는 진행 슬라이드가 아니다')
+
+// 7쪽짜리 말씀 슬라이드 장별 넘김 (다음/이전)
+{
+  const withSermon: SessionSlide[] = [
+    title('praise'),
+    deck,
+    lesson('hidden-lesson'),
+    title('talents'),
+  ]
+  const pageCounts = { deck: 7 }
+
+  // 1 -> 2 -> ... -> 7 -> 달란트 시상(1쪽)
+  let current = { slideId: 'deck', page: 1 }
+  for (let expectedPage = 2; expectedPage <= 7; expectedPage++) {
+    const view = resolvePresentation(withSermon, current.slideId, current.page, pageCounts)
+    assert(view.slideTotalPages === 7, '말씀 슬라이드 전체 쪽수는 7이다')
+    assert(view.next?.id === 'deck' && view.nextPage === expectedPage, '마지막 장 전에는 다음 장을 미리 본다')
+    const moved = stepCursor(withSermon, current.slideId, current.page, 1, pageCounts)
+    assert(moved && moved.slideId === 'deck' && moved.page === expectedPage, `다음으로 ${expectedPage}쪽에 간다`)
+    current = moved
+  }
+
+  // 7쪽에서는 다음 순서가 달란트 시상이다
+  const lastPageView = resolvePresentation(withSermon, current.slideId, current.page, pageCounts)
+  assert(lastPageView.next?.id === 'talents' && lastPageView.nextPage === 1, '마지막 장에서는 다음 어와나 순서를 미리 본다')
+
+  const toTalents = stepCursor(withSermon, current.slideId, current.page, 1, pageCounts)
+  assert(toTalents && toTalents.slideId === 'talents' && toTalents.page === 1, '7쪽 다음은 달란트 시상 1쪽이다')
+
+  // 달란트 시상에서 이전 -> 말씀 7쪽 -> 6 -> ... -> 1 -> 찬양(1쪽)
+  let back = stepCursor(withSermon, 'talents', 1, -1, pageCounts)
+  assert(back && back.slideId === 'deck' && back.page === 7, '달란트 시상에서 이전은 말씀 마지막 장(7쪽)이다')
+  for (let expectedPage = 6; expectedPage >= 1; expectedPage--) {
+    back = stepCursor(withSermon, back.slideId, back.page, -1, pageCounts)
+    assert(back && back.slideId === 'deck' && back.page === expectedPage, `이전으로 ${expectedPage}쪽에 간다`)
+  }
+  const toPraise = stepCursor(withSermon, back.slideId, back.page, -1, pageCounts)
+  assert(toPraise && toPraise.slideId === 'praise' && toPraise.page === 1, '말씀 1쪽 이전은 앞 순서 1쪽이다')
+
+  // PDF 미로드(pageCounts 없음) 시 1쪽 기준으로 바로 다음/이전 어와나 순서로 이동
+  const unloadedNext = stepCursor(withSermon, 'deck', 1, 1)
+  assert(unloadedNext?.slideId === 'talents' && unloadedNext.page === 1, 'PDF 미로드 시 다음은 바로 다음 순서다')
+  const unloadedPrev = stepCursor(withSermon, 'talents', 1, -1)
+  assert(unloadedPrev?.slideId === 'deck' && unloadedPrev.page === 1, 'PDF 미로드 시 이전은 1쪽으로 들어간다')
+
+  // 마지막 순서가 다중 페이지 말씀 슬라이드일 때 끝 이동과 canGoNext
+  const deckAtEnd = [title('praise'), deck]
+  assert(resolvePresentation(deckAtEnd, 'deck', 1, pageCounts).canGoNext === true, '마지막 순서라도 다음 장이 남아 있으면 진행할 수 있다')
+  assert(resolvePresentation(deckAtEnd, 'deck', 7, pageCounts).canGoNext === false, '마지막 순서의 마지막 장에서는 더 나가지 않는다')
+  const endPos = edgeCursor(deckAtEnd, 'end', pageCounts)
+  assert(endPos?.slideId === 'deck' && endPos.page === 7, '끝으로 이동하면 마지막 장으로 간다')
+}
+
+// 커서 메시지·Firestore payload 하위 호환 및 undefined 없음 검증
+{
+  const legacy = readCursorMessage({ type: 'cursor', slideId: 'deck', clientRevision: 4 })
+  assert(legacy?.slideId === 'deck' && legacy.page === 1, 'page 없는 예전 커서 알림은 1쪽으로 읽는다')
+
+  const paged = readCursorMessage({ type: 'cursor', slideId: 'deck', page: 5, clientRevision: 6 })
+  assert(paged?.slideId === 'deck' && paged.page === 5, 'page가 있는 커서 알림을 읽는다')
+
+  const badPage = readCursorMessage({ type: 'cursor', slideId: 'deck', page: 0, clientRevision: 7 })
+  assert(badPage?.page === 1, '0 이하 page는 1로 보정한다')
+
+  assert(readReloadMessage({ type: 'slides-reload', reloadToken: 12345 })?.reloadToken === 12345, '새로 불러오기 알림을 읽는다')
+  assert(readReloadMessage({ type: 'slides-reload', reloadToken: 0 }) === null, '0 이하 토큰은 버린다')
+
+  const payload = buildSessionCursorPayload('deck', 3, 100)
+  assert(payload.slideId === 'deck' && payload.page === 3 && payload.clientRevision === 100, '커서 payload 필드가 맞다')
+  assert(
+    Object.values(payload).every((value) => value !== undefined),
+    'Firestore 커서 payload에 undefined가 없다',
+  )
+  const fallbackPayload = buildSessionCursorPayload('deck', Number.NaN, 101)
+  assert(fallbackPayload.page === 1, '유효하지 않은 쪽수는 1로 저장한다')
+  assert(
+    Object.values(fallbackPayload).every((value) => value !== undefined),
+    '보정된 커서 payload에도 undefined가 없다',
+  )
+}
 
 console.log('session navigation tests passed')

@@ -1,6 +1,11 @@
 import { doc, onSnapshot, runTransaction, Timestamp } from 'firebase/firestore'
 import { db, isFirebaseConfigured } from '../config/firebase'
-import { readClientRevision } from '../pages/session/sessionNavigation'
+import {
+  buildSessionCursorPayload,
+  normalizeSlidePage,
+  readClientRevision,
+  type SessionCursor,
+} from '../pages/session/sessionNavigation'
 import {
   cloneDefaultSlides,
   normalizeSessionSlides,
@@ -75,25 +80,33 @@ export async function saveSessionPlan(slides: SessionSlide[], clientRevision: nu
   return 'shared' as const
 }
 
-export function readStoredCursor(): string | null {
+export function readStoredCursor(): SessionCursor | null {
   try {
     const value = localStorage.getItem(CURSOR_KEY)
-    return value && value.length > 0 ? value : null
+    if (!value || value.length === 0) return null
+    if (value.startsWith('{')) {
+      const parsed = JSON.parse(value) as { slideId?: unknown; page?: unknown }
+      if (typeof parsed.slideId === 'string' && parsed.slideId.length > 0) {
+        return { slideId: parsed.slideId, page: normalizeSlidePage(parsed.page) }
+      }
+      return null
+    }
+    return { slideId: value, page: 1 }
   } catch {
     return null
   }
 }
 
-function writeStoredCursor(slideId: string) {
+function writeStoredCursor(slideId: string, page: number) {
   try {
-    localStorage.setItem(CURSOR_KEY, slideId)
+    localStorage.setItem(CURSOR_KEY, JSON.stringify({ slideId, page: normalizeSlidePage(page) }))
   } catch {
     // 저장이 막혀도 화면의 위치는 유지한다.
   }
 }
 
 export function subscribeSessionCursor(
-  onCursor: (slideId: string | null, clientRevision: number | null) => void,
+  onCursor: (cursor: SessionCursor | null, clientRevision: number | null) => void,
 ) {
   onCursor(readStoredCursor(), null)
 
@@ -106,8 +119,9 @@ export function subscribeSessionCursor(
       const data = snapshot.data()
       const slideId = typeof data.slideId === 'string' && data.slideId.length > 0 ? data.slideId : null
       if (!slideId) return
-      writeStoredCursor(slideId)
-      onCursor(slideId, readClientRevision(data))
+      const page = normalizeSlidePage(data.page)
+      writeStoredCursor(slideId, page)
+      onCursor({ slideId, page }, readClientRevision(data))
     },
     () => {
       onCursor(readStoredCursor(), null)
@@ -115,8 +129,9 @@ export function subscribeSessionCursor(
   )
 }
 
-export async function saveSessionCursor(slideId: string, clientRevision: number) {
-  writeStoredCursor(slideId)
+export async function saveSessionCursor(slideId: string, page: number, clientRevision: number) {
+  const safePage = normalizeSlidePage(page)
+  writeStoredCursor(slideId, safePage)
   if (!isFirebaseConfigured() || !db) return 'local' as const
 
   const ref = doc(db, 'sessionPlans', 'current-live')
@@ -125,8 +140,7 @@ export async function saveSessionCursor(slideId: string, clientRevision: number)
     const current = snapshot.exists() ? (readClientRevision(snapshot.data()) ?? 0) : 0
     if (current > clientRevision) return
     transaction.set(ref, {
-      slideId,
-      clientRevision,
+      ...buildSessionCursorPayload(slideId, safePage, clientRevision),
       updatedAt: Timestamp.now(),
     })
   })

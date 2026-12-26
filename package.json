@@ -43,6 +43,7 @@
     "lucide-react": "^0.544.0",
     "noto-sans-kr-font": "^0.0.6",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
     "react-hook-form": "^7.65.0",

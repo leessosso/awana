@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 import GameTimeRevealPage from '../game-time/GameTimeRevealPage'
 import { Club } from '../../constants/clubs'
+import { PdfSlideCanvas } from './PdfSlideCanvas'
 import {
   googleSlidesEmbedSrc,
   googleSlidesFromInput,
   type SessionSlide,
 } from './sessionPlan'
+import type { SlidePdfState } from './slidesPdf'
 
 function CeremonyFrame({ children }: { children: ReactNode }) {
   return (
@@ -170,7 +172,64 @@ function ClosingSlide({ title, line }: { title: string; line: string }) {
   )
 }
 
-function SlideBody({ slide }: { slide: SessionSlide }) {
+function PreviewNote({ title, detail }: { title: string; detail: string }) {
+  return (
+    <div className="flex h-full items-center justify-center bg-slate-950 px-6 text-center text-white">
+      <div>
+        <p className="text-sm text-white/65">{detail}</p>
+        <h2 className="mt-2 text-3xl font-semibold">{title}</h2>
+      </div>
+    </div>
+  )
+}
+
+function SermonSlide({
+  title,
+  subtitle,
+  slidesUrl,
+  page,
+  pdfDeck,
+  preview,
+}: {
+  title: string
+  subtitle?: string
+  slidesUrl?: string
+  page: number
+  pdfDeck?: SlidePdfState
+  preview: boolean
+}) {
+  if (!slidesUrl?.trim()) {
+    return <TitleSlide title={title} subtitle={subtitle} />
+  }
+
+  const ref = googleSlidesFromInput(slidesUrl)
+  if (ref?.mode === 'file') {
+    if (pdfDeck?.status === 'ready' && pdfDeck.doc) {
+      return <PdfSlideCanvas doc={pdfDeck.doc} page={page} title={title} />
+    }
+    if (pdfDeck?.status === 'loading') {
+      return <PreviewNote title={title} detail="슬라이드를 불러오는 중입니다" />
+    }
+  }
+
+  if (preview) {
+    return <PreviewNote title={title} detail="구글 슬라이드는 오른쪽 화면에서 열립니다" />
+  }
+
+  return <GoogleSlidesFrame title={title} slidesUrl={slidesUrl} />
+}
+
+function SlideBody({
+  slide,
+  page,
+  pdfDeck,
+  preview,
+}: {
+  slide: SessionSlide
+  page: number
+  pdfDeck?: SlidePdfState
+  preview: boolean
+}) {
   switch (slide.kind) {
     case 'welcome':
       return <WelcomeSlide title={slide.title} />
@@ -183,10 +242,15 @@ function SlideBody({ slide }: { slide: SessionSlide }) {
     case 'media':
       return <MediaSlide title={slide.title} provider={slide.provider} sourceId={slide.sourceId} />
     case 'sermon':
-      return slide.slidesUrl?.trim() ? (
-        <GoogleSlidesFrame title={slide.title} slidesUrl={slide.slidesUrl} />
-      ) : (
-        <TitleSlide title={slide.title} subtitle={slide.subtitle} />
+      return (
+        <SermonSlide
+          title={slide.title}
+          subtitle={slide.subtitle}
+          slidesUrl={slide.slidesUrl}
+          page={page}
+          pdfDeck={pdfDeck}
+          preview={preview}
+        />
       )
     case 'lesson':
       return <LessonSlide title={slide.title} lines={slide.lines} />
@@ -203,22 +267,15 @@ function SlideBody({ slide }: { slide: SessionSlide }) {
   }
 }
 
-function PreviewNote({ title, detail }: { title: string; detail: string }) {
-  return (
-    <div className="flex h-full items-center justify-center bg-slate-950 px-6 text-center text-white">
-      <div>
-        <p className="text-sm text-white/65">{detail}</p>
-        <h2 className="mt-2 text-3xl font-semibold">{title}</h2>
-      </div>
-    </div>
-  )
-}
-
 export function SessionSlideView({
   slide,
+  page = 1,
+  pdfDeck,
   preview = false,
 }: {
   slide: SessionSlide
+  page?: number
+  pdfDeck?: SlidePdfState
   preview?: boolean
 }) {
   if (preview && slide.kind === 'media') {
@@ -227,8 +284,5 @@ export function SessionSlideView({
   if (preview && slide.kind === 'scores') {
     return <PreviewNote title={slide.title} detail="점수판은 오른쪽 화면에서 열립니다" />
   }
-  if (preview && slide.kind === 'sermon' && slide.slidesUrl?.trim()) {
-    return <PreviewNote title={slide.title} detail="구글 슬라이드는 오른쪽 화면에서 열립니다" />
-  }
-  return <SlideBody slide={slide} />
+  return <SlideBody slide={slide} page={page} pdfDeck={pdfDeck} preview={preview} />
 }
