@@ -11,17 +11,28 @@ import {
   DialogTitle,
 } from '../ui/dialog'
 import { errorText, notifyError, notifySuccess } from '../../lib/notify'
-import { decodeTableFile, downloadTextFile, missingRequiredFields, setColumnMapping } from '../../lib/tableImport'
+import { decodeTableFile, missingRequiredFields, setColumnMapping } from '../../lib/tableImport'
+import {
+  buildExcelFile,
+  downloadBlobFile,
+  isLegacyXlsBuffer,
+  isXlsxBuffer,
+  parsedTableToDelimitedText,
+  readExcelTable,
+} from '../../lib/excelTable'
+import type { ParsedTable } from '../../lib/tableImport'
 import type { ColumnMapping } from '../../lib/tableImport'
 import {
   birthDateToDate,
-  buildStudentImportFailureCsv,
   buildStudentImportRows,
-  buildStudentImportTemplate,
   defaultIncludedRows,
   mappingForHeaderChoice,
+  readStudentImportParsedTable,
   readStudentImportTable,
   STUDENT_IMPORT_FIELDS,
+  STUDENT_IMPORT_TEMPLATE_COLUMN_WIDTHS,
+  studentImportFailureRows,
+  studentImportTemplateRows,
   summarizeStudentImport,
   type StudentImportField,
   type StudentImportRow,
@@ -62,14 +73,21 @@ export function StudentBulkImportDialog({
   const bulkCreateStudents = useStudentStore((state) => state.bulkCreateStudents)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
+  // 엑셀 파일에서 읽은 표. 셀 안 줄바꿈이 있어도 엑셀 행 번호를 그대로 쓰려고 텍스트로 다시 읽지 않는다.
+  const [fileTable, setFileTable] = useState<ParsedTable | null>(null)
   const [headerChoice, setHeaderChoice] = useState<boolean | null>(null)
   const [mappingOverride, setMappingOverride] = useState<ColumnMapping<StudentImportField> | null>(null)
   const [includedOverride, setIncludedOverride] = useState<Set<number> | null>(null)
   const [saving, setSaving] = useState(false)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [result, setResult] = useState<{ success: number; failures: FailureReport[] } | null>(null)
+  const [readingFile, setReadingFile] = useState(false)
+  const [loadedFileName, setLoadedFileName] = useState<string | null>(null)
 
-  const parsed = useMemo(() => (text.trim() ? readStudentImportTable(text) : null), [text])
+  const parsed = useMemo(() => {
+    if (fileTable) return readStudentImportParsedTable(fileTable)
+    return text.trim() ? readStudentImportTable(text) : null
+  }, [text, fileTable])
   const hasHeader = headerChoice ?? parsed?.hasHeader ?? true
   const mapping = useMemo<ColumnMapping<StudentImportField>>(() => {
     if (!parsed) return []
@@ -101,11 +119,13 @@ export function StudentBulkImportDialog({
 
   const resetAll = () => {
     setText('')
+    setFileTable(null)
     setHeaderChoice(null)
     setMappingOverride(null)
     setIncludedOverride(null)
     setProgress(null)
     setResult(null)
+    setLoadedFileName(null)
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
@@ -114,8 +134,10 @@ export function StudentBulkImportDialog({
     // 닫힐 때만 초기화한다.
   }, [open])
 
-  const changeText = (next: string) => {
+  const changeText = (next: string, fileName: string | null = null) => {
     setText(next)
+    setLoadedFileName(fileName)
+    setFileTable(null)
     setHeaderChoice(null)
     setMappingOverride(null)
     setIncludedOverride(null)
@@ -124,11 +146,57 @@ export function StudentBulkImportDialog({
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return
+    setReadingFile(true)
     try {
       const buffer = await file.arrayBuffer()
-      changeText(decodeTableFile(buffer))
+      if (isXlsxBuffer(buffer)) {
+        const table = await readExcelTable(buffer)
+        if (table.rows.length === 0) {
+          notifyError('엑셀 파일의 첫 번째 시트가 비어 있습니다. 명단이 있는 시트를 첫 번째로 옮겨 주세요.')
+          return
+        }
+        changeText(parsedTableToDelimitedText(table), file.name)
+        setFileTable(table)
+        notifySuccess(`'${file.name}' 파일에서 ${table.rows.length}줄을 불러왔습니다.`)
+        return
+      }
+      if (isLegacyXlsBuffer(buffer) || /\.xls$/i.test(file.name)) {
+        notifyError('예전 엑셀 형식(.xls)은 읽을 수 없습니다. 엑셀에서 .xlsx로 저장한 뒤 다시 올려 주세요.')
+        return
+      }
+      // 예전에 쓰던 쉼표·탭 구분 파일도 그대로 읽을 수 있게 둔다.
+      changeText(decodeTableFile(buffer), file.name)
     } catch (error) {
       notifyError(errorText(error, '파일을 읽지 못했습니다.'))
+    } finally {
+      setReadingFile(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  const downloadTemplate = async () => {
+    try {
+      const blob = await buildExcelFile({
+        rows: studentImportTemplateRows(),
+        columnWidths: STUDENT_IMPORT_TEMPLATE_COLUMN_WIDTHS,
+        sheetName: '학생 명단',
+      })
+      downloadBlobFile('학생_일괄등록_양식.xlsx', blob)
+    } catch (error) {
+      notifyError(errorText(error, '엑셀 양식을 만들지 못했습니다.'))
+    }
+  }
+
+  const downloadFailures = async (failures: FailureReport[]) => {
+    try {
+      const blob = await buildExcelFile({
+        rows: studentImportFailureRows(failures),
+        columnWidths: [10, 14, 48],
+        sheetName: '등록 실패',
+      })
+      downloadBlobFile('학생_일괄등록_실패.xlsx', blob)
+    } catch (error) {
+      notifyError(errorText(error, '실패 목록을 만들지 못했습니다.'))
     }
   }
 
@@ -223,7 +291,7 @@ export function StudentBulkImportDialog({
         <DialogHeader className="shrink-0 border-b px-4 py-4 pr-12 text-left sm:px-6">
           <DialogTitle>학생 일괄 등록</DialogTitle>
           <DialogDescription>
-            구글 시트·엑셀에서 복사해 붙여넣거나 CSV 파일을 올리면, 미리보기에서 확인한 뒤 한 번에 등록합니다.
+            구글 시트·엑셀에서 명단을 복사해 붙여넣거나 엑셀(.xlsx) 파일을 올리면, 미리보기에서 확인한 뒤 한 번에 등록합니다.
           </DialogDescription>
         </DialogHeader>
 
@@ -261,49 +329,74 @@ export function StudentBulkImportDialog({
                   <label htmlFor="student-bulk-text" className="text-sm font-medium">
                     1. 명단 붙여넣기
                   </label>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        downloadTextFile('학생_일괄등록_템플릿.csv', buildStudentImportTemplate())
-                      }
-                    >
-                      <Download className="mr-1 h-4 w-4" />
-                      CSV 템플릿 다운로드
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      <FileUp className="mr-1 h-4 w-4" />
-                      CSV 파일 선택
-                    </Button>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values"
-                      className="hidden"
-                      onChange={(event) => {
-                        void handleFile(event.target.files?.[0])
-                      }}
-                    />
-                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void downloadTemplate()}
+                    disabled={saving}
+                  >
+                    <Download className="mr-1 h-4 w-4" />
+                    엑셀 양식 다운로드
+                  </Button>
+                </div>
+                <div className="space-y-1 rounded-md bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                  <p>
+                    구글 시트나 엑셀에서 명단 표 범위를 드래그해 복사(<kbd className="font-sans">Ctrl+C</kbd> /{' '}
+                    <kbd className="font-sans">Cmd+C</kbd>)한 뒤, 아래 칸을 누르고 붙여넣기(
+                    <kbd className="font-sans">Ctrl+V</kbd> / <kbd className="font-sans">Cmd+V</kbd>) 하세요.
+                  </p>
+                  <p>구글 시트는 공유 설정을 바꾸지 않고 비공개 상태 그대로 복사해 붙여넣어도 바로 인식됩니다.</p>
+                  <p>첫 줄에 이름·클럽·성별 같은 머리글이 있어도 괜찮고, 머리글 없이 학생 줄만 붙여넣어도 됩니다.</p>
                 </div>
                 <textarea
                   id="student-bulk-text"
                   value={text}
                   onChange={(event) => changeText(event.target.value)}
-                  placeholder={'이름\t클럽\t성별\t생년월일\t팀\t담당 선생님\n홍길동\t스팍스\t남\t2018-03-05\t초록\t김선생'}
+                  placeholder={'여기에 구글 시트·엑셀에서 복사한 명단을 붙여넣으세요.\n예) 홍길동  스팍스  남  2018-03-05  초록  김선생'}
                   className="min-h-32 w-full rounded-md border border-input bg-background p-3 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                   disabled={saving}
                 />
                 <p className="text-xs text-muted-foreground">
                   필수: 이름, 클럽(Sparks·T&T·Trek), 성별. 선택: 생년월일, 팀, 담당 선생님, 학부모 이름, 학부모 연락처, 주소, 특이사항.
                 </p>
+              </section>
+
+              <section className="space-y-3">
+                <h3 className="text-sm font-medium">또는 엑셀 파일 올리기</h3>
+                <div className="flex flex-col gap-2 rounded-md border border-dashed p-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 space-y-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                    <p>
+                      엑셀(.xlsx) 파일을 바로 올리거나, 구글 시트에서{' '}
+                      <span className="font-medium text-foreground">파일 → 다운로드 → Microsoft Excel(.xlsx)</span>로
+                      내려받은 파일을 올려 주세요.
+                    </p>
+                    <p>첫 번째 시트의 내용만 불러옵니다. 올린 내용은 위 붙여넣기 칸과 미리보기에 채워집니다.</p>
+                    {loadedFileName && (
+                      <p className="break-all font-medium text-foreground">불러온 파일: {loadedFileName}</p>
+                    )}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full shrink-0 sm:w-auto"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={saving || readingFile}
+                  >
+                    <FileUp className="mr-1 h-4 w-4" />
+                    {readingFile ? '파일 읽는 중...' : '엑셀 파일 선택'}
+                  </Button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/tab-separated-values,text/plain"
+                    className="hidden"
+                    onChange={(event) => {
+                      void handleFile(event.target.files?.[0])
+                    }}
+                  />
+                </div>
               </section>
 
               {parsed && parsed.table.rows.length > 0 && (
@@ -502,18 +595,9 @@ export function StudentBulkImportDialog({
             <>
               {result.failures.length > 0 && (
                 <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() =>
-                      downloadTextFile(
-                        '학생_일괄등록_실패.csv',
-                        buildStudentImportFailureCsv(result.failures),
-                      )
-                    }
-                  >
+                  <Button type="button" variant="outline" onClick={() => void downloadFailures(result.failures)}>
                     <Download className="mr-1 h-4 w-4" />
-                    실패 행 CSV 다운로드
+                    실패 행 엑셀 다운로드
                   </Button>
                   <Button
                     type="button"
