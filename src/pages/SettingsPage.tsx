@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -74,6 +75,30 @@ const DEFAULT_TEACHER_TEAM: TeacherTeam = 'yellow'
 
 type AccountFilter = 'all' | 'teacher' | 'parent' | 'inactive'
 
+type TeacherAssignmentDraft = {
+  position: TeacherPosition
+  program?: TeacherProgram
+  team?: TeacherTeam
+  headTeacherId?: string
+}
+
+/** 드롭다운에서 고른 소속이 저장된 값과 다른지 확인한다. */
+function isAssignmentChanged(
+  teacher: User,
+  draft: TeacherAssignmentDraft | undefined,
+) {
+  if (!draft) return false
+  const savedPosition = teacher.position || TeacherPosition.ASSISTANT
+  if (draft.position !== savedPosition) return true
+  if (draft.position === TeacherPosition.OPERATIONS_TEACHER) return false
+  if ((draft.program ?? null) !== (teacher.program ?? null)) return true
+  if ((draft.team ?? null) !== (teacher.team ?? null)) return true
+  if (draft.position === TeacherPosition.ASSISTANT) {
+    return (draft.headTeacherId ?? null) !== (teacher.headTeacherId ?? null)
+  }
+  return false
+}
+
 const ACCOUNT_FILTERS: { value: AccountFilter; label: string }[] = [
   { value: 'all', label: '전체' },
   { value: 'teacher', label: '선생님' },
@@ -147,15 +172,10 @@ export default function SettingsPage() {
   const [officerDrafts, setOfficerDrafts] = useState<Record<string, string>>({})
   const [savingOfficerId, setSavingOfficerId] = useState<string | null>(null)
   const [editingAssignments, setEditingAssignments] = useState<
-    Record<
-      string,
-      {
-        position: TeacherPosition
-        program?: TeacherProgram
-        team?: TeacherTeam
-        headTeacherId?: string
-      }
-    >
+    Record<string, TeacherAssignmentDraft>
+  >({})
+  const [expandedTeacherIds, setExpandedTeacherIds] = useState<
+    Record<string, boolean>
   >({})
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -213,15 +233,7 @@ export default function SettingsPage() {
               headTeacherId: teacher.headTeacherId,
             },
           }),
-          {} as Record<
-            string,
-            {
-              position: TeacherPosition
-              program?: TeacherProgram
-              team?: TeacherTeam
-              headTeacherId?: string
-            }
-          >,
+          {} as Record<string, TeacherAssignmentDraft>,
         ),
       )
     } catch (loadError) {
@@ -789,6 +801,21 @@ export default function SettingsPage() {
                     const parentAccount = isParent(teacher)
                     const inactive = !isAccountActive(teacher)
                     const flagBusy = savingFlagId === teacher.uid
+                    const detailsExpanded =
+                      !parentAccount && Boolean(expandedTeacherIds[teacher.uid])
+                    const detailsId = `teacher-details-${teacher.uid}`
+                    const assignmentChanged =
+                      !parentAccount &&
+                      isAssignmentChanged(
+                        teacher,
+                        editingAssignments[teacher.uid],
+                      )
+                    const officerChanged =
+                      !parentAccount &&
+                      isSiteAdmin &&
+                      (officerDrafts[teacher.uid] || NO_OFFICER_POSITION) !==
+                        (teacher.officerPosition || NO_OFFICER_POSITION)
+                    const hasUnsavedChanges = assignmentChanged || officerChanged
                     return (
                     <div
                       key={teacher.uid}
@@ -848,16 +875,31 @@ export default function SettingsPage() {
                             <Button
                               type="button"
                               size="sm"
-                              disabled={isSavingTeacherId === teacher.uid}
-                              onClick={() => handleSaveTeacherAssignment(teacher)}
+                              variant="outline"
+                              aria-expanded={detailsExpanded}
+                              aria-controls={detailsId}
+                              onClick={() =>
+                                setExpandedTeacherIds((prev) => ({
+                                  ...prev,
+                                  [teacher.uid]: !prev[teacher.uid],
+                                }))
+                              }
                             >
-                              {isSavingTeacherId === teacher.uid
-                                ? '저장 중...'
-                                : '정보 저장'}
+                              {detailsExpanded ? '접기' : '상세 수정'}
+                              {detailsExpanded ? (
+                                <ChevronUp className="ml-1 h-4 w-4" aria-hidden="true" />
+                              ) : (
+                                <ChevronDown className="ml-1 h-4 w-4" aria-hidden="true" />
+                              )}
                             </Button>
                           )}
                         </div>
                       </div>
+                      {hasUnsavedChanges && !detailsExpanded ? (
+                        <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                          저장하지 않은 변경이 있습니다. ‘상세 수정’을 눌러 확인해 주세요.
+                        </p>
+                      ) : null}
                       {parentAccount ? null : (
                         <ProfilePhotoEditor
                           kind="user"
@@ -866,6 +908,11 @@ export default function SettingsPage() {
                         />
                       )}
                       {parentAccount ? null : (
+                      <div
+                        id={detailsId}
+                        hidden={!detailsExpanded}
+                        className="space-y-3 border-t pt-3"
+                      >
                       <div className="grid gap-2 md:grid-cols-3">
                         <Select
                           value={
@@ -1047,6 +1094,25 @@ export default function SettingsPage() {
                           </SelectContent>
                         </Select>
                       </div>
+                      {parentAccount ? null : (
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+                          {assignmentChanged ? (
+                            <p className="text-xs font-medium text-amber-700 dark:text-amber-400 sm:mr-auto">
+                              소속이 바뀌었습니다. ‘정보 저장’을 눌러 주세요.
+                            </p>
+                          ) : null}
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="w-full sm:w-auto"
+                            disabled={isSavingTeacherId === teacher.uid}
+                            onClick={() => handleSaveTeacherAssignment(teacher)}
+                          >
+                            {isSavingTeacherId === teacher.uid
+                              ? '저장 중...'
+                              : '정보 저장'}
+                          </Button>
+                        </div>
                       )}
                       <div className="grid gap-2 sm:grid-cols-2">
                         {isSiteAdmin && !parentAccount ? (
@@ -1115,6 +1181,20 @@ export default function SettingsPage() {
                               ? '저장 중...'
                               : '임원 직책 저장'}
                           </Button>
+                        </div>
+                      ) : null}
+                      </div>
+                      )}
+                      {parentAccount ? (
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <FlagToggle
+                            label="활성"
+                            checked={!inactive}
+                            disabled={
+                              flagBusy || !user || !canChangeUserActive(user, teacher)
+                            }
+                            onChange={(next) => void handleToggleActive(teacher, next)}
+                          />
                         </div>
                       ) : null}
                     </div>
