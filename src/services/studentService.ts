@@ -587,3 +587,104 @@ export async function getStudentsByClub(club: string): Promise<Student[]> {
     }
   }
 
+
+/** 일괄 등록 한 행. 검증을 통과한 값만 들어온다. */
+export interface BulkStudentInput {
+  rowNumber: number
+  name: string
+  club: Student['club']
+  grade: number
+  gender: 'male' | 'female'
+  birthDate?: Date
+  team?: TeacherTeam
+  assignedTeacherId?: string
+  parentName?: string
+  parentPhone?: string
+  address?: string
+  specialNote?: string
+}
+
+export interface BulkStudentRowResult {
+  rowNumber: number
+  ok: boolean
+  studentId?: string
+  error?: string
+}
+
+/** 학생 한 명이 최대 2건(학생 문서 + 비공개 프로필)을 쓰므로 200명씩 나눈다. */
+export const BULK_STUDENT_CHUNK_SIZE = 200
+
+function bulkStudentDocData(input: BulkStudentInput, createdBy: string) {
+  // createStudent와 같은 필드만 쓴다. 주소·특이사항·심방 메모는 학생 문서에 넣지 않는다.
+  const docData: Record<string, unknown> = {
+    name: input.name,
+    club: input.club,
+    grade: input.grade,
+    gender: input.gender,
+    createdAt: Timestamp.now(),
+    createdBy,
+  }
+  if (input.assignedTeacherId) docData.assignedTeacherId = input.assignedTeacherId
+  if (input.team) docData.team = input.team
+  if (input.birthDate) docData.birthDate = Timestamp.fromDate(input.birthDate)
+  if (input.parentName) docData.parentName = input.parentName
+  if (input.parentPhone) docData.parentPhone = input.parentPhone
+  return docData
+}
+
+/**
+ * 학생을 writeBatch로 묶어 등록한다.
+ * 주소나 특이사항이 있으면 students/{id}/private/profile 을 같은 배치에 함께 쓴다.
+ * 배치 하나가 실패하면 그 배치의 행만 실패로 기록하고 다음 배치를 계속한다.
+ */
+export async function bulkCreateStudents(
+  inputs: BulkStudentInput[],
+  createdBy: string,
+  onProgress?: (done: number, total: number) => void,
+): Promise<BulkStudentRowResult[]> {
+  if (!isFirebaseConfigured() || !db) {
+    throw new Error('Firebase가 설정되지 않았습니다. Firebase 프로젝트를 설정해주세요.')
+  }
+  const database = db
+  const results: BulkStudentRowResult[] = []
+  let done = 0
+  onProgress?.(0, inputs.length)
+
+  for (let start = 0; start < inputs.length; start += BULK_STUDENT_CHUNK_SIZE) {
+    const chunk = inputs.slice(start, start + BULK_STUDENT_CHUNK_SIZE)
+    const batch = writeBatch(database)
+    const ids: string[] = []
+    chunk.forEach((input) => {
+      const studentRef = doc(collection(database, 'students'))
+      ids.push(studentRef.id)
+      batch.set(studentRef, bulkStudentDocData(input, createdBy))
+      const address = input.address?.trim()
+      const specialNote = input.specialNote?.trim()
+      if (address || specialNote) {
+        batch.set(doc(database, 'students', studentRef.id, 'private', 'profile'), {
+          ...(address ? { address } : {}),
+          ...(specialNote ? { specialNote } : {}),
+          updatedAt: Timestamp.now(),
+          updatedBy: createdBy,
+        })
+      }
+    })
+    try {
+      await batch.commit()
+      chunk.forEach((input, index) => {
+        results.push({ rowNumber: input.rowNumber, ok: true, studentId: ids[index] })
+      })
+    } catch (error) {
+      console.error('학생 일괄 등록 실패:', error)
+      const message =
+        error instanceof Error && error.message ? error.message : '저장하지 못했습니다.'
+      chunk.forEach((input) => {
+        results.push({ rowNumber: input.rowNumber, ok: false, error: message })
+      })
+    }
+    done += chunk.length
+    onProgress?.(done, inputs.length)
+  }
+
+  return results
+}

@@ -15,6 +15,10 @@ interface StudentState {
   error: string | null
   fetchStudents: () => Promise<void>
   createStudent: (studentData: StudentFormData) => Promise<void>
+  bulkCreateStudents: (
+    inputs: studentService.BulkStudentInput[],
+    onProgress?: (done: number, total: number) => void,
+  ) => Promise<studentService.BulkStudentRowResult[]>
   updateStudent: (
     studentId: string,
     studentData: Partial<StudentFormData>,
@@ -89,6 +93,25 @@ export const useStudentStore = create<StudentState>((set, get) => ({
       })
       throw error
     }
+  },
+
+  bulkCreateStudents: async (inputs, onProgress) => {
+    const { user } = useAuthStore.getState()
+    if (!user?.uid) {
+      throw new Error('인증 정보가 없습니다.')
+    }
+    if (!canManageStudents(user)) {
+      throw new Error('학생을 추가할 권한이 없습니다.')
+    }
+    const results = await studentService.bulkCreateStudents(
+      inputs,
+      user.uid,
+      onProgress,
+    )
+    if (results.some((result) => result.ok)) {
+      await get().fetchStudents()
+    }
+    return results
   },
 
   setAchievementMark: async (studentId, key, value) => {
