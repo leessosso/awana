@@ -270,7 +270,11 @@ function existingBirthKey(student: ExistingStudentKey): string | undefined {
 
 /** 붙여넣은 표를 읽고 머리글 여부와 열 매핑을 정한다. */
 export function readStudentImportTable(text: string): StudentImportTable {
-  const table = parseDelimitedText(text)
+  return readStudentImportParsedTable(parseDelimitedText(text))
+}
+
+/** 엑셀 파일처럼 이미 표로 읽은 데이터의 머리글 여부와 열 매핑을 정한다. */
+export function readStudentImportParsedTable(table: ParsedTable): StudentImportTable {
   const detected = detectHeader(table.rows, STUDENT_IMPORT_FIELDS)
   return { table, hasHeader: detected.hasHeader, mapping: detected.mapping }
 }
@@ -475,6 +479,20 @@ export function buildStudentImportTemplate(): string {
     STUDENT_IMPORT_FIELDS.map((field) => field.label),
     ...STUDENT_IMPORT_TEMPLATE_EXAMPLES,
   ])
+}
+
+/** 엑셀 양식의 열 너비. STUDENT_IMPORT_FIELDS 순서와 같다. */
+export const STUDENT_IMPORT_TEMPLATE_COLUMN_WIDTHS = [12, 10, 8, 14, 10, 14, 14, 18, 28, 24]
+
+export function studentImportTemplateRows(): string[][] {
+  return [STUDENT_IMPORT_FIELDS.map((field) => field.label), ...STUDENT_IMPORT_TEMPLATE_EXAMPLES]
+}
+
+export function studentImportFailureRows(failures: StudentImportFailure[]): string[][] {
+  return [
+    ['줄 번호', '이름', '실패 사유'],
+    ...failures.map((failure) => [String(failure.lineNumber), failure.name, failure.reason]),
+  ]
 }
 
 export interface StudentImportFailure {

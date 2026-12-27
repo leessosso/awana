@@ -49,8 +49,10 @@
     "react-hook-form": "^7.65.0",
     "react-i18next": "^15.7.3",
     "react-router-dom": "^7.9.5",
+    "read-excel-file": "^9.3.32",
     "recharts": "^3.2.1",
     "tailwind-merge": "^3.3.1",
+    "write-excel-file": "^4.1.23",
     "zod": "^4.1.12",
     "zustand": "^5.0.8"
   },
