@@ -5,6 +5,7 @@ import {
   Search as SearchIcon,
   Users as UsersIcon,
   Clock as ClockIcon,
+  Upload as UploadIcon,
 } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
@@ -23,7 +24,7 @@ import type { Student, StudentFormData } from '../../models/Student'
 import type { User } from '../../models/User'
 import { StudentFormDialog } from '../../components/forms'
 import { errorText, notifyError, notifySuccess } from '../../lib/notify'
-import { RosterScopeToggle, StudentCard, type RosterScope } from '../../components/students'
+import { RosterScopeToggle, StudentBulkImportDialog, StudentCard, type RosterScope } from '../../components/students'
 import {
   Dialog,
   DialogContent,
@@ -71,6 +72,7 @@ export default function StudentsPage() {
   const [studentTransferDialogOpen, setStudentTransferDialogOpen] =
     useState(false)
   const [studentDialogOpen, setStudentDialogOpen] = useState(false)
+  const [bulkImportOpen, setBulkImportOpen] = useState(false)
   const [tempTeacherId, setTempTeacherId] = useState('')
   const [tempEndDate, setTempEndDate] = useState('')
   const [fromTeacherId, setFromTeacherId] = useState('')
@@ -311,6 +313,14 @@ export default function StudentsPage() {
               >
                 <AddIcon className="w-4 h-4 mr-2" />
                 학생 추가
+              </Button>
+              <Button
+                onClick={() => setBulkImportOpen(true)}
+                variant="outline"
+                className="flex-1 sm:w-auto"
+              >
+                <UploadIcon className="w-4 h-4 mr-2" />
+                일괄 등록
               </Button>
             </>
           )}
@@ -674,6 +684,17 @@ export default function StudentsPage() {
         }}
         isLoading={isLoading}
       />
+
+      {/* 학생 일괄 등록 다이얼로그 */}
+      {canEditStudents && (
+        <StudentBulkImportDialog
+          open={bulkImportOpen}
+          onOpenChange={setBulkImportOpen}
+          students={students}
+          teachers={teachers}
+          onImported={() => revalidator.revalidate()}
+        />
+      )}
 
       {/* 학생 수정 다이얼로그 */}
       <StudentFormDialog
