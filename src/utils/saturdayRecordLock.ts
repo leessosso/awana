@@ -31,7 +31,7 @@ export function recordKoreanDateKey(value: Date | string): string {
 
 /**
  * 토요일 모임 기록을 고칠 수 있는지.
- * 임원·운영 선생님·관리자는 날짜와 관계없이 되고,
+ * 임원·관리자는 날짜와 관계없이 되고,
  * 일반 선생님은 한국 시간 토요일 당일이면서 기록 날짜가 오늘일 때만 된다.
  */
 export function canEditSaturdayRecord(

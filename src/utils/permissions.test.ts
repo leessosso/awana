@@ -28,6 +28,7 @@ import {
   canNarrowToOwnStudents,
   canReviewParentLinks,
   canViewReports,
+  canViewAllStudents,
   getPermissionLevel,
   getScopedTeacherId,
   hasPermission,
@@ -89,7 +90,7 @@ assert(isAdmin(legacyAdmin), '이전 role admin은 관리자로 읽는다')
 assert(isTeacher(legacyAdmin), '이전 role admin도 선생님 계정이다')
 assert(isHeadTeacher(legacyAdmin), '관리자여도 담임 직책은 유지된다')
 assert(
-  getPermissionLevel(legacyAdmin) === PermissionLevel.OPERATIONS_TEACHER,
+  getPermissionLevel(legacyAdmin) === PermissionLevel.CHURCH_MANAGER,
   '담임 관리자는 직책과 관계없이 가장 높은 권한이다',
 )
 assert(isChurchManager(legacyAdmin), '담임 관리자는 관리자급이다')
@@ -134,7 +135,7 @@ const flaggedAdmin = person({
 })
 assert(isAdmin(flaggedAdmin), 'isAdmin 플래그가 관리자다')
 assert(isOperationsTeacher(flaggedAdmin), '운영 직책은 관리자 여부와 따로 본다')
-assert(canManageChurchData(flaggedAdmin), '운영 선생님은 교회 전체 범위를 본다')
+assert(canManageChurchData(flaggedAdmin), '관리자인 운영 선생님은 교회 전체 범위를 본다')
 assert(canManageUsers(flaggedAdmin), '관리자는 사용자 관리를 한다')
 
 const assistantAdmin = person({
@@ -275,37 +276,94 @@ const operations = person({
   role: UserRole.TEACHER,
   position: TeacherPosition.OPERATIONS_TEACHER,
 })
-assert(isChurchManager(operations), '운영 선생님은 임원과 같은 관리자급이다')
-assert(canManageUsers(operations), '운영 선생님은 사용자 관리를 한다')
-assert(canManageNews(operations), '운영 선생님은 소식을 작성한다')
-assert(canReviewParentLinks(operations), '운영 선생님은 학부모 연결을 승인한다')
-assert(canManageStudents(operations), '운영 선생님은 학생 정보를 바꾼다')
-assert(canManageProfilePhotos(operations), '운영 선생님은 프로필 사진을 바꾼다')
-assert(canManageSemesters(operations), '운영 선생님은 학기를 관리한다')
-assert(canManageTeacherAttendance(operations), '운영 선생님은 선생님 출석을 관리한다')
+assert(isOperationsTeacher(operations), '운영 선생님 직책 분류는 유지한다')
+assert(!isChurchManager(operations), '운영 선생님은 교회 관리자급이 아니다')
 assert(
-  canCreateTeacherAccount(operations),
-  '운영 선생님은 선생님 계정을 만든다',
+  getPermissionLevel(operations) === getPermissionLevel(plainTeacher),
+  '운영 선생님은 담임 선생님과 같은 권한 수준이다',
+)
+assert(
+  getPermissionLevel(operations) === PermissionLevel.HEAD_TEACHER,
+  '운영 선생님은 기본 선생님 수준이다',
+)
+assert(!canManageChurchData(operations), '운영 선생님은 교회 전체 관리 범위가 아니다')
+assert(canViewAllStudents(operations), '담당 반이 없는 운영 선생님도 학생 명단 전체를 본다')
+assert(!canViewAllStudents(plainTeacher), '담임 선생님은 담당 학생 범위를 따른다')
+assert(canViewAllStudents(officer), '임원은 학생 명단 전체를 본다')
+assert(!canManageUsers(operations), '운영 선생님은 사용자 관리를 하지 못한다')
+assert(!canManageNews(operations), '운영 선생님은 소식을 작성하지 못한다')
+assert(
+  !canManageNewsPost(operations, 'someone-else'),
+  '운영 선생님은 소식을 관리하지 못한다',
+)
+assert(!canReviewParentLinks(operations), '운영 선생님은 학부모 연결을 승인하지 못한다')
+assert(!canManageStudents(operations), '운영 선생님은 학생 정보를 바꾸지 못한다')
+assert(!canManageProfilePhotos(operations), '운영 선생님은 프로필 사진을 바꾸지 못한다')
+assert(!canManageSemesters(operations), '운영 선생님은 학기를 관리하지 못한다')
+assert(canReadSemesters(operations), '운영 선생님은 학기를 읽는다')
+assert(!canManageTeacherAttendance(operations), '운영 선생님은 선생님 출석을 바꾸지 못한다')
+assert(canReadTeacherAttendance(operations), '운영 선생님은 선생님 출석을 읽는다')
+assert(!canCreateTeacherAccount(operations), '운영 선생님은 선생님 계정을 만들지 못한다')
+assert(!canViewReports(operations), '운영 선생님은 관리자급 리포트를 보지 못한다')
+assert(canManageAttendance(operations), '운영 선생님은 학생 출석을 기록한다')
+assert(canManageHandbook(operations), '운영 선생님은 핸드북을 기록한다')
+assert(canWriteVisitRecord(operations), '운영 선생님은 심방 기록을 쓴다')
+assert(
+  canEditVisitRecord(operations, operations.uid),
+  '운영 선생님은 본인 심방 기록을 고친다',
+)
+assert(
+  !canEditVisitRecord(operations, plainTeacher.uid),
+  '운영 선생님은 다른 사람 심방 기록을 고치지 못한다',
+)
+assert(canAccessTeacherBoard(operations), '운영 선생님은 선생님 게시판에 들어간다')
+assert(
+  canManageTeacherPost(operations, operations.uid),
+  '운영 선생님은 본인 선생님 게시판 글을 관리한다',
+)
+assert(
+  !canManageTeacherPost(operations, plainTeacher.uid),
+  '운영 선생님은 다른 사람 선생님 게시판 글을 관리하지 못한다',
 )
 assert(
   !canAccessOfficerBoard(operations),
   '운영 선생님은 임원 직책이나 관리자 권한이 없으면 임원 게시판에 들어가지 못한다',
 )
 assert(
-  canChangeUserActive(operations, plainTeacher),
-  '운영 선생님은 일반 계정의 활성 상태를 바꾼다',
-)
-assert(
-  !canChangeUserActive(operations, flaggedAdmin),
-  '운영 선생님은 관리자 계정의 활성 상태를 바꾸지 못한다',
-)
-assert(
-  !canChangeUserActive(operations, operations),
-  '본인 활성 상태는 바꾸지 못한다',
+  !canChangeUserActive(operations, plainTeacher),
+  '운영 선생님은 다른 계정의 활성 상태를 바꾸지 못한다',
 )
 assert(
   !canChangeUserActive(plainTeacher, operations),
   '일반 선생님은 활성 상태를 바꾸지 못한다',
+)
+
+const operationsOfficer = person({
+  uid: 'ops-officer',
+  role: UserRole.TEACHER,
+  position: TeacherPosition.OPERATIONS_TEACHER,
+  officerPosition: OfficerPosition.GENERAL_SECRETARY,
+})
+assert(isChurchManager(operationsOfficer), '임원 직책을 함께 가진 운영 선생님은 관리자급이다')
+assert(canManageStudents(operationsOfficer), '임원 직책을 함께 가진 운영 선생님은 학생 정보를 바꾼다')
+assert(canReviewParentLinks(operationsOfficer), '임원 직책을 함께 가진 운영 선생님은 학부모 연결을 승인한다')
+assert(canAccessOfficerBoard(operationsOfficer), '임원 직책을 함께 가진 운영 선생님은 임원 게시판에 들어간다')
+
+const operationsAdmin = person({
+  uid: 'ops-admin',
+  role: UserRole.TEACHER,
+  position: TeacherPosition.OPERATIONS_TEACHER,
+  isAdmin: true,
+})
+assert(isChurchManager(operationsAdmin), '관리자 권한을 함께 가진 운영 선생님은 관리자급이다')
+assert(
+  getPermissionLevel(operationsAdmin) === PermissionLevel.CHURCH_MANAGER,
+  '관리자인 운영 선생님은 가장 높은 권한 수준이다',
+)
+assert(canManageUsers(operationsAdmin), '관리자인 운영 선생님은 사용자 관리를 한다')
+assert(
+  canEditVisitRecord(operationsAdmin, plainTeacher.uid),
+  '관리자인 운영 선생님은 다른 사람 심방 기록을 고친다',
 )
 
 const assistant = person({
@@ -349,7 +407,7 @@ assert(
   'admin_teacher 문자열은 운영 선생님으로 치지 않는다',
 )
 assert(
-  getPermissionLevel(adminTeacher) === PermissionLevel.OPERATIONS_TEACHER,
+  getPermissionLevel(adminTeacher) === PermissionLevel.CHURCH_MANAGER,
   'role admin은 직책 문자열과 관계없이 관리자 권한이다',
 )
 
@@ -449,6 +507,7 @@ assert(
   !canDeleteUser(operations, inactiveTeacher),
   '운영 선생님은 비활성 계정을 삭제하지 못한다',
 )
+assert(!canViewAllStudents(inactive), '비활성 계정은 학생 명단 전체를 보지 못한다')
 assert(
   !canDeleteUser(officer, inactiveTeacher),
   '임원은 비활성 계정을 삭제하지 못한다',
@@ -483,8 +542,8 @@ assert(
   '일반 선생님은 다른 사람 심방 기록을 고치지 못한다',
 )
 assert(
-  canEditVisitRecord(operations, plainTeacher.uid),
-  '운영 선생님은 다른 사람 심방 기록을 고친다',
+  !canEditVisitRecord(operations, plainTeacher.uid),
+  '운영 선생님은 담임 선생님처럼 다른 사람 심방 기록을 고치지 못한다',
 )
 assert(
   canEditVisitRecord(officer, plainTeacher.uid),

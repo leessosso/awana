@@ -5,6 +5,7 @@ import { useAuthStore } from './authStore'
 import {
   canManageChurchData,
   canManageStudents,
+  canViewAllStudents,
   getScopedTeacherId,
 } from '../utils/permissions'
 
@@ -43,7 +44,7 @@ export const useStudentStore = create<StudentState>((set, get) => ({
     set({ isLoading: true, error: null })
     try {
       // 교회 전체 관리 권한이 있는 경우 모든 학생 조회, 그렇지 않으면 자신이 담당하는 학생만 조회
-      const teacherId = canManageChurchData(user)
+      const teacherId = canViewAllStudents(user)
         ? undefined
         : getScopedTeacherId(user)
       const students = await studentService.getStudents(teacherId)

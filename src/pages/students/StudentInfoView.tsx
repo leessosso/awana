@@ -108,7 +108,7 @@ export function StudentInfoView({
         </Card>
         {canEditProfile ? null : (
           <p className="text-sm text-muted-foreground">
-            기본 정보와 가족 정보는 관리자, 임원, 운영 선생님만 수정합니다.
+            기본 정보와 가족 정보는 관리자, 임원만 수정합니다.
           </p>
         )}
       </section>

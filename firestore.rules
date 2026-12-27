@@ -41,15 +41,6 @@ service cloud.firestore {
         );
     }
 
-    // 활성 관리자는 운영 선생님 검사가 필요한 곳도 통과한다.
-    function isOperationsTeacher() {
-      return isAdmin()
-        || (
-          isStaff()
-          && userData().get('position', '') == 'operations_teacher'
-        );
-    }
-
     function isOfficerPosition(position) {
       return position in [
         'pastor',
@@ -70,10 +61,12 @@ service cloud.firestore {
         );
     }
 
-    // 교회 관리자급. 활성 관리자, 임원, 운영 선생님.
-    // 운영 선생님은 임원과 같은 권한이다. 학부모는 포함하지 않는다.
+    // 교회 관리자급. 활성 관리자와 임원.
+    // 운영 선생님은 직책 분류일 뿐이고 담임 선생님과 같은 권한이다.
+    // 운영 선생님이 임원 직책이나 관리자 권한을 함께 가지면 그 권한으로 포함된다.
+    // 학부모는 포함하지 않는다.
     function isChurchManager() {
-      return isOfficer() || isOperationsTeacher();
+      return isOfficer();
     }
 
     // 한국 시간(UTC+9, 서머타임 없음). request.time에 9시간을 더하면

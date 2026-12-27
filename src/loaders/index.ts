@@ -6,7 +6,7 @@ import * as attendanceService from '../services/attendanceService'
 import * as sparksHandbookService from '../services/sparksHandbookService'
 import * as gameTimeService from '../services/gameTimeService'
 import * as teamActivityScoreService from '../services/teamActivityScoreService'
-import { canManageChurchData, getScopedTeacherId, canManageHandbook } from '../utils/permissions'
+import { canViewAllStudents, getScopedTeacherId, canManageHandbook } from '../utils/permissions'
 import { useStudentStore } from '../store/studentStore'
 import { useAttendanceStore } from '../store/attendanceStore'
 import { useSparksHandbookStore } from '../store/sparksHandbookStore'
@@ -25,7 +25,7 @@ export async function studentsLoader() {
   const user = await getAuthUser()
   if (!user) return { students: [], teachers: [] }
 
-  const teacherId = canManageChurchData(user) ? undefined : getScopedTeacherId(user)
+  const teacherId = canViewAllStudents(user) ? undefined : getScopedTeacherId(user)
 
   try {
     const [students, teachers] = await Promise.all([
@@ -50,7 +50,7 @@ export async function attendanceLoader() {
   const user = await getAuthUser()
   if (!user) return { students: [], teachers: [], attendances: [] }
 
-  const teacherId = canManageChurchData(user) ? undefined : getScopedTeacherId(user)
+  const teacherId = canViewAllStudents(user) ? undefined : getScopedTeacherId(user)
   const today = getKoreanDateString()
 
   try {
@@ -209,8 +209,8 @@ export async function handbookLoader() {
   const user = await getAuthUser()
   if (!user) return { students: [], teachers: [], attendances: [] }
 
-  const canViewAllStudents = canManageChurchData(user) || canManageHandbook(user)
-  const teacherId = canViewAllStudents ? undefined : getScopedTeacherId(user)
+  const viewAllStudents = canViewAllStudents(user) || canManageHandbook(user)
+  const teacherId = viewAllStudents ? undefined : getScopedTeacherId(user)
   const today = getKoreanDateString()
 
   try {

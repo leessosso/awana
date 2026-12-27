@@ -86,8 +86,44 @@ assert(
 )
 
 assert(
-  canEditSaturdayRecord(ops, '2026-12-19', fridayEnd),
-  '운영 선생님은 평일 과거도 연다',
+  canEditSaturdayRecord(ops, '2026-12-26', saturdayStart),
+  '운영 선생님은 담임 선생님처럼 토요일 당일 기록을 연다',
+)
+assert(
+  !canEditSaturdayRecord(ops, '2026-12-19', fridayEnd),
+  '운영 선생님은 평일에는 과거 기록을 열지 않는다',
+)
+assert(
+  !canEditSaturdayRecord(ops, '2026-12-19', saturdayStart),
+  '운영 선생님은 토요일에도 지난 날짜는 닫는다',
+)
+assert(
+  !canEditSaturdayRecord(ops, '2026-12-26', sundayStart),
+  '운영 선생님은 일요일이면 토요일 기록도 닫는다',
+)
+assert(
+  !canChangeSaturdayMark(ops, '2026-12-19', null, saturdayStart),
+  '운영 선생님은 지난 통과일을 지우지 않는다',
+)
+const opsOfficer = person({
+  uid: 'ops-officer',
+  role: UserRole.TEACHER,
+  position: 'operations_teacher' as User['position'],
+  officerPosition: 'general_secretary' as User['officerPosition'],
+})
+const opsAdmin = person({
+  uid: 'ops-admin',
+  role: UserRole.TEACHER,
+  position: 'operations_teacher' as User['position'],
+  isAdmin: true,
+})
+assert(
+  canEditSaturdayRecord(opsOfficer, '2026-12-19', fridayEnd),
+  '임원 직책을 함께 가진 운영 선생님은 평일 과거도 연다',
+)
+assert(
+  canEditSaturdayRecord(opsAdmin, '2026-12-19', fridayEnd),
+  '관리자인 운영 선생님은 평일 과거도 연다',
 )
 assert(
   canEditSaturdayRecord(officer, '2026-12-27', sundayStart),
