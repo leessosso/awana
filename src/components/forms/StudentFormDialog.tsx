@@ -264,7 +264,7 @@ export function StudentFormDialog({
           </DialogTitle>
           <DialogDescription>
             {readOnly
-              ? '등록된 학생 정보입니다. 추가와 수정은 관리자, 임원, 운영 선생님만 할 수 있습니다.'
+              ? '등록된 학생 정보입니다. 추가와 수정은 관리자, 임원만 할 수 있습니다.'
               : isEditMode
                 ? '학생 정보를 수정합니다.'
                 : '새로운 학생을 등록합니다.'}

@@ -9,7 +9,7 @@ export enum PermissionLevel {
   NONE = 0,
   ASSISTANT = 1, // 보조 선생님
   HEAD_TEACHER = 2, // 담임 선생님
-  OPERATIONS_TEACHER = 3, // 운영 선생님, 활성 관리자
+  CHURCH_MANAGER = 3, // 활성 관리자
 }
 
 const OFFICER_POSITIONS = new Set<string>(Object.values(OfficerPosition))
@@ -53,11 +53,12 @@ export function isOfficer(user: User | null): boolean {
 
 export function getPermissionLevel(user: User | null): PermissionLevel {
   if (!isTeacher(user)) return PermissionLevel.NONE
-  if (isAdmin(user)) return PermissionLevel.OPERATIONS_TEACHER
+  if (isAdmin(user)) return PermissionLevel.CHURCH_MANAGER
 
   switch (user?.position) {
     case TeacherPosition.OPERATIONS_TEACHER:
-      return PermissionLevel.OPERATIONS_TEACHER
+      // 운영 선생님은 직책 분류일 뿐이고, 권한은 담임 선생님과 같다.
+      return PermissionLevel.HEAD_TEACHER
     case TeacherPosition.HEAD_TEACHER:
       return PermissionLevel.HEAD_TEACHER
     case TeacherPosition.ASSISTANT:
@@ -77,12 +78,14 @@ export function hasPermission(
 
 /**
  * 교회 관리자급.
- * 활성 계정이고, 관리자이거나 임원 직책이 있거나 운영 선생님이다.
+ * 활성 계정이고, 관리자이거나 임원 직책이 있다.
+ * 운영 선생님은 담임 선생님과 같은 권한이라 포함하지 않는다.
+ * 다만 운영 선생님이 임원 직책이나 관리자 권한을 함께 가지면 그 권한으로 포함된다.
  * 학부모는 플래그가 있어도 포함하지 않는다.
  */
 export function isChurchManager(user: User | null): boolean {
   if (!isAccountActive(user)) return false
-  return isAdmin(user) || isOperationsTeacher(user) || isOfficer(user)
+  return isAdmin(user) || isOfficer(user)
 }
 
 export function canReviewParentLinks(user: User | null): boolean {
@@ -172,9 +175,20 @@ export function canManageHandbook(user: User | null): boolean {
   return hasPermission(user, PermissionLevel.HEAD_TEACHER)
 }
 
-/** 교회 전체 조회. 관리자급과 같다. */
+/** 교회 전체 관리 범위. 관리자급과 같다. */
 export function canManageChurchData(user: User | null): boolean {
   return isChurchManager(user)
+}
+
+/**
+ * 학생 명단을 담당 학생으로 좁히지 않고 교회 전체로 불러온다.
+ * 관리자급과, 담당 반이 없는 운영 선생님이다.
+ * 운영 선생님은 담임 선생님과 같은 권한이지만 소속 클럽·팀이 없고
+ * 담당 학생도 없어서, 담당 기준으로 좁히면 명단이 비어 버린다.
+ */
+export function canViewAllStudents(user: User | null): boolean {
+  if (!isAccountActive(user) || !user) return false
+  return canManageChurchData(user) || isOperationsTeacher(user)
 }
 
 /** 전체를 보면서 본인 담당만 골라 볼 수 있는 담임·보조. */

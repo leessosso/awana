@@ -405,7 +405,7 @@ export function AchievementCardDialog({
             담당 교사: {teacherName || '미배정'}
             {canEditProfile
               ? ''
-              : ' 신상 칸은 관리자, 임원, 운영 선생님만 고칠 수 있습니다. 통과일과 카드 칸은 저장됩니다.'}
+              : ' 신상 칸은 관리자, 임원만 고칠 수 있습니다. 통과일과 카드 칸은 저장됩니다.'}
           </p>
 
           {isSparks && (

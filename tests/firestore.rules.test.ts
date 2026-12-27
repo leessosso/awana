@@ -159,7 +159,7 @@ async function main() {
     await assertFails(
       updateDoc(doc(teacher, 'news', 'news-1'), { title: '고친 소식' }),
     )
-    await assertSucceeds(
+    await assertFails(
       setDoc(doc(ops, 'news', 'news-ops'), {
         title: '운영 소식',
         body: '본문',
@@ -180,16 +180,16 @@ async function main() {
       }),
     )
     await assertSucceeds(
-      updateDoc(doc(ops, 'students', 'student-1'), {
+      updateDoc(doc(officer, 'students', 'student-1'), {
         'achievementMarks.sparks_entrance_1': '2026-03-01',
       }),
     )
-    const marked = await getDoc(doc(ops, 'students', 'student-1'))
+    const marked = await getDoc(doc(officer, 'students', 'student-1'))
     const marks = marked.data()?.achievementMarks as Record<string, string>
     if (marks.sparks_entrance_1 !== '2026-03-01' || marks.entrance !== '2026-01-01') {
       throw new Error('통과일만 갱신되어야 합니다.')
     }
-    await assertSucceeds(
+    await assertFails(
       setDoc(doc(ops, 'students', 'student-ops'), { name: '운영이 추가' }),
     )
     await assertSucceeds(
@@ -209,8 +209,14 @@ async function main() {
         displayName: '아이 어머니',
       }),
     )
-    await assertSucceeds(
+    await assertFails(
       updateDoc(doc(ops, 'users', 'parent'), {
+        linkedStudentIds: ['student-1'],
+        displayName: '아이 어머니',
+      }),
+    )
+    await assertSucceeds(
+      updateDoc(doc(officer, 'users', 'parent'), {
         linkedStudentIds: ['student-1'],
         displayName: '아이 어머니',
       }),
@@ -267,7 +273,7 @@ async function main() {
         updatedBy: 'teacher',
       }),
     )
-    await assertSucceeds(
+    await assertFails(
       setDoc(doc(ops, 'students', 'student-1', 'private', 'profile'), {
         address: '등촌로 1',
         specialNote: '알레르기',
@@ -313,7 +319,7 @@ async function main() {
         updatedAt: Timestamp.now(),
       }),
     )
-    await assertSucceeds(
+    await assertFails(
       updateDoc(doc(ops, 'students', 'student-1', 'visitRecords', 'teacher-note'), {
         target: '가족',
         content: '운영이 고침',
@@ -330,7 +336,7 @@ async function main() {
       }),
     )
     await assertSucceeds(
-      updateDoc(doc(ops, 'students', 'student-1'), {
+      updateDoc(doc(officer, 'students', 'student-1'), {
         address: deleteField(),
         specialNote: deleteField(),
         visitNote: deleteField(),
@@ -363,7 +369,7 @@ async function main() {
         createdBy: 'parent',
       }),
     )
-    await assertSucceeds(
+    await assertFails(
       setDoc(doc(ops, 'semesters', 'semester-ops'), semesterPayload),
     )
     await assertSucceeds(
@@ -404,7 +410,7 @@ async function main() {
         createdAt: Timestamp.now(),
       }),
     )
-    await assertSucceeds(
+    await assertFails(
       setDoc(doc(ops, 'teacherAttendance', '2026-03-15_teacher'), {
         teacherId: 'teacher',
         teacherName: '담임',
@@ -424,7 +430,7 @@ async function main() {
         createdAt: Timestamp.now(),
       }),
     )
-    await assertSucceeds(
+    await assertFails(
       setDoc(doc(ops, 'teacherAttendance', '2026-03-22_teacher'), {
         teacherId: 'teacher',
         teacherName: '담임',
@@ -444,7 +450,7 @@ async function main() {
     await assertFails(
       deleteDoc(doc(teacher, 'teacherAttendance', '2026-03-08_teacher')),
     )
-    await assertSucceeds(
+    await assertFails(
       deleteDoc(doc(ops, 'teacherAttendance', '2026-03-15_teacher')),
     )
 
@@ -466,13 +472,16 @@ async function main() {
     await assertFails(
       setDoc(doc(parent, 'students', 'student-1', 'photo', 'profile'), photoPayload('parent')),
     )
-    await assertSucceeds(
+    await assertFails(
       setDoc(doc(ops, 'students', 'student-1', 'photo', 'profile'), photoPayload('ops')),
+    )
+    await assertSucceeds(
+      setDoc(doc(officer, 'students', 'student-1', 'photo', 'profile'), photoPayload('officer')),
     )
     await assertSucceeds(getDoc(doc(teacher, 'students', 'student-1', 'photo', 'profile')))
     await assertSucceeds(getDoc(doc(assistant, 'students', 'student-1', 'photo', 'profile')))
     await assertSucceeds(getDoc(doc(parent, 'students', 'student-1', 'photo', 'profile')))
-    await assertSucceeds(
+    await assertFails(
       setDoc(doc(ops, 'students', 'student-2', 'photo', 'profile'), photoPayload('ops')),
     )
     await assertFails(getDoc(doc(parent, 'students', 'student-2', 'photo', 'profile')))
@@ -491,6 +500,9 @@ async function main() {
       }),
     )
     await assertSucceeds(
+      setDoc(doc(officer, 'students', 'student-2', 'photo', 'profile'), photoPayload('officer')),
+    )
+    await assertSucceeds(
       setDoc(doc(officer, 'users', 'teacher', 'photo', 'profile'), photoPayload('officer')),
     )
     await assertSucceeds(getDoc(doc(teacher, 'users', 'ops', 'photo', 'profile')))
@@ -501,7 +513,7 @@ async function main() {
     await assertFails(
       setDoc(doc(ops, 'users', 'parent', 'photo', 'profile'), photoPayload('ops')),
     )
-    await assertSucceeds(
+    await assertFails(
       deleteDoc(doc(ops, 'students', 'student-1', 'photo', 'profile')),
     )
     await assertFails(

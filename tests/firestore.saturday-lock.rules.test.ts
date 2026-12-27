@@ -340,21 +340,21 @@ async function main() {
       }),
     )
 
-    await assertSucceeds(
+    await assertFails(
       setDoc(doc(ops, 'attendance', 'ops-past'), {
         studentId: 'student-1',
         date: pastStamp,
         status: 'present',
       }),
     )
-    await assertSucceeds(
+    await assertFails(
       setDoc(doc(ops, 'attendance', 'ops-future'), {
         studentId: 'student-1',
         date: futureStamp,
         status: 'present',
       }),
     )
-    await assertSucceeds(
+    await assertFails(
       updateDoc(doc(ops, 'attendance', 'past-attendance'), {
         status: 'absent',
       }),

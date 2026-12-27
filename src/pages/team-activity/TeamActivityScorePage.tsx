@@ -46,6 +46,7 @@ import { useAttendanceStore } from '../../store/attendanceStore'
 import { errorText, notifyError, notifyQuiet, notifySuccess } from '../../lib/notify'
 import {
   canManageChurchData,
+  canViewAllStudents,
   canViewReports,
   getScopedTeacherId,
   isAdmin,
@@ -154,7 +155,10 @@ export default function TeamActivityScorePage() {
 
   const teacherAccount = isTeacher(user)
   const churchWide = canManageChurchData(user)
-  const isScopedTeacher = teacherAccount && !churchWide
+  // 담당 반이 없는 운영 선생님은 담임 선생님과 같은 권한이지만,
+  // 소속 클럽·팀이 없어 자기 팀으로 좁히면 입력할 수 없다. 그래서 모든 클럽·팀을 본다.
+  const viewsAllTeams = canViewAllStudents(user)
+  const isScopedTeacher = teacherAccount && !viewsAllTeams
   const isAdminUser = isAdmin(user)
   const teacherProgram = user?.program
   const teacherTeam = user?.team
@@ -176,7 +180,7 @@ export default function TeamActivityScorePage() {
 
     const fetchStudentsForAttendance = async () => {
       try {
-        const teacherId = canManageChurchData(user)
+        const teacherId = canViewAllStudents(user)
           ? undefined
           : getScopedTeacherId(user)
         const studentList = await studentService.getStudents(teacherId)
