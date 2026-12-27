@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test:permissions": "tsx src/utils/permissions.test.ts && tsx src/utils/attendanceRate.test.ts && tsx src/utils/saturdayRecordLock.test.ts && tsx src/lib/profilePhoto.test.ts && tsx src/pages/session/sessionNavigation.test.ts && tsx src/pages/session/sessionPlan.test.ts && VITE_FIREBASE_API_KEY=test VITE_FIREBASE_AUTH_DOMAIN=test.firebaseapp.com VITE_FIREBASE_PROJECT_ID=demo-awana VITE_FIREBASE_STORAGE_BUCKET=demo-awana.appspot.com VITE_FIREBASE_MESSAGING_SENDER_ID=123 VITE_FIREBASE_APP_ID=1:123:web:abc vite-node src/pages/dashboard/teacherDashboardModel.test.ts",
+    "test:permissions": "tsx src/utils/permissions.test.ts && tsx src/utils/attendanceRate.test.ts && tsx src/utils/saturdayRecordLock.test.ts && tsx src/lib/profilePhoto.test.ts && tsx src/lib/pwaInstall.test.ts && tsx src/pages/session/sessionNavigation.test.ts && tsx src/pages/session/sessionPlan.test.ts && VITE_FIREBASE_API_KEY=test VITE_FIREBASE_AUTH_DOMAIN=test.firebaseapp.com VITE_FIREBASE_PROJECT_ID=demo-awana VITE_FIREBASE_STORAGE_BUCKET=demo-awana.appspot.com VITE_FIREBASE_MESSAGING_SENDER_ID=123 VITE_FIREBASE_APP_ID=1:123:web:abc vite-node src/pages/dashboard/teacherDashboardModel.test.ts",
     "test:rules": "firebase emulators:exec --only firestore --project demo-awana \"tsx tests/firestore.rules.test.ts\"",
     "test:rules:saturday": "bash scripts/test-saturday-lock-rules.sh",
     "preview": "vite preview",
