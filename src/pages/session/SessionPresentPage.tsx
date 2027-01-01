@@ -268,7 +268,7 @@ export default function SessionPresentPage() {
           )}
         </div>
 
-        <div className="flex min-h-[28rem] flex-col gap-4 lg:min-h-0">
+        <div className="flex h-[42rem] flex-col gap-4 lg:h-full lg:min-h-0">
           <PreviewFrame
             label={formatSlideHeading('지금', view.slide, view.page, view.slideTotalPages)}
             slide={view.slide}
@@ -282,7 +282,7 @@ export default function SessionPresentPage() {
               ) : undefined
             }
           />
-          <div className="h-44 shrink-0">
+          <div className="flex h-44 shrink-0 flex-col">
             <PreviewFrame
               label={formatSlideHeading('다음', view.next, view.nextPage, view.nextTotalPages)}
               slide={view.next}

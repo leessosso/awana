@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import GameTimeRevealPage from '../game-time/GameTimeRevealPage'
 import { Club } from '../../constants/clubs'
 import { PdfSlideCanvas } from './PdfSlideCanvas'
+import { FitSlideContent } from './FitSlideContent'
 import {
   googleSlidesEmbedSrc,
   googleSlidesFromInput,
@@ -10,17 +11,35 @@ import {
 import type { SlidePdfState } from './slidesPdf'
 import './sessionSlideFonts.css'
 
-function CeremonyFrame({ children }: { children: ReactNode }) {
+function CeremonyFrame({ children, card = false }: { children: ReactNode; card?: boolean }) {
   return (
-    <div className="flex h-full flex-col bg-[radial-gradient(ellipse_at_center,#4c93c6_0%,#1d5d8c_46%,#123e62_100%)] text-white">
-      <header className="flex shrink-0 items-start px-0 pt-0">
-        <div className="bg-black px-4 py-1.5 text-sm font-medium sm:text-base">다음세대 믿음의 일꾼</div>
-        <div className="mt-[1.65rem] h-px flex-1 bg-white/80" />
+    <div className="slide-frame flex h-full flex-col bg-[radial-gradient(ellipse_at_center,#4c93c6_0%,#1d5d8c_46%,#123e62_100%)] text-white">
+      <header className="slide-header">
+        <div className="slide-header-label">다음세대 믿음의 일꾼</div>
+        <div className="slide-header-line" />
       </header>
-      <div className="flex min-h-0 flex-1 items-center justify-center px-6 py-6 sm:px-16">{children}</div>
-      <p className="shrink-0 pb-16 text-center text-[11px] tracking-[0.16em] text-white/75 sm:text-sm">
+      <div className="slide-main">
+        {card ? (
+          <div className="slide-lesson-card">
+            <FitSlideContent>{children}</FitSlideContent>
+          </div>
+        ) : (
+          <FitSlideContent>{children}</FitSlideContent>
+        )}
+      </div>
+      <p className="slide-footer">
         LEADING KIDS WORLDWIDE TO KNOW, LOVE AND SERVE CHRIST
       </p>
+    </div>
+  )
+}
+
+function SlideLines({ lines }: { lines: string[] }) {
+  return (
+    <div className="slide-lines">
+      {lines.map((line, lineIndex) => (
+        <p key={`${lineIndex}-${line}`}>{line}</p>
+      ))}
     </div>
   )
 }
@@ -28,7 +47,7 @@ function CeremonyFrame({ children }: { children: ReactNode }) {
 function WelcomeSlide({ title }: { title: string }) {
   return (
     <CeremonyFrame>
-      <h1 className="text-center text-5xl font-semibold tracking-tight text-white sm:text-7xl">{title}</h1>
+      <h1 className="slide-display text-white">{title}</h1>
     </CeremonyFrame>
   )
 }
@@ -36,10 +55,8 @@ function WelcomeSlide({ title }: { title: string }) {
 function TitleSlide({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <CeremonyFrame>
-      <div className="text-center">
-        <h1 className="text-5xl font-semibold tracking-tight text-white sm:text-7xl">{title}</h1>
-        {subtitle ? <p className="mt-6 text-2xl text-white/85 sm:text-4xl">{subtitle}</p> : null}
-      </div>
+      <h1 className="slide-display text-white">{title}</h1>
+      {subtitle ? <p className="slide-subtitle">{subtitle}</p> : null}
     </CeremonyFrame>
   )
 }
@@ -47,14 +64,8 @@ function TitleSlide({ title, subtitle }: { title: string; subtitle?: string }) {
 function PledgeSlide({ title, lines }: { title: string; lines: string[] }) {
   return (
     <CeremonyFrame>
-      <div className="w-full max-w-4xl text-center">
-        <h1 className="text-3xl font-semibold text-amber-300 sm:text-5xl">{title}</h1>
-        <div className="mt-8 space-y-2 text-2xl leading-snug sm:text-4xl">
-          {lines.map((line, lineIndex) => (
-            <p key={`${lineIndex}-${line}`}>{line}</p>
-          ))}
-        </div>
-      </div>
+      <h1 className="slide-heading text-amber-300">{title}</h1>
+      <SlideLines lines={lines} />
     </CeremonyFrame>
   )
 }
@@ -62,12 +73,10 @@ function PledgeSlide({ title, lines }: { title: string; lines: string[] }) {
 function PrayerSlide({ leader }: { leader: string }) {
   return (
     <CeremonyFrame>
-      <div className="text-center">
-        <p className="text-sm tracking-[0.2em] text-amber-200">이번 주 인도</p>
-        <h1 className="mt-4 text-5xl font-semibold text-white sm:text-7xl">기도</h1>
-        <p className="mt-6 text-3xl sm:text-5xl">{leader}</p>
-        <p className="mt-3 text-xl text-white/70">Prayer</p>
-      </div>
+      <p className="slide-eyebrow text-amber-200">이번 주 인도</p>
+      <h1 className="slide-display text-white">기도</h1>
+      <p className="slide-subtitle slide-prayer-leader">{leader}</p>
+      <p className="slide-small text-white/70">Prayer</p>
     </CeremonyFrame>
   )
 }
@@ -88,8 +97,7 @@ function MediaSlide({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-black text-white">
-      <h1 className="shrink-0 px-6 pt-3 text-center text-lg font-semibold text-white">{title}</h1>
-      <div className="min-h-0 flex-1 px-3 pb-14 pt-2">
+      <div className="min-h-0 flex-1">
         <iframe
           title={title}
           src={src}
@@ -107,22 +115,21 @@ function GoogleSlidesFrame({ title, slidesUrl }: { title: string; slidesUrl: str
   if (!slides) {
     return (
       <CeremonyFrame>
-        <div className="text-center">
-          <h1 className="text-4xl font-semibold text-white sm:text-6xl">{title}</h1>
-          <p className="mt-6 text-2xl text-white/80">구글 슬라이드 주소를 확인해 주세요.</p>
-        </div>
+        <FitSlideContent>
+          <h1 className="slide-display text-white">{title}</h1>
+          <p className="slide-subtitle">구글 슬라이드 주소를 확인해 주세요.</p>
+        </FitSlideContent>
       </CeremonyFrame>
     )
   }
 
   return (
     <div className="flex h-full flex-col bg-black">
-      <h1 className="shrink-0 px-6 pt-5 text-center text-2xl font-semibold text-white sm:text-3xl">{title}</h1>
-      <div className="min-h-0 flex-1 px-3 pb-16 pt-3">
+      <div className="min-h-0 flex-1">
         <iframe
           title={title}
           src={googleSlidesEmbedSrc(slides)}
-          className="h-full w-full rounded-md bg-white"
+          className="h-full w-full bg-white"
           allowFullScreen
         />
       </div>
@@ -132,16 +139,10 @@ function GoogleSlidesFrame({ title, slidesUrl }: { title: string; slidesUrl: str
 
 function LessonSlide({ title, lines }: { title: string; lines: string[] }) {
   return (
-    <CeremonyFrame>
-      <div className="w-full max-w-4xl rounded-2xl bg-[#fff8ee] px-8 py-10 text-center text-stone-900 shadow-2xl sm:px-12">
-        <p className="text-sm font-medium tracking-[0.18em] text-amber-800">이번 주 말씀</p>
-        <h1 className="mt-4 text-3xl font-semibold leading-tight text-stone-900 sm:text-5xl">{title}</h1>
-        <div className="mt-8 space-y-3 text-xl sm:text-2xl">
-          {lines.map((line, lineIndex) => (
-            <p key={`${lineIndex}-${line}`}>{line}</p>
-          ))}
-        </div>
-      </div>
+    <CeremonyFrame card>
+      <p className="slide-eyebrow text-amber-800">이번 주 말씀</p>
+      <h1 className="slide-heading text-stone-900">{title}</h1>
+      <SlideLines lines={lines} />
     </CeremonyFrame>
   )
 }
@@ -149,15 +150,9 @@ function LessonSlide({ title, lines }: { title: string; lines: string[] }) {
 function AnnouncementSlide({ lines }: { lines: string[] }) {
   return (
     <CeremonyFrame>
-      <div className="w-full max-w-3xl text-center">
-        <p className="text-sm tracking-[0.2em] text-amber-200">이번 주</p>
-        <h1 className="mt-3 text-5xl font-semibold text-white sm:text-7xl">광 고</h1>
-        <div className="mt-10 space-y-4 text-2xl sm:text-4xl">
-          {lines.map((line, lineIndex) => (
-            <p key={`${lineIndex}-${line}`}>{line}</p>
-          ))}
-        </div>
-      </div>
+      <p className="slide-eyebrow text-amber-200">이번 주</p>
+      <h1 className="slide-heading text-white">광 고</h1>
+      <SlideLines lines={lines} />
     </CeremonyFrame>
   )
 }
@@ -165,21 +160,19 @@ function AnnouncementSlide({ lines }: { lines: string[] }) {
 function ClosingSlide({ title, line }: { title: string; line: string }) {
   return (
     <CeremonyFrame>
-      <div className="text-center">
-        <h1 className="text-5xl font-semibold text-white sm:text-7xl">{title}</h1>
-        <p className="mt-8 text-3xl sm:text-5xl">{line}</p>
-      </div>
+      <h1 className="slide-display text-white">{title}</h1>
+      <p className="slide-subtitle">{line}</p>
     </CeremonyFrame>
   )
 }
 
 function PreviewNote({ title, detail }: { title: string; detail: string }) {
   return (
-    <div className="flex h-full items-center justify-center bg-slate-950 px-6 text-center text-white">
-      <div>
-        <p className="text-sm text-white/65">{detail}</p>
-        <h2 className="mt-2 text-3xl font-semibold">{title}</h2>
-      </div>
+    <div className="slide-note">
+      <FitSlideContent>
+        <p className="slide-eyebrow text-white/65">{detail}</p>
+        <h2 className="slide-display text-white">{title}</h2>
+      </FitSlideContent>
     </div>
   )
 }
@@ -257,8 +250,8 @@ function SlideBody({
       return <LessonSlide title={slide.title} lines={slide.lines} />
     case 'scores':
       return (
-        <div className="absolute inset-0 overflow-auto bg-background pb-14 text-foreground">
-          <GameTimeRevealPage program={slide.program === 'tnt' ? Club.TNT : Club.SPARKS} />
+        <div className="session-score-slide absolute inset-0 overflow-auto bg-background text-foreground">
+          <GameTimeRevealPage presentation program={slide.program === 'tnt' ? Club.TNT : Club.SPARKS} />
         </div>
       )
     case 'announcement':
@@ -285,5 +278,5 @@ export function SessionSlideView({
   } else if (preview && slide.kind === 'scores') {
     content = <PreviewNote title={slide.title} detail="점수판은 오른쪽 화면에서 열립니다" />
   }
-  return <div className="session-slide h-full">{content}</div>
+  return <div className={preview ? 'session-slide absolute inset-0' : 'session-slide relative h-full'}>{content}</div>
 }

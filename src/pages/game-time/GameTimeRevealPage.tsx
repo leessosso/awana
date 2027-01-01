@@ -147,8 +147,10 @@ function RollingNumber ({
 
 export default function GameTimeRevealPage ({
   program,
+  presentation = false,
 }: {
   program?: GameTimeProgram
+  presentation?: boolean
 } = {}) {
   const [searchParams] = useSearchParams()
   const [selectedDate, setSelectedDate] = useState(searchParams.get('date') || getKoreanDateString())
@@ -258,7 +260,8 @@ export default function GameTimeRevealPage ({
       ? resultTones[winningTeams[0]]
       : resultTones.neutral
 
-  const scoreDigitClass = isFullscreen
+  const expanded = isFullscreen || presentation
+  const scoreDigitClass = expanded
     ? 'font-mono font-black leading-none tracking-[0.06em] tabular-nums text-foreground text-[clamp(3rem,68cqh,24rem)]'
     : 'font-mono text-4xl font-black tracking-[0.16em] tabular-nums text-foreground md:text-6xl'
 
@@ -266,7 +269,7 @@ export default function GameTimeRevealPage ({
     <div
       ref={stageRef}
       className={
-        isFullscreen
+        expanded
           ? 'flex h-dvh w-dvw max-w-none flex-col gap-[clamp(0.75rem,2vmin,1.75rem)] overflow-hidden rounded-none border-0 bg-gradient-to-b from-background via-muted/30 to-muted/60 p-[clamp(1rem,2.5vmin,2.75rem)] text-foreground'
           : 'min-h-[calc(100vh-4rem)] space-y-6 rounded-xl border bg-gradient-to-b from-background via-muted/30 to-muted/60 p-4 text-foreground md:p-8'
       }
@@ -322,22 +325,22 @@ export default function GameTimeRevealPage ({
 
       <Card
         className={`border-2 ${resultTone.card} ${
-          isFullscreen ? 'flex h-[40%] min-h-0 shrink-0 flex-col' : 'shrink-0'
+          expanded ? 'flex h-[40%] min-h-0 shrink-0 flex-col' : 'shrink-0'
         }`}
       >
         <CardContent
           className={
-            isFullscreen
+            expanded
               ? 'flex h-full min-h-0 items-center px-[clamp(1rem,3vmin,2.5rem)] [container-type:size]'
               : 'px-4 py-5 md:px-6'
           }
         >
           <div className="flex h-full w-full items-center justify-center gap-[clamp(0.75rem,4cqh,3rem)]">
-            <ResultTrophy visible={isRankVisible} isFullscreen={isFullscreen} flip />
+            <ResultTrophy visible={isRankVisible} isFullscreen={expanded} flip />
             <div className="min-w-0 text-center">
               <div
                 className={`font-black ${resultTone.title} ${
-                  isFullscreen
+                  expanded
                     ? 'text-[clamp(2.25rem,34cqh,14rem)] leading-none'
                     : 'text-4xl leading-tight md:text-5xl'
                 }`}
@@ -352,7 +355,7 @@ export default function GameTimeRevealPage ({
               </div>
               <div
                 className={`font-mono font-bold tabular-nums text-foreground/80 ${
-                  isFullscreen
+                  expanded
                     ? 'mt-[0.4cqh] text-[clamp(1.5rem,16cqh,6rem)] tracking-[0.12em]'
                     : 'mt-1 text-2xl tracking-[0.14em] md:text-3xl'
                 }`}
@@ -363,7 +366,7 @@ export default function GameTimeRevealPage ({
               </div>
               <div
                 className={`text-muted-foreground ${
-                  isFullscreen
+                  expanded
                     ? 'mt-[0.6cqh] text-[clamp(0.9rem,8cqh,2.5rem)]'
                     : 'mt-1 text-sm'
                 }`}
@@ -375,14 +378,14 @@ export default function GameTimeRevealPage ({
                   : '최종 점수'}
               </div>
             </div>
-            <ResultTrophy visible={isRankVisible} isFullscreen={isFullscreen} />
+            <ResultTrophy visible={isRankVisible} isFullscreen={expanded} />
           </div>
         </CardContent>
       </Card>
 
       <div
         className={
-          isFullscreen
+          expanded
             ? 'grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-[clamp(0.75rem,2vmin,1.5rem)]'
             : 'grid grid-cols-1 gap-4 md:grid-cols-2'
         }
@@ -393,19 +396,19 @@ export default function GameTimeRevealPage ({
             <Card
               key={team}
               className={`border-2 bg-background/80 text-foreground ${info.borderColor} ${
-                isFullscreen ? 'flex h-full min-h-0 flex-col' : ''
+                expanded ? 'flex h-full min-h-0 flex-col' : ''
               }`}
             >
               <CardHeader
                 className={
-                  isFullscreen
+                  expanded
                     ? 'shrink-0 space-y-0 p-[clamp(0.75rem,2vmin,1.5rem)] pb-[clamp(0.25rem,1vmin,0.75rem)]'
                     : 'pb-2'
                 }
               >
                 <CardTitle
                   className={`flex items-center gap-2 ${
-                    isFullscreen ? 'text-[clamp(1.15rem,2.8vmin,3rem)]' : ''
+                    expanded ? 'text-[clamp(1.15rem,2.8vmin,3rem)]' : ''
                   }`}
                 >
                   <span className={`h-3 w-3 rounded-full ${info.bgColor}`} />
@@ -420,7 +423,7 @@ export default function GameTimeRevealPage ({
               </CardHeader>
               <CardContent
                 className={
-                  isFullscreen
+                  expanded
                     ? 'flex min-h-0 flex-1 items-center justify-center p-[clamp(0.5rem,2vmin,1.5rem)] [container-type:size]'
                     : 'text-center'
                 }
