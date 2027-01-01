@@ -1,0 +1,35 @@
+@font-face {
+  font-family: "Awana Slide Nanum Square Neo";
+  src: url("../../assets/fonts/nanum-square-neo/NanumSquareNeo-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Awana Slide Nanum Square Neo";
+  src: url("../../assets/fonts/nanum-square-neo/NanumSquareNeo-ExtraBold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 501 900;
+  font-display: swap;
+}
+
+.session-slide,
+.session-slide *,
+.session-slide h1,
+.session-slide h2,
+.session-slide h3,
+.session-slide h4,
+.session-slide h5,
+.session-slide h6 {
+  font-family: "Awana Slide Nanum Square Neo", "Pretendard Variable", Pretendard,
+    -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic",
+    system-ui, sans-serif;
+  font-synthesis: none;
+}
+
+.session-slide h1,
+.session-slide h2,
+.session-slide h3 {
+  font-weight: 800;
+}

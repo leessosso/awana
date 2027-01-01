@@ -8,6 +8,7 @@ import {
   type SessionSlide,
 } from './sessionPlan'
 import type { SlidePdfState } from './slidesPdf'
+import './sessionSlideFonts.css'
 
 function CeremonyFrame({ children }: { children: ReactNode }) {
   return (
@@ -278,11 +279,11 @@ export function SessionSlideView({
   pdfDeck?: SlidePdfState
   preview?: boolean
 }) {
+  let content: ReactNode = <SlideBody slide={slide} page={page} pdfDeck={pdfDeck} preview={preview} />
   if (preview && slide.kind === 'media') {
-    return <PreviewNote title={slide.title} detail="영상은 오른쪽 화면에서 재생됩니다" />
+    content = <PreviewNote title={slide.title} detail="영상은 오른쪽 화면에서 재생됩니다" />
+  } else if (preview && slide.kind === 'scores') {
+    content = <PreviewNote title={slide.title} detail="점수판은 오른쪽 화면에서 열립니다" />
   }
-  if (preview && slide.kind === 'scores') {
-    return <PreviewNote title={slide.title} detail="점수판은 오른쪽 화면에서 열립니다" />
-  }
-  return <SlideBody slide={slide} page={page} pdfDeck={pdfDeck} preview={preview} />
+  return <div className="session-slide h-full">{content}</div>
 }
